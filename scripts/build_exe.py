@@ -21,7 +21,9 @@ def main() -> None:
         raise SystemExit('Use Windows and Python 3.12 with requirements-build.lock.')
     from collect_licenses import collect
     from compile_translations import main as compile_translations
+    from fetch_ocr_model import fetch
     compile_translations()
+    fetch()
     collect(ROOT / 'build' / 'THIRD_PARTY_LICENSES')
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--clean', '--noconfirm',
                     str(ROOT / 'WordLookup.spec')], cwd=ROOT, check=True)

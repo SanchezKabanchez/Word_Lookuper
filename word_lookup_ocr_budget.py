@@ -1,6 +1,7 @@
 """Shared CPU budget for native OCR calls; independent of Tk and providers."""
 from contextlib import contextmanager
 import os
+from pathlib import Path
 import threading
 
 from wordlookup.network.budget import check_cancelled
@@ -9,6 +10,10 @@ from wordlookup.network.budget import check_cancelled
 # Reentrant because preparation and adapters may both reserve the same slot.
 # Every engine shares this gate, including hover, sentence and frame workers.
 OCR_GATE = threading.RLock()
+
+# PP-OCRv6 keeps the spaces between small words that the PP-OCRv4 model bundled
+# with RapidOCR 1.4.4 drops. scripts/fetch_ocr_model.py installs it.
+REC_MODEL = Path(__file__).resolve().parent / "wordlookup" / "models" / "PP-OCRv6_rec_small.onnx"
 
 
 @contextmanager
@@ -101,7 +106,9 @@ def create_rapid_engine(threads=2, limit=1600):
         # OpenCV preprocessing also owns a native pool, independent of ONNX.
         cv2.setNumThreads(threads)
         cv2.ocl.setUseOpenCL(False)
+        # An empty path selects the package's own PP-OCRv4 model.
+        rec_model = str(REC_MODEL) if REC_MODEL.is_file() else None
         return RapidOCR(intra_op_num_threads=threads,
                         inter_op_num_threads=1, max_side_len=int(limit),
                         use_cls=False, det_limit_type="max", det_use_cuda=False, cls_use_cuda=False,
-                        rec_use_cuda=False)
+                        rec_model_path=rec_model, rec_use_cuda=False)

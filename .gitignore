@@ -15,6 +15,10 @@ __pycache__/
 junit*.xml
 pytest*.xml
 
+# Downloaded by scripts/fetch_ocr_model.py.
+/wordlookup/models/*
+!/wordlookup/models/README.md
+
 /build/
 /dist/
 *.egg-info/

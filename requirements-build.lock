@@ -85,6 +85,7 @@ pefile==2024.8.26 ; sys_platform == 'win32'
 pillow==13.0.0
     # via
     #   -r requirements.txt
+    #   pystray
     #   pytesseract
     #   rapidocr-onnxruntime
 protobuf==7.36.2
@@ -123,12 +124,17 @@ pyobjc-framework-quartz==13.0 ; sys_platform == 'darwin'
     #   pynput
     #   pyobjc-framework-applicationservices
     #   pyobjc-framework-coretext
+    #   pystray
 pyperclip==1.11.0
+    # via -r requirements.txt
+pystray==0.19.5 ; sys_platform == 'win32'
     # via -r requirements.txt
 pytesseract==0.3.13
     # via -r requirements.txt
 python-xlib==0.33 ; 'linux' in sys_platform
-    # via pynput
+    # via
+    #   pynput
+    #   pystray
 pywin32-ctypes==0.2.3 ; sys_platform == 'win32'
     # via
     #   keyring
@@ -153,6 +159,7 @@ shapely==2.2.0
 six==1.17.0
     # via
     #   pynput
+    #   pystray
     #   python-xlib
     #   rapidocr-onnxruntime
 tqdm==4.70.1

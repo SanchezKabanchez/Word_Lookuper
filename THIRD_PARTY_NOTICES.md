@@ -8,9 +8,10 @@ retained in the packaged EXE. PyInstaller's bootloader distribution exception ap
 The included English frequency data is separately **CC BY-SA 4.0**. Its source, attribution, unchanged
 file hash and complete license are in [wordlookup/data/README.md](wordlookup/data/README.md).
 RapidOCR's bundled detection/recognition models and its license are included from the pinned
-`rapidocr-onnxruntime` distribution (Apache-2.0). ONNX Runtime is MIT; NumPy is BSD-3-Clause;
+`rapidocr-onnxruntime` distribution (Apache-2.0). The PP-OCRv6 recognition model by the PaddleOCR
+authors (Apache-2.0) comes from the pinned `rapidocr` wheel; its notices are in `wordlookup/models`. ONNX Runtime is MIT; NumPy is BSD-3-Clause;
 OpenCV is Apache-2.0; Pygame is LGPL-2.1; Pillow is HPND; Requests is Apache-2.0;
-psutil is BSD-3-Clause; pynput is LGPL-3.0; genanki is MIT; keyring is MIT; mss is MIT; pyperclip is BSD-3-Clause.
+psutil is BSD-3-Clause; pynput and pystray are LGPL-3.0; genanki is MIT; keyring is MIT; mss is MIT; pyperclip is BSD-3-Clause.
 Consult the bundled `THIRD_PARTY_LICENSES` directory for the exact upstream texts.
 
 The optional local runtime uses CTranslate2 (MIT) and SentencePiece (Apache-2.0) with compatible

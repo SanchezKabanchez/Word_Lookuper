@@ -81,7 +81,8 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self.mouse_listener = mouse.Listener(on_click=self._on_click)
         self.mouse_listener.daemon = True
         self.mouse_listener.start()
-        self._setup_tray()
+        # The icon needs Pillow: draw the window first, but precede start_minimized.
+        self.root.after(100, self._setup_tray)
 
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.after(40, self._pump)

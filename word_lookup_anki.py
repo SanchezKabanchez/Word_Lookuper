@@ -1,6 +1,7 @@
 """Anki exports and local AnkiConnect with explicit library dependencies."""
 from __future__ import annotations
 from word_lookup_package import write_package
+from word_lookup_utils import install_hint
 import base64
 import copy
 import hashlib
@@ -325,7 +326,7 @@ class Anki:
         try:
             import genanki
         except ImportError:
-            raise ImportError("Для .apkg потрібна бібліотека: pip install genanki")
+            raise ImportError(f"Для .apkg потрібна бібліотека genanki. {install_hint('genanki')}")
         model = genanki.Model(
             1746930003, "Word Lookup Card",
             fields=[{"name": "Word"}, {"name": "Translation"}, {"name": "Meaning"},

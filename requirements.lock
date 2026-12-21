@@ -32,7 +32,7 @@ defusedxml==0.7.1
     # via py-serializable
 evdev==2.0.0 ; 'linux' in sys_platform
     # via pynput
-filelock==4.2.11
+filelock==4.7.0
     # via cachecontrol
 flatbuffers==25.12.19
     # via onnxruntime
@@ -110,6 +110,7 @@ pathspec==1.1.1
 pillow==13.0.0
     # via
     #   -r requirements.txt
+    #   pystray
     #   pytesseract
     #   rapidocr-onnxruntime
 pip==26.3
@@ -164,9 +165,12 @@ pyobjc-framework-quartz==13.0 ; sys_platform == 'darwin'
     #   pynput
     #   pyobjc-framework-applicationservices
     #   pyobjc-framework-coretext
+    #   pystray
 pyparsing==3.3.3
     # via pip-requirements-parser
 pyperclip==1.11.0
+    # via -r requirements.txt
+pystray==0.19.5 ; sys_platform == 'win32'
     # via -r requirements.txt
 pytesseract==0.3.13
     # via -r requirements.txt
@@ -180,7 +184,9 @@ pytest-cov==7.1.0
 pytest-timeout==2.4.0
     # via -r requirements-tools.txt
 python-xlib==0.33 ; 'linux' in sys_platform
-    # via pynput
+    # via
+    #   pynput
+    #   pystray
 pywin32-ctypes==0.2.3 ; sys_platform == 'win32'
     # via keyring
 pyyaml==6.0.3
@@ -205,6 +211,7 @@ shapely==2.2.0
 six==1.17.0
     # via
     #   pynput
+    #   pystray
     #   python-xlib
     #   rapidocr-onnxruntime
 sortedcontainers==2.4.0
