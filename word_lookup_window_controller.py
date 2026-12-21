@@ -157,7 +157,8 @@ class WindowController:
 
 
     def hide_window(self):
-        if self.tray:
+        # Without a visible icon a withdrawn window could not be brought back.
+        if self.tray and self.tray.visible:
             self.root.withdraw()
         else:
             self.root.iconify()

@@ -6,13 +6,23 @@ from word_lookup_version import __version__
 
 
 def run(path: str) -> None:
-    from PIL import Image
+    from PIL import Image, ImageDraw, ImageFont
     from word_lookup_lexicon import lookup
     from word_lookup_ocr_budget import create_rapid_engine
     import numpy as np
-    # Instantiate the real bundled backend, then exercise a blank image once.
+    # Instantiate the real bundled backend and read text through every OCR stage.
     engine = create_rapid_engine(1, 640)
-    engine(np.asarray(Image.new('RGB', (320, 100), 'white')), use_cls=False)
+    sample = Image.new('RGB', (480, 100), 'white')
+    ImageDraw.Draw(sample).text((20, 30), 'Open the northern gate', fill='black',
+                                font=ImageFont.load_default(size=32))
+    recognized, _elapsed = engine(np.asarray(sample), use_cls=False)
+    assert 'northern' in ' '.join(line[1] for line in recognized or [])
+    # The tray is optional in a Python setup, so its absence is otherwise silent.
+    import pystray
+    from word_lookup_theme import AUDIO_OK, TRAY_OK
+    from word_lookup_window_controller import make_tray_icon
+    assert TRAY_OK and AUDIO_OK
+    pystray.Icon('WordLookup-self-test', make_tray_icon())
     import ctranslate2
     import sentencepiece
     assert ctranslate2.get_supported_compute_types("cpu")

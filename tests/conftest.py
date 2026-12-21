@@ -5,6 +5,7 @@ import queue
 import pytest
 import word_lookup as w
 import word_lookup_secrets as secrets
+import word_lookup_window_controller as windows
 
 
 @pytest.fixture(autouse=True)
@@ -36,6 +37,8 @@ def isolated_data(tmp_path, monkeypatch):
     monkeypatch.setattr(w, "_cache_new", 0)
     monkeypatch.setattr(w, "events", queue.Queue())
     monkeypatch.setattr(w, "_last_game_detection", {})
+    # Do not add a real Windows taskbar icon for every short-lived test window.
+    monkeypatch.setattr(windows, "TRAY_OK", False)
     # Tests must not accidentally depend on an external translation service.
     def no_network(*args, **kwargs):
         raise AssertionError("Unexpected network request in offline tests")

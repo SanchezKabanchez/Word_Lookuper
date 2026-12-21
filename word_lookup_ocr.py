@@ -16,7 +16,7 @@ from word_lookup_geometry import W, STRIP_CHARS
 from wordlookup.network.budget import LookupCancelled, check_cancelled
 from word_lookup_profiles import current_profile
 from word_lookup_ocr_budget import (cpu_threads, max_side, bounded_number, fit_image, ocr_slot, create_rapid_engine)
-from word_lookup_utils import clamp
+from word_lookup_utils import clamp, install_hint
 
 class OcrError(Exception):
     pass
@@ -99,8 +99,7 @@ class Ocr:
                 return "tesseract"
             if self.rapid_ready():
                 return "rapidocr"
-        raise OcrError("Не знайдено OCR-рушій. Встанови: pip install rapidocr-onnxruntime "
-                       "(або Tesseract + pytesseract).")
+        raise OcrError(f"Не знайдено OCR-рушій. {install_hint('rapidocr-onnxruntime')}")
 
 
     def ocr_tesseract(self, img, scale: float):
@@ -251,7 +250,7 @@ class Ocr:
             import mss
             from PIL import Image
         except ImportError:
-            raise OcrError("Встанови бібліотеки: pip install mss pillow")
+            raise OcrError(f"Знімок екрана недоступний. {install_hint('mss', 'pillow')}")
         try:
             with mss.MSS() as sct:
                 vs = sct.monitors[0]

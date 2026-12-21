@@ -3,13 +3,13 @@ from word_lookup_i18n import _ as tr_ui
 import copy
 import hashlib
 import os
-import sys
 import threading
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox
 from word_lookup_theme import (APP_NAME, AUDIO_OK, FONT, STATUS_LABELS)
 import word_lookup_platform as platform
+from word_lookup_utils import install_hint
 
 
 from word_lookup_models import as_event
@@ -525,7 +525,8 @@ class LibraryViewMixin:
         if audios and AUDIO_OK:
             self.providers.play_audio(audios[0][1])
         else:
-            self.editor_message.set("Озвучення відсутнє або pygame не встановлений.")
+            self.editor_message.set("Для цього слова немає озвучення." if AUDIO_OK else
+                                    f"Озвучення недоступне: бракує pygame. {install_hint('pygame')}")
 
     def sync_saved_to_anki(self):
         if not self._commit_or_discard_editor():
@@ -603,11 +604,10 @@ class LibraryViewMixin:
             if not self.anki.apkg_available():
                 messagebox.showinfo(
                     APP_NAME,
-                    "Для готового файлу колоди (.apkg) потрібна додаткова бібліотека, якої зараз "
-                    "немає в цьому Python:\n\n"
-                    f'"{sys.executable}" -m pip install genanki\n\n'
-                    "Постав її й спробуй ще раз. А поки що можна скористатись кнопкою "
-                    "«→ Anki (.txt)» — вона працює без додаткових бібліотек.")
+                    "Для готового файлу колоди (.apkg) бракує бібліотеки genanki.\n\n"
+                    f"{install_hint('genanki')}\n\n"
+                    "А поки що можна скористатись кнопкою «Експорт .txt» — "
+                    "вона працює без додаткових бібліотек.")
                 return
             path = filedialog.asksaveasfilename(
                 title=tr_ui("Експорт в Anki (готова колода)"), defaultextension=".apkg",

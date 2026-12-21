@@ -13,6 +13,7 @@ from wordlookup.network.budget import (network_job, network_scope)
 from word_lookup_lexicon import manual_word_scope
 from word_lookup_jobs import run_lookup_result
 import word_lookup_platform as platform
+from word_lookup_utils import install_hint
 from word_lookup_ocr import OcrError
 from word_lookup_geometry import STRIP_CHARS, WORD_RE
 from word_lookup_debug import diag_report
@@ -34,10 +35,10 @@ class SearchController:
             t, r = self.ocr.tesseract_ready(), self.ocr.rapid_ready()
             txt = (f"Tesseract: {'✓ знайдено' if t else '✗ не знайдено'}    "
                    f"RapidOCR: {'✓ встановлено' if r else '✗ не встановлено'}")
-            txt += f"\nPython: {sys.executable}"
+            if not getattr(sys, "frozen", False):
+                txt += f"\nPython: {sys.executable}"
             if not t and not r:
-                txt += ("\nПотрібен хоча б один рушій. Ставити саме в цей Python:\n"
-                        f'"{sys.executable}" -m pip install rapidocr-onnxruntime')
+                txt += f"\nПотрібен хоча б один рушій. {install_hint('rapidocr-onnxruntime')}"
             self.events.put(as_event(("ocr_status", txt)))
         threading.Thread(target=work, daemon=True).start()
 
@@ -454,7 +455,7 @@ class SearchController:
             if audios and AUDIO_OK:
                 self.providers.play_audio(audios[0][1])
             else:
-                self.toast("Немає озвучення (потрібен pygame)" if not AUDIO_OK else "Немає озвучення")
+                self.toast(f"Озвучення недоступне: бракує pygame. {install_hint('pygame')}" if not AUDIO_OK else "Немає озвучення")
         elif name == "copy_translation":
             if self.last_card:
                 pyperclip.copy(self.last_card["translation"])

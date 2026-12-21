@@ -1594,7 +1594,7 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
         if sr:
             parts.append(f"Виділити рамкою слово чи рядок (як скріншот): {pretty(sr)}.")
         if not parts:
-            parts.append("Кнопки пошуку не задано — налаштуй їх на вкладці «Кнопки».")
+            parts.append("Кнопки пошуку не задано — налаштуй їх на вкладці «Клавіші та миша».")
         self.hint_var.set(" ".join(parts))
 
     def _refresh_cache_label(self):

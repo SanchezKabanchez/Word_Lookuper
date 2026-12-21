@@ -4,6 +4,7 @@ pillow==13.0.0
 pygame==2.6.1
 psutil==7.2.2
 pynput==1.8.2
+pystray==0.19.5 ; sys_platform == "win32"
 pyperclip==1.11.0
 pytesseract==0.3.13
 requests==2.34.2

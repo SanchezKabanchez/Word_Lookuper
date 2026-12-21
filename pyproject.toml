@@ -63,4 +63,4 @@ skip_empty = true
 fail_under = 65
 
 [tool.setuptools.package-data]
-wordlookup = ["data/*.txt", "data/*.md", "locale/*/LC_MESSAGES/*.mo", "locale/*/LC_MESSAGES/*.po", "locale/*.pot"]
+wordlookup = ["data/*.txt", "data/*.md", "locale/*/LC_MESSAGES/*.mo", "locale/*/LC_MESSAGES/*.po", "locale/*.pot", "models/*"]

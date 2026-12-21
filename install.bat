@@ -45,6 +45,8 @@ if errorlevel 1 goto fail
 if errorlevel 1 goto fail
 ".venv\Scripts\python.exe" scripts\compile_translations.py
 if errorlevel 1 goto fail
+".venv\Scripts\python.exe" scripts\fetch_ocr_model.py
+if errorlevel 1 echo The improved OCR model was not downloaded. The basic model will be used; run install.bat again to retry.
 popd
 exit /b 0
 
