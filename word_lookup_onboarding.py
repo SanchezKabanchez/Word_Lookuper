@@ -20,7 +20,10 @@ class OnboardingWindow:
         self.win = win = tk.Toplevel(app.root)
         win.title(tr_ui("Перше налаштування — Word Lookup"))
         win.configure(bg="#111318")
-        win.geometry(f"660x{min(580, win.winfo_screenheight() - 80)}")
+        width, height, root = 660, min(580, win.winfo_screenheight() - 80), app.root
+        left = max(0, root.winfo_rootx() + (root.winfo_width() - width) // 2)
+        top = max(0, root.winfo_rooty() + (root.winfo_height() - height) // 2)
+        win.geometry(f"{width}x{height}+{left}+{top}")
         win.minsize(560, 420)
         if app.root.winfo_viewable():
             win.transient(app.root)
