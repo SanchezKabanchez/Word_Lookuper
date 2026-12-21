@@ -23,7 +23,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "mouse": {"button": "middle", "modifier": "none"},
     "languages": {"target": "uk"},
     "sections": {"bilingual": True, "definitions": True, "thesaurus": False},
-    "dictionary": {"max_translations": 8, "max_definitions": 1, "max_synonyms": 4},
+    "dictionary": {"max_translations": 8, "max_definitions": 1, "max_synonyms": 4,
+                   "offline_definitions": True},
     "ocr": {"engine": "auto", "tesseract_cmd": "", "region_w": 480, "region_h": 100,
             "upscale": 2.0, "highlight": True, "split_merged_words": True, "cpu_threads": 2,
             "max_side": 1600, "tesseract_timeout": 8},
@@ -45,12 +46,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
                "auto_game": True, "game_exe": "", "pause_seconds": 60, "pause_mode": "lookup"},
     "auto": {"enabled": False, "drag_px": 12, "double_click_s": 0.35},
     "app": {"start_minimized": False, "check_updates": False, "update_checked": "", "update_found": ""},
-    "learning": {"capture_context": False},
+    "learning": {"capture_context": False, "retention": 90},
 }
 
 LIMITS = {
     ("dictionary", "max_translations"): (1, 20), ("dictionary", "max_definitions"): (1, 6),
-    ("dictionary", "max_synonyms"): (1, 20), ("ocr", "region_w"): (200, 2000),
+    ("dictionary", "max_synonyms"): (1, 20), ("learning", "retention"): (80, 95), ("ocr", "region_w"): (200, 2000),
     ("ocr", "region_h"): (40, 600), ("ocr", "upscale"): (1., 4.), ("ocr", "cpu_threads"): (1, 4),
     ("ocr", "max_side"): (640, 3200), ("ocr", "tesseract_timeout"): (1, 30),
     ("performance", "hover_delay_ms"): (100, 1000), ("performance", "idle_poll_ms"): (80, 500),

@@ -9,9 +9,10 @@ import tempfile
 import time
 import threading
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
+import word_lookup_review
 from word_lookup_schemas import UnsupportedSchema, decode_words, encode_words
 from word_lookup_utils import clamp
 
@@ -602,35 +603,43 @@ class Library:
             return False
         now = now or datetime.now(timezone.utc)
         review = entry.get("review")
-        due = review.get("due") if isinstance(review, dict) else None
-        if not due:
-            return True
-        try:
-            dt = datetime.fromisoformat(due)
-            return dt.replace(tzinfo=dt.tzinfo or timezone.utc) <= now
-        except (ValueError, TypeError):
-            return True
+        due = word_lookup_review.parse_time(review.get("due")) if isinstance(review, dict) else None
+        return due is None or due <= now
+
+
+    def _retention(self):
+        return int(clamp(self.settings.data.get("learning", {}).get("retention", 90), 80, 95))
+
+
+    def review_previews(self, entry, now=None):
+        """The interval each answer would give, for the review buttons."""
+        return word_lookup_review.previews(entry.get("review"), now or datetime.now(timezone.utc), self._retention())
+
+
+    def _preserve_before_fsrs(self):
+        """Keep the former schedule outside the five rotating backups, once."""
+        reviews = [entry.get("review") for entry in self.load_saved_words()]
+        if any(map(word_lookup_review.uses_fsrs, reviews)) or not any(reviews):
+            return
+        path = Path(self._saved_words_path())
+        if path.exists():
+            snapshot = self._preserve_before_restore(path)
+            self.logger.write(f"Перехід на розклад FSRS: копію бібліотеки збережено як {snapshot.name}")
 
 
     @_saved_transaction
-    def record_review(self, entry, known, now=None):
-        """Простий розклад 1, 3, 7, 14, 30 днів; помилка — повторити через 10 хв."""
-        now = now or datetime.now(timezone.utc)
+    def record_review(self, entry, grade, now=None):
+        """Оцінка 1–4 (ще раз, важко, добре, легко) за алгоритмом FSRS."""
+        updated = word_lookup_review.reviewed(entry.get("review"), grade, now or datetime.now(timezone.utc),
+                                              self._retention())
+        self._preserve_before_fsrs()
         old = copy.deepcopy(entry)
-        stats = entry.get("review")
-        if not isinstance(stats, dict):
-            stats = entry["review"] = {}
-        streak = int(clamp(stats.get("streak", 0), 0, 1000)) + 1 if known else 0
-        interval = (1, 3, 7, 14, 30)[min(streak - 1, 4)] if known else 0
-        stats.update(streak=streak, attempts=int(clamp(stats.get("attempts", 0), 0, 1000000)) + 1,
-                     last=now.isoformat(), due=(now + (timedelta(days=interval) if known else
-                                                     timedelta(minutes=10))).isoformat())
-        entry["status"] = "learning"
+        entry["review"], entry["status"] = updated, "learning"
         if not self._write_saved_words():
             entry.clear()
             entry.update(old)
             raise OSError("Прогрес не записано на диск")
-        return stats
+        return updated
 
 
     def context_image_path(self, name):

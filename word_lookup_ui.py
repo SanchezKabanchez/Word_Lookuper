@@ -12,6 +12,7 @@ import pyperclip
 from word_lookup_utils import clamp
 from word_lookup_theme import (ACTIONS, AUDIO_OK, CARD_CONTENT_OPTIONS, ENGINE_NAMES, FONT, KEY, LANG_EN, LANG_NAMES, MOUSE_BTN_NAMES, MOUSE_MOD_NAMES, THEMES, THEME_NAMES)
 from word_lookup_input import pretty
+from word_lookup_review import AGAIN, EASY, GOOD, GRADES, HARD, in_session, interval_text
 from wordlookup.network.providers import DeeplError
 import word_lookup_platform as platform
 
@@ -623,6 +624,9 @@ class Popup:
 
     def _build_word_footer(self):
         c, th = self.card, self.th
+        if (c.get("dictionary_source") == "wordnet" and c.get("meanings")
+                and self.app.settings.data["sections"]["definitions"]):
+            self.lbl("Визначення: Open English WordNet (локально)", size=-1, color=th["dim"], indent=6, pady=(6, 0))
         if c.get("translator"):
             self.lbl("Перекладач: " + c["translator"], size=-1, color=th["dim"], indent=6, pady=(6, 0))
         self.context_photo = (self.app.library.context_photo(c.get("image_file", ""), self.win,
@@ -889,20 +893,22 @@ class ReviewWindow:
                                 values=["Англійська → Переклад", "Переклад → Англійська", "Пропуск у реченні"])
         mode_box.pack(side="left")
         mode_box.bind("<<ComboboxSelected>>", lambda _e: self.next_card())
+        buttons = ttk.Frame(self.win, padding=12)
+        buttons.pack(side="bottom", fill="x")  # Before the panel, so a long answer cannot push them out.
         self.panel = ScrolledPanel(self.win)
         self.panel.pack(fill="both", expand=True, padx=12)
         self.body = self.panel.content
-        buttons = ttk.Frame(self.win, padding=12)
-        buttons.pack(fill="x")
         self.reveal_btn = ttk.Button(buttons, text=tr_ui("Показати відповідь (Пробіл)"), style="Accent.TButton", command=self.reveal)
-        self.reveal_btn.pack(fill="x", pady=(0, 8))
-        self.again_btn = ttk.Button(buttons, text=tr_ui("1 · Ще раз"), command=lambda: self.grade(False))
-        self.again_btn.pack(side="left", fill="x", expand=True)
-        self.known_btn = ttk.Button(buttons, text=tr_ui("2 · Знаю"), command=lambda: self.grade(True))
-        self.known_btn.pack(side="left", fill="x", expand=True, padx=(8, 0))
+        self.reveal_btn.grid(row=0, column=0, columnspan=4, sticky="ew", pady=(0, 8))
+        self.grade_labels = {AGAIN: tr_ui("Ще раз"), HARD: tr_ui("Важко"), GOOD: tr_ui("Добре"), EASY: tr_ui("Легко")}
+        self.grade_btns = {}
+        for column, grade in enumerate(GRADES):
+            buttons.columnconfigure(column, weight=1, uniform="grade")
+            button = ttk.Button(buttons, command=lambda g=grade: self.grade(g))
+            button.grid(row=1, column=column, sticky="ew", padx=(0 if column == 0 else 8, 0))
+            self.grade_btns[grade] = button
+            self.win.bind(f"<Key-{grade}>", lambda _e, g=grade: self.grade(g))
         self.win.bind("<space>", lambda _e: self.reveal())
-        self.win.bind("<Key-1>", lambda _e: self.grade(False))
-        self.win.bind("<Key-2>", lambda _e: self.grade(True))
         self.win.bind("<Escape>", lambda _e: self.win.destroy())
         self.next_card()
 
@@ -916,8 +922,9 @@ class ReviewWindow:
             child.destroy()
         self.panel.canvas.yview_moveto(0)
         self.revealed = False
-        self.again_btn.state(["disabled"])
-        self.known_btn.state(["disabled"])
+        for grade, button in self.grade_btns.items():
+            button.config(text=f"{grade} · {self.grade_labels[grade]}")
+            button.state(["disabled"])
         self.reveal_btn.state(["!disabled"] if self.pending else ["disabled"])
         self.progress.set(f"Згадано: {self.completed} / {self.total} · Залишилось: {len(self.pending)}")
         if not self.pending:
@@ -952,12 +959,14 @@ class ReviewWindow:
         self.photo = self.app.library.context_photo(e.get("image_file", ""), self.win)
         if self.photo:
             ttk.Label(self.body, image=self.photo).pack(padx=12, pady=8)
-        self.again_btn.state(["!disabled"])
-        self.known_btn.state(["!disabled"])
+        intervals = self.app.library.review_previews(e)
+        for grade, button in self.grade_btns.items():
+            button.config(text=f"{grade} · {self.grade_labels[grade]} · {interval_text(intervals[grade])}")
+            button.state(["!disabled"])
         self.reveal_btn.state(["disabled"])
         return "break"
 
-    def grade(self, known):
+    def grade(self, grade):
         if not self.pending or not self.revealed:
             return "break"
         e = self.pending[0]
@@ -967,15 +976,15 @@ class ReviewWindow:
             self.next_card()
             return "break"
         try:
-            self.app.library.record_review(self.app.library.saved_entry(e["word"]), known)
+            review = self.app.library.record_review(self.app.library.saved_entry(e["word"]), grade)
         except OSError as ex:
             self._label(str(ex))
             return "break"
         self.pending.pop(0)
-        if known:
-            self.completed += 1
-        else:
+        if in_session(review):
             self.pending.append(e)
+        else:
+            self.completed += 1
         self.next_card()
         self.app.refresh_saved_count()
         return "break"
@@ -1138,6 +1147,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         self._build_ocr_settings(f)
         self._build_ocr_budget_settings(f)
         self._build_dictionary_diagnostics(f)
+        self._build_review_settings(f)
         self._build_cache_controls(f)
         self._build_log_controls(f)
 
@@ -1296,6 +1306,18 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                         variable=self._var(tk.BooleanVar, ("learning", "capture_context"))
                         ).pack(anchor="w", pady=(6, 0))
 
+    def _build_review_settings(self, f):
+        box = ttk.LabelFrame(f, text=tr_ui("Повторення слів"), padding=10)
+        box.pack(fill="x", pady=(12, 0))
+        row = ttk.Frame(box)
+        row.pack(anchor="w")
+        ttk.Label(row, text=tr_ui("Скільки слів пам'ятати, %")).pack(side="left")
+        ttk.Spinbox(row, from_=80, to=95, width=5,
+                    textvariable=self._var(tk.IntVar, ("learning", "retention"))).pack(side="left", padx=8)
+        ttk.Label(box, text=tr_ui("Розклад FSRS підбирає день повторення для кожного слова за твоїми відповідями. "
+                                  "Більший відсоток — частіші повторення. Діє з наступної відповіді."),
+                  foreground="#a2a8b8", wraplength=520, justify="left").pack(anchor="w", pady=(4, 0))
+
     def _build_cache_controls(self, f):
         cache = ttk.LabelFrame(f, text=tr_ui("Кеш на диску"), padding=10)
         cache.pack(fill="x", pady=(12, 0))
@@ -1449,6 +1471,13 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                         textvariable=self._var(tk.IntVar, ("dictionary", key),
                                                after=self.cache.cards.clear)
                         ).grid(row=i, column=1, sticky="w", padx=10)
+        ttk.Checkbutton(box, text=tr_ui("Брати визначення з локального словника, коли онлайн-словник не відповів"),
+                        variable=self._var(tk.BooleanVar, ("dictionary", "offline_definitions"))
+                        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        ttk.Label(box, text=tr_ui("Open English WordNet: визначення, синоніми й транскрипція без інтернету.")
+                  if self.providers.wordnet.available() else
+                  tr_ui("Локальний словник не встановлено: запусти install.bat ще раз."),
+                  foreground="#a2a8b8", wraplength=520).grid(row=6, column=0, columnspan=2, sticky="w")
 
         self._build_network_settings(f)
         dl = ttk.LabelFrame(f, text=tr_ui("DeepL — переклад з урахуванням контексту (необов'язково)"),

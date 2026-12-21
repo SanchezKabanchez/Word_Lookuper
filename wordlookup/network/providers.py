@@ -15,6 +15,7 @@ from word_lookup_lexicon import (IRREGULAR_FORMS, IRREGULAR_AMBIGUOUS,
     correct_ocr as _local_correct_ocr, base_forms as _local_base_forms, manual_word_active)
 from wordlookup.network.official import OfficialTranslators, ProviderRateLimited as RateLimited
 from word_lookup_offline import OfflineTranslator
+from word_lookup_wordnet import WordNet
 from word_lookup_models import TranslationOutcome, LAST_TRANSLATOR
 from word_lookup_utils import clamp
 from word_lookup_version import __version__
@@ -62,6 +63,7 @@ class Providers:
         self.cooldowns = {}
         self.cooldown_lock = threading.RLock()
         self.official = OfficialTranslators(lambda: settings.data, lambda *a, **k: self._remote_post(*a, **k), self._target_language)
+        self.wordnet = WordNet()
         self.offline = OfflineTranslator(lambda: settings.data, check_cancelled)
         self.chain = (("Argos (локально)", self._p_argos), ("Google Cloud", self.official.google_cloud),
                       ("LibreTranslate", self.official.libre_translate), ("Google", self._p_gtx),
@@ -337,6 +339,41 @@ class Providers:
         return {"base": base, "phonetic": "", "audios": [], "meanings": meanings}
 
 
+    def local_definitions_ready(self) -> bool:
+        return bool(self.settings.data["dictionary"].get("offline_definitions", True)) and self.wordnet.available()
+
+
+    def local_dictionary(self, word: str) -> dict:
+        """Стаття з локального WordNet, без жодного запиту. Без аудіо."""
+        empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
+        if not self.local_definitions_ready():
+            return empty
+        candidates = [word, *self.base_form_candidates(word)]
+        try:
+            found = self.wordnet.lookup(candidates)
+            if found and re.search(r"(?:ing|ed)$", word.lower()) and found["base"].lower() == word.lower():
+                # "running" has its own article, but in a sentence it is often the verb "run".
+                verb = self.wordnet.lookup([c for c in _local_base_forms(word) if c.lower() != word.lower()])
+                found["meanings"] += [m for m in (verb or empty)["meanings"] if m["pos"] == "verb"]
+        except Exception:  # A damaged optional database must not break a lookup.
+            self.logger.exception("Локальний словник WordNet")
+            return empty
+        if not found:
+            return empty
+        for meaning in found["meanings"]:
+            meaning["pos"] = self.pos_name(meaning["pos"])
+        return {**found, "dictionary_source": "wordnet"}
+
+
+    def _with_local_definitions(self, card):
+        """A cached translation saved without definitions still gets the local ones."""
+        if card.get("kind") == "word" and not card.get("meanings") and self.cache._dictionary_required():
+            info = self.local_dictionary(card["word"])
+            if info["meanings"]:
+                card.update(info)
+        return card
+
+
     def _freedictionary_lookup(self, word: str) -> dict:
         """Транскрипція, аудіо, визначення, приклади, синоніми (dictionaryapi.dev)."""
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
@@ -465,8 +502,8 @@ class Providers:
 
 
     def _english_lookup(self, word: str) -> dict:
-        """dictionaryapi.dev, а якщо він недоступний або нічого не знайшов — запасне джерело
-        Datamuse. Якщо і те, і те не знайшли ЖОДНОГО реального слова — востаннє пробує
+        """dictionaryapi.dev, а якщо він недоступний або нічого не знайшов — локальний WordNet,
+        потім Datamuse. Якщо і те, і те не знайшли ЖОДНОГО реального слова — востаннє пробує
         виправити ймовірну помилку OCR (нечітким пошуком) і повторює пошук для нього."""
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
         err = None
@@ -478,6 +515,9 @@ class Providers:
             primary, err = empty, str(e)
         if primary["meanings"]:
             return primary
+        local = self.local_dictionary(word)
+        if local["meanings"]:
+            return local
         try:
             fallback = self.datamuse_dictionary(word)
         except LookupCancelled:
@@ -653,6 +693,15 @@ class Providers:
         return self._google_word(word)
 
 
+    def _after_dictionary_failure(self, word, error):
+        """Local definitions replace a failed online article, but stay marked as incomplete."""
+        info = self.local_dictionary(word)
+        if info["meanings"]:
+            return {**info, "_dictionary_complete": False}, ""
+        return info, (str(error) if isinstance(error, RuntimeError) else
+                      "Англійський словник не відповів — можливо, повільна мережа.")
+
+
     @_language_scoped
     def build_word_card(self, word: str, context: str = "") -> dict:
         """Повна картка за один виклик: чекає і переклад, і словник одночасно."""
@@ -663,10 +712,11 @@ class Providers:
         cached = self.cache._cached_card_for_lookup(key)
         if cached is not None:
             cached["word"] = word
-            return cached
+            return self._with_local_definitions(cached)
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
         dictionary_sources = self.cache._dictionary_sources() if self.cache._dictionary_required() else []
-        dictionary_enabled = bool(dictionary_sources)
+        dictionary_enabled = bool(dictionary_sources) or (
+            self.cache._dictionary_required() and self.local_definitions_ready())
         pool = ThreadPoolExecutor(max_workers=2) if dictionary_enabled else None
         stopped = threading.Event()
         try:
@@ -684,8 +734,7 @@ class Providers:
                 except LookupCancelled:
                     raise
                 except Exception as e:
-                    info, dict_note = empty, (str(e) if isinstance(e, RuntimeError) else
-                                              "Англійський словник не відповів за 9 с — можливо, повільна мережа.")
+                    info, dict_note = self._after_dictionary_failure(word, e)
         finally:
             stopped.set()
             if pool is not None:
@@ -721,10 +770,11 @@ class Providers:
         cached = self.cache._cached_card_for_lookup(key)
         if cached is not None:
             cached["word"] = word
-            return cached, False
+            return self._with_local_definitions(cached), False
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
         dictionary_sources = self.cache._dictionary_sources() if self.cache._dictionary_required() else []
-        dictionary_enabled = bool(dictionary_sources)
+        dictionary_enabled = bool(dictionary_sources) or (
+            self.cache._dictionary_required() and self.local_definitions_ready())
         pool = ThreadPoolExecutor(max_workers=1) if dictionary_enabled else None
         stopped = threading.Event()
         try:
@@ -741,8 +791,7 @@ class Providers:
             except LookupCancelled:
                 raise
             except Exception as e:
-                info, dict_note = empty, (str(e) if isinstance(e, RuntimeError) else
-                                          "Англійський словник не відповів — можливо, повільна мережа.")
+                info, dict_note = self._after_dictionary_failure(word, e)
         finally:
             stopped.set()
             if pool is not None:

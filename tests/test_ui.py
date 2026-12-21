@@ -79,15 +79,15 @@ def test_library_filter_selection_offline_open_and_delete(app, card, monkeypatch
 def test_review_requeues_unknown_and_finishes_known(app, card):
     w.add_saved_word(card)
     review = w.ReviewWindow(app, w.load_saved_words())
-    review.grade(True)
+    review.grade(3)
     assert review.completed == 0
     review.reveal()
-    review.grade(False)
+    review.grade(1)
     assert len(review.pending) == 1 and not review.revealed
     review.reveal()
-    review.grade(True)
+    review.grade(3)
     assert review.pending == [] and review.completed == 1
-    assert review.known_btn.instate(["disabled"])
+    assert all(button.instate(["disabled"]) for button in review.grade_btns.values())
     review.win.destroy()
 
 

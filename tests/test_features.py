@@ -113,12 +113,12 @@ def test_schedule_persists_and_due_filter_changes(card):
     entry = w.saved_entry(card["word"])
     now = datetime(2026, 10, 28, tzinfo=timezone.utc)
     assert w.review_due(entry, now)
-    w.record_review(entry, True, now)
-    assert not w.review_due(entry, now)
-    assert w.review_due(entry, now + timedelta(days=1))
-    w.record_review(entry, True, now + timedelta(days=1))
-    assert datetime.fromisoformat(entry["review"]["due"]) == now + timedelta(days=4)
-    w.record_review(entry, False, now)
+    w.record_review(entry, 3, now)
+    assert not w.review_due(entry, now + timedelta(days=1))
+    assert w.review_due(entry, now + timedelta(days=2))
+    w.record_review(entry, 3, now + timedelta(days=2))
+    assert datetime.fromisoformat(entry["review"]["due"]) == now + timedelta(days=13)
+    w.record_review(entry, 1, now)
     assert entry["review"]["streak"] == 0
     assert w.review_due(entry, now + timedelta(minutes=10))
     w._saved_words = None

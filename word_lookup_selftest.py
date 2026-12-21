@@ -30,6 +30,11 @@ def run(path: str) -> None:
     from keyring.backends.Windows import WinVaultKeyring
     assert WinVaultKeyring
     assert lookup('kindness')
+    from word_lookup_wordnet import WordNet
+    assert WordNet().lookup(['wolves'])['base'] == 'wolf'
+    from datetime import datetime, timezone
+    from word_lookup_review import previews
+    assert len(previews(None, datetime.now(timezone.utc))) == 4
     # Deferred imports must also work inside the frozen bundle on first use.
     from wordlookup.network.policy import LockedSession
     session = LockedSession({'User-Agent': 'WordLookup-self-test'})

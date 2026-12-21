@@ -9,6 +9,7 @@ import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox
 from word_lookup_theme import (APP_NAME, AUDIO_OK, FONT, STATUS_LABELS)
 import word_lookup_platform as platform
+from word_lookup_review import parse_time
 from word_lookup_utils import install_hint
 
 
@@ -94,7 +95,8 @@ class LibraryViewMixin:
     def refresh_saved_count(self):
         n = len(self.library.load_saved_words())
         if hasattr(self, "saved_btn"):
-            self.saved_btn.config(text=f"⭐ Збережені слова ({n})")
+            due = sum(map(self.library.review_due, self.library.load_saved_words()))
+            self.saved_btn.config(text=f"⭐ Збережені слова ({n})" + (f" · час повторити: {due}" if due else ""))
         if getattr(self, "saved_win", None) is not None:
             self._render_saved_list()
 
@@ -567,11 +569,24 @@ class LibraryViewMixin:
         if not self._commit_or_discard_editor():
             return
         selected = [e for e in self.library.load_saved_words() if self._saved_check_var(e["word"]).get()]
-        entries = selected or self._visible_saved_words()
-        if not entries:
+        visible = selected or self._visible_saved_words()
+        if not visible:
             self.toast("Спочатку збережи слова або зміни запит пошуку")
             return
-        self.review_window = self.review_window(self, entries)
+        entries = selected or sorted(filter(self.library.review_due, visible), key=self._due_order)
+        if not entries:
+            if not messagebox.askyesno(APP_NAME, tr_ui("На зараз усе повторено. Повторити ці слова достроково?"),
+                                       parent=self.saved_win):
+                return
+            entries = sorted(visible, key=self._due_order)
+        self.active_review = self.review_window(self, entries)
+
+    @staticmethod
+    def _due_order(entry):
+        """Longest overdue first, then words that have never been reviewed."""
+        review = entry.get("review")
+        due = parse_time(review.get("due")) if isinstance(review, dict) else None
+        return (due is None, due.timestamp() if due else 0)
 
     def _visible_saved_words(self):
         order = {"Спочатку нові": "newest", "Спочатку старі": "oldest", "За абеткою": "az"}

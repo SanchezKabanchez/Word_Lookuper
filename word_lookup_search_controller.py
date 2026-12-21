@@ -138,8 +138,11 @@ class SearchController:
             except Exception as e:
                 lines.append(f"✗ Datamuse (резервне джерело): {time.time() - t0:.1f} с — {e}")
 
-            if not info["meanings"] and not info2["meanings"]:
-                lines.append("Обидва джерела визначень недоступні — лишиться тільки переклад. "
+            local = self.providers.local_dictionary("hello")
+            lines.append("✓ Локальний словник WordNet: працює без інтернету" if local["meanings"] else
+                         "✗ Локальний словник WordNet: вимкнено або не встановлено")
+            if not info["meanings"] and not info2["meanings"] and not local["meanings"]:
+                lines.append("Жодне джерело визначень не працює — лишиться тільки переклад. "
                              "Спробуй ще раз пізніше або зміни мережу (VPN/мобільний інтернет).")
             self.events.put(as_event(("dict_diag", "\n".join(lines))))
         threading.Thread(target=work, daemon=True).start()

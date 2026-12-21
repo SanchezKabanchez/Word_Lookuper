@@ -47,6 +47,8 @@ if errorlevel 1 goto fail
 if errorlevel 1 goto fail
 ".venv\Scripts\python.exe" scripts\fetch_ocr_model.py
 if errorlevel 1 echo The improved OCR model was not downloaded. The basic model will be used; run install.bat again to retry.
+".venv\Scripts\python.exe" scripts\build_wordnet.py
+if errorlevel 1 echo The local dictionary was not installed. Online dictionaries still work; run install.bat again to retry.
 popd
 exit /b 0
 

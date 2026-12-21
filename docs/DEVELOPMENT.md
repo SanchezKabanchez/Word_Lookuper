@@ -33,8 +33,9 @@ py -3.12 -m venv .build-venv
 .\.build-venv\Scripts\python.exe scripts\build_exe.py --smoke
 ```
 
-`scripts/build_exe.py` спершу завантажує модель PP-OCRv6 (`scripts/fetch_ocr_model.py`, SHA-256 закріплено).
-Для запуску з коду той самий скрипт виконує `install.bat`; у Git модель не зберігається.
+`scripts/build_exe.py` спершу завантажує модель PP-OCRv6 (`scripts/fetch_ocr_model.py`, SHA-256 закріплено)
+і збирає локальний словник Open English WordNet (`scripts/build_wordnet.py`, випуск і SHA-256 теж закріплено).
+Для запуску з коду ті самі скрипти виконує `install.bat`; у Git модель і база словника не зберігаються.
 
 `WordLookup.spec` включає OCR-моделі, метадані версій, частотний словник, DPI-manifest і ліцензії.
 Каталог `dist/WordLookup` містить EXE й залежності; його потрібно розповсюджувати цілком.
