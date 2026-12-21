@@ -32,7 +32,7 @@ defusedxml==0.7.1
     # via py-serializable
 evdev==2.0.0 ; 'linux' in sys_platform
     # via pynput
-filelock==4.2.11
+filelock==4.7.0
     # via cachecontrol
 flatbuffers==25.12.19
     # via onnxruntime
