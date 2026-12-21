@@ -23,7 +23,8 @@ from word_lookup_search_controller import SearchController
 
 
 class Application(AppViewMixin, InputController, WindowController, PauseController, EventController, SearchController):
-    def __init__(self, *, settings, cache, library, providers, ocr, anki, logger, diagnostics, support, events, instance=None):
+    def __init__(self, *, settings, cache, library, providers, ocr, anki, logger, diagnostics, support, events, instance=None,
+                 start_hidden=False, first_run=False):
         self.settings, self.cache, self.library = settings, cache, library
         self.providers, self.ocr, self.anki = providers, ocr, anki
         self.logger, self.diagnostics, self.support, self.events = logger, diagnostics, support, events
@@ -64,6 +65,8 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self.busy = threading.Lock()
         self.recording = None
         self.tray = None
+        self.onboarding = None
+        self._update_running = False
         self.press_state = {"pos": (0, 0), "t": 0.0}
         self.auto_state = {"press": (0, 0), "last_release": 0.0}
 
@@ -86,8 +89,12 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
 
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.after(40, self._pump)
-        if self.settings.data["app"]["start_minimized"]:
-            self.root.after(300, self.hide_window)
+        if start_hidden or (self.settings.data["app"]["start_minimized"] and not first_run):
+            self.root.withdraw()
+            self.root.after(300, self._settle_hidden_start)
+        elif first_run:
+            self.root.after(300, self.open_onboarding)
+        self._start_update_schedule()
 
 
     def run(self):
@@ -111,6 +118,15 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
             self.settings.data["ocr"]["tesseract_cmd"] = path
             self.settings.save_config(self.settings.data)
             self._check_ocr()
+
+
+    def open_onboarding(self):
+        if self.onboarding is not None:
+            self.onboarding.win.lift()
+            self.onboarding.win.focus_set()
+            return
+        from word_lookup_onboarding import OnboardingWindow
+        self.onboarding = OnboardingWindow(self)
 
 
     def _language_changed(self):

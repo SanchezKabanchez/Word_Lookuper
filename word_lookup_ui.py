@@ -19,6 +19,7 @@ from word_lookup_models import as_event
 from word_lookup_scrolling import register_panel
 from word_lookup_translator_settings import TranslatorSettingsView
 from word_lookup_library import LibraryViewMixin
+from word_lookup_app_settings import AppSettingsMixin
 from word_lookup_settings import PrivacySettingsMixin
 from word_lookup_profiles_ui import GameProfilesViewMixin
 from word_lookup_lexicon import lookup as word_metadata
@@ -585,7 +586,7 @@ class Popup:
                 self.more("def")
         elif (S["definitions"] or S["thesaurus"]) and c.get("dict_note"):
             self.lbl("⚠ " + c["dict_note"], color="#c2410c", indent=6, pady=(8, 0))
-            self.lbl('Спробуй кнопку «Діагностика словника» на вкладці «Головна».',
+            self.lbl('Спробуй кнопку «Діагностика словника» на вкладці «Додатково».',
                      size=-1, color=th["dim"], indent=6, pady=(2, 0))
         elif (S["definitions"] or S["thesaurus"]) and c.get("dict_pending"):
             self.lbl("Завантажую визначення…", color=th["dim"], indent=6, pady=(8, 0))
@@ -980,7 +981,7 @@ class ReviewWindow:
         return "break"
 
 
-class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin):
+class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin):
     """Settings, library/editor and appearance views for the application controller."""
 
     def _schedule_config_save(self):
@@ -1068,6 +1069,9 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
         style.configure("Treeview.Heading", font=(FONT, 9), foreground=dim, background=panel, padding=8)
         style.map("Treeview", background=[("selected", "#303644")], foreground=[("selected", fg)])
         style.configure("Vertical.TScrollbar", background=field, troughcolor=bg, arrowcolor=dim, borderwidth=0)
+        # Clam draws a bright bar when the whole page fits.
+        style.map("Vertical.TScrollbar", background=[("disabled", bg)], arrowcolor=[("disabled", bg)],
+                  bordercolor=[("disabled", bg)], lightcolor=[("disabled", bg)], darkcolor=[("disabled", bg)])
 
     def _build_ui(self):
         self.root.geometry(f"1060x{min(790, self.root.winfo_screenheight() - 60)}")
@@ -1094,7 +1098,8 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
         nb.pack(fill="both", expand=True)
         tabs = {}
         for key, title in (("main", "Головна"), ("keys", "Клавіші та миша"),
-                           ("look", "Картка перекладу"), ("dict", "Словник і OCR")):
+                           ("look", "Картка перекладу"), ("dict", "Словник і переклад"),
+                           ("games", "Ігри"), ("extra", "Додатково")):
             panel = ScrolledPanel(nb, bg=self.root.cget("background"))
             f = ttk.Frame(panel.content, padding=(0, 0, 14, 20))
             f.pack(fill="both", expand=True)
@@ -1107,24 +1112,34 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
         nb.bind("<<NotebookTabChanged>>", lambda _e: self.page_title.set(nb.tab(nb.select(), "text")))
         ttk.Label(sidebar, text=tr_ui("Перекладай. Зберігай.\nПовертайся до слів."),
                   style="Sidebar.TLabel", justify="left").pack(side="bottom", anchor="w", pady=(20, 0))
+        self.update_btn = ttk.Button(sidebar, style="Accent.TButton", command=self.open_release_page)
         self._tab_main(tabs["main"])
         self._tab_keys(tabs["keys"])
         self._tab_look(tabs["look"])
         self._tab_dict(tabs["dict"])
+        self._tab_games(tabs["games"])
+        self._tab_extra(tabs["extra"])
 
     def _tab_main(self, f):
         self._build_main_status(f)
-        ocr = self._build_ocr_controls(f)
-        self._build_log_controls(f)
-        self._build_dictionary_diagnostics(f)
-        self._build_test_controls(f, before=ocr)
+        self._build_test_controls(f)
+        self._build_library_controls(f)
+        self._build_app_controls(f)
+
+    def _tab_games(self, f):
         self._build_freeze_controls(f)
+        self._build_free_cursor_controls(f)
         self._build_pause_controls(f)
         self._build_profiles_settings(f)
-        self._build_free_cursor_controls(f)
-        self._build_library_controls(f)
+        self._build_anki_tag_settings(f)
+
+    def _tab_extra(self, f):
+        self._build_ocr_controls(f)
+        self._build_ocr_settings(f)
+        self._build_ocr_budget_settings(f)
+        self._build_dictionary_diagnostics(f)
         self._build_cache_controls(f)
-        self._build_app_controls(f)
+        self._build_log_controls(f)
 
     def _build_main_status(self, f):
         top = ttk.Frame(f)
@@ -1134,12 +1149,18 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
         ttk.Button(top, text=tr_ui("Пауза / Продовжити"), command=self.toggle_pause).pack(side="right")
 
         self.hint_var = tk.StringVar()
-        ttk.Label(f, textvariable=self.hint_var, wraplength=560, justify="left").pack(
-            anchor="w", pady=(12, 0))
+        hint = ttk.Label(f, textvariable=self.hint_var, wraplength=560, justify="left")
+        hint.pack(anchor="w", pady=(12, 0))
+        self.ocr_problem_var = tk.StringVar()
+        problem = ttk.Label(f, textvariable=self.ocr_problem_var, wraplength=560, justify="left",
+                            foreground="#ffb86b")
+        # Shown only when no engine works; otherwise the engine list stays on the last tab.
+        self.ocr_problem_var.trace_add("write", lambda *_: problem.pack(anchor="w", pady=(10, 0), after=hint)
+                                       if self.ocr_problem_var.get() else problem.pack_forget())
 
     def _build_ocr_controls(self, f):
         ocr = ttk.LabelFrame(f, text=tr_ui("Розпізнавання тексту (OCR)"), padding=10)
-        ocr.pack(fill="x", pady=(12, 0))
+        ocr.pack(fill="x")
         self.ocr_var = tk.StringVar()
         ttk.Label(ocr, textvariable=self.ocr_var, wraplength=540, justify="left").pack(anchor="w")
         brow = ttk.Frame(ocr)
@@ -1150,7 +1171,6 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
         ttk.Label(ocr, text=tr_ui("Діагностика: натисни, наведи курсор на текст — за 3 секунди буде "
                             "знімок і звіт, що саме бачить OCR."), foreground="#a2a8b8",
                   wraplength=540).pack(anchor="w", pady=(4, 0))
-        return ocr
 
     def _build_log_controls(self, f):
         lg = ttk.LabelFrame(f, text=tr_ui("Журнал (щоб розібратись, що пішло не так)"), padding=10)
@@ -1186,9 +1206,9 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
                             "доступний dictionaryapi.dev з твоєї мережі."), foreground="#a2a8b8",
                   wraplength=540).pack(anchor="w", pady=(4, 0))
 
-    def _build_test_controls(self, f, before):
+    def _build_test_controls(self, f):
         test = ttk.LabelFrame(f, text=tr_ui("Спробувати"), padding=10)
-        test.pack(fill="x", pady=(12, 0), before=before)
+        test.pack(fill="x", pady=(12, 0))
         self.test_var = tk.StringVar(value="understatement")
         self.test_entry = ttk.Entry(test, textvariable=self.test_var)
         self.test_entry.pack(side="left", fill="x", expand=True)
@@ -1292,15 +1312,6 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
                              "разу відкриватись миттєво й без інтернету. Розмір обмежений і "
                              "зазвичай не перевищує кілька мегабайтів."), foreground="#a2a8b8",
                   wraplength=520).grid(row=3, column=0, columnspan=3, sticky="w", pady=(4, 0))
-
-    def _build_app_controls(self, f):
-        ttk.Checkbutton(f, text=tr_ui("Запускати згорнутою"),
-                        variable=self._var(tk.BooleanVar, ("app", "start_minimized"))
-                        ).pack(anchor="w", pady=(12, 0))
-        bottom = ttk.Frame(f)
-        bottom.pack(fill="x", side="bottom", pady=(14, 0))
-        ttk.Button(bottom, text=tr_ui("Згорнути"), command=self.hide_window).pack(side="left")
-        ttk.Button(bottom, text=tr_ui("Вийти з програми"), command=self.quit).pack(side="right")
 
     def _tab_keys(self, f):
         abox = ttk.LabelFrame(f, text=tr_ui("Автоматичний словник при виділенні тексту"), padding=10)
@@ -1422,7 +1433,6 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
             {"compact": 360, "balanced": 400, "detailed": 460}[name])
 
     def _tab_dict(self, f):
-        self._build_network_settings(f)
         box = ttk.LabelFrame(f, text=tr_ui("Словник"), padding=10)
         box.pack(fill="x")
         ttk.Label(box, text=tr_ui("Переклад на:")).grid(row=0, column=0, sticky="w")
@@ -1440,40 +1450,7 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
                                                after=self.cache.cards.clear)
                         ).grid(row=i, column=1, sticky="w", padx=10)
 
-        ob = ttk.LabelFrame(f, text=tr_ui("OCR (розпізнавання тексту на екрані)"), padding=10)
-        ob.pack(fill="x", pady=(12, 0))
-        ttk.Label(ob, text=tr_ui("Рушій:")).grid(row=0, column=0, sticky="w")
-        self._combo(ob, self._var(tk.StringVar, ("ocr", "engine"), ENGINE_NAMES, self._check_ocr),
-                    ENGINE_NAMES, 14).grid(row=0, column=1, sticky="w", padx=10, pady=3)
-        ttk.Label(ob, text=tr_ui("Шлях до tesseract:")).grid(row=1, column=0, sticky="w")
-        row = ttk.Frame(ob)
-        row.grid(row=1, column=1, sticky="w", padx=10)
-        ttk.Entry(row, width=34, textvariable=self._var(tk.StringVar, ("ocr", "tesseract_cmd"))
-                  ).pack(side="left")
-        ttk.Button(row, text="…", width=3, command=self.browse_tesseract).pack(side="left", padx=4)
-        for i, (key, text, lo, hi, inc) in enumerate((
-                ("region_w", "Ширина області пошуку слова (px)", 200, 2000, 50),
-                ("region_h", "Висота області пошуку слова (px)", 40, 600, 10)), start=2):
-            ttk.Label(ob, text=text).grid(row=i, column=0, sticky="w", pady=3)
-            ttk.Spinbox(ob, from_=lo, to=hi, increment=inc, width=7,
-                        textvariable=self._var(tk.IntVar, ("ocr", key))
-                        ).grid(row=i, column=1, sticky="w", padx=10)
-        ttk.Label(ob, text=tr_ui("Збільшення знімка (1–4, лише Tesseract)")).grid(row=4, column=0, sticky="w", pady=3)
-        ttk.Spinbox(ob, from_=1.0, to=4.0, increment=0.5, width=7,
-                    textvariable=self._var(tk.DoubleVar, ("ocr", "upscale"))
-                    ).grid(row=4, column=1, sticky="w", padx=10)
-        ttk.Label(ob, text=tr_ui("RapidOCR масштабує знімок сам; збільшення потрібне лише для Tesseract."),
-                  foreground="#a2a8b8").grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        ttk.Checkbutton(ob, text=tr_ui("Розпізнавати злиті слова без пробілу (напр. «Nexttime» → «Next»)"),
-                        variable=self._var(tk.BooleanVar, ("ocr", "split_merged_words"))
-                        ).grid(row=6, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        ttk.Label(ob, text=tr_ui("Іноді OCR губить пробіл між двома сусідніми словами. Ця перевірка "
-                          "шукає видиму прогалину на зображенні й уточнює лише те слово, де "
-                          "курсор. Вимкни, якщо вона починає помилятись на звичайних словах."),
-                  foreground="#a2a8b8", wraplength=520).grid(
-            row=7, column=0, columnspan=2, sticky="w", pady=(2, 0))
-
-        self._build_ocr_budget_settings(f)
+        self._build_network_settings(f)
         dl = ttk.LabelFrame(f, text=tr_ui("DeepL — переклад з урахуванням контексту (необов'язково)"),
                             padding=10)
         dl.pack(fill="x", pady=(12, 0))
@@ -1518,6 +1495,41 @@ class AppViewMixin(PrivacySettingsMixin, GameProfilesViewMixin, LibraryViewMixin
             target_language=self.providers._target_language, events=self.events, log_error=self.logger.exception,
             reset_cooldown=self.providers.clear_provider_cooldown)
 
+    def _build_ocr_settings(self, f):
+        ob = ttk.LabelFrame(f, text=tr_ui("Налаштування OCR"), padding=10)
+        ob.pack(fill="x", pady=(12, 0))
+        ttk.Label(ob, text=tr_ui("Рушій:")).grid(row=0, column=0, sticky="w")
+        self._combo(ob, self._var(tk.StringVar, ("ocr", "engine"), ENGINE_NAMES, self._check_ocr),
+                    ENGINE_NAMES, 14).grid(row=0, column=1, sticky="w", padx=10, pady=3)
+        ttk.Label(ob, text=tr_ui("Шлях до tesseract:")).grid(row=1, column=0, sticky="w")
+        row = ttk.Frame(ob)
+        row.grid(row=1, column=1, sticky="w", padx=10)
+        ttk.Entry(row, width=34, textvariable=self._var(tk.StringVar, ("ocr", "tesseract_cmd"))
+                  ).pack(side="left")
+        ttk.Button(row, text="…", width=3, command=self.browse_tesseract).pack(side="left", padx=4)
+        for i, (key, text, lo, hi, inc) in enumerate((
+                ("region_w", "Ширина області пошуку слова (px)", 200, 2000, 50),
+                ("region_h", "Висота області пошуку слова (px)", 40, 600, 10)), start=2):
+            ttk.Label(ob, text=text).grid(row=i, column=0, sticky="w", pady=3)
+            ttk.Spinbox(ob, from_=lo, to=hi, increment=inc, width=7,
+                        textvariable=self._var(tk.IntVar, ("ocr", key))
+                        ).grid(row=i, column=1, sticky="w", padx=10)
+        ttk.Label(ob, text=tr_ui("Збільшення знімка (1–4, лише Tesseract)")).grid(row=4, column=0, sticky="w", pady=3)
+        ttk.Spinbox(ob, from_=1.0, to=4.0, increment=0.5, width=7,
+                    textvariable=self._var(tk.DoubleVar, ("ocr", "upscale"))
+                    ).grid(row=4, column=1, sticky="w", padx=10)
+        ttk.Label(ob, text=tr_ui("RapidOCR масштабує знімок сам; збільшення потрібне лише для Tesseract."),
+                  foreground="#a2a8b8").grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Checkbutton(ob, text=tr_ui("Розпізнавати злиті слова без пробілу (напр. «Nexttime» → «Next»)"),
+                        variable=self._var(tk.BooleanVar, ("ocr", "split_merged_words"))
+                        ).grid(row=6, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        ttk.Label(ob, text=tr_ui("Іноді OCR губить пробіл між двома сусідніми словами. Ця перевірка "
+                          "шукає видиму прогалину на зображенні й уточнює лише те слово, де "
+                          "курсор. Вимкни, якщо вона починає помилятись на звичайних словах."),
+                  foreground="#a2a8b8", wraplength=520).grid(
+            row=7, column=0, columnspan=2, sticky="w", pady=(2, 0))
+
+    def _build_anki_tag_settings(self, f):
         ak = ttk.LabelFrame(f, text=tr_ui("Anki — тег гри для карток"), padding=10)
         ak.pack(fill="x", pady=(12, 0))
         ttk.Label(ak, text=tr_ui("Назва гри:")).grid(row=0, column=0, sticky="w")

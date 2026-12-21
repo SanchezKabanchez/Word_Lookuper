@@ -18,15 +18,17 @@ def main() -> None:
         return
     if not (3, 11) <= sys.version_info[:2] <= (3, 13):
         raise SystemExit("Word Lookup requires Python 3.11-3.13. Run install.bat with a supported Python.")
+    start_hidden = "--autostart" in sys.argv[1:]
     instance = SingleInstance(data_dir())
     try:
         if not instance.acquire():
-            instance.request_activation()
+            if not start_hidden:
+                instance.request_activation()
             return
         from word_lookup_dpi import configure_dpi
         configure_dpi()
         from word_lookup import main as run_application
-        run_application(instance=instance, startup_started=startup_started)
+        run_application(instance=instance, startup_started=startup_started, start_hidden=start_hidden)
     finally:
         instance.close()
 

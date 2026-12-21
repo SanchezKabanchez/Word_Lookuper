@@ -159,7 +159,8 @@ class ControlStatus(UiEvent):
     text: str
 
     def legacy(self):
-        kind = {"dict": "dict_diag", "ocr": "ocr_status", "deepl": "deepl_status"}[self.control]
+        kind = {"dict": "dict_diag", "ocr": "ocr_status", "deepl": "deepl_status",
+                "ocr_problem": "ocr_problem"}[self.control]
         return kind, self.text
 
 
@@ -202,9 +203,17 @@ class Notice:
     message: str
 
 
+@dataclass(frozen=True)
+class UpdateStatus:
+    """version is empty when no release is published; error is set on failure."""
+    version: str = ""
+    error: str = ""
+    manual: bool = False
+
+
 def as_event(value):
     """Compatibility boundary; tuple positions are interpreted only here."""
-    if isinstance(value, (UiEvent, ServiceStatus, Notice)):
+    if isinstance(value, (UiEvent, ServiceStatus, Notice, UpdateStatus)):
         return value
     kind = value[0]
     if kind == "show":
@@ -231,8 +240,9 @@ def as_event(value):
         return MouseInput(kind, value[1], value[2], value[3], value[4] if len(value) > 4 else None)
     if kind == "diag":
         return DiagnosticReady(*value[1])
-    if kind in ("dict_diag", "ocr_status", "deepl_status"):
-        return ControlStatus({"dict_diag": "dict", "ocr_status": "ocr", "deepl_status": "deepl"}[kind], value[1])
+    if kind in ("dict_diag", "ocr_status", "deepl_status", "ocr_problem"):
+        return ControlStatus({"dict_diag": "dict", "ocr_status": "ocr", "deepl_status": "deepl",
+                              "ocr_problem": "ocr_problem"}[kind], value[1])
     if kind == "export_done":
         return ExportFinished(value[1], value[2], value[3], value[4])
     if kind == "anki_sync_done":

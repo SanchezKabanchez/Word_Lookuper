@@ -7,6 +7,8 @@ import webbrowser
 
 from word_lookup_models import ServiceStatus
 
+MODEL_CATALOG = "https://www.argosopentech.com/argospm/index/"
+
 
 class TranslatorSettingsView:
     def __init__(self, parent, *, root, settings, variable, credentials, save_key,
@@ -64,9 +66,8 @@ class TranslatorSettingsView:
             "автоматичного завантаження моделей немає."), wraplength=510, justify="left").pack(anchor="w")
         buttons = ttk.Frame(box)
         buttons.pack(fill="x", pady=7)
-        ttk.Button(buttons, text=tr_ui("Каталог моделей (браузер)"), command=lambda: webbrowser.open(
-            "https://www.argosopentech.com/argospm/index/")).pack(side="left")
-        ttk.Button(buttons, text=tr_ui("Імпортувати модель…"), command=self._import_model).pack(side="left", padx=6)
+        ttk.Button(buttons, text=tr_ui("Каталог моделей (браузер)"), command=lambda: webbrowser.open(MODEL_CATALOG)).pack(side="left")
+        ttk.Button(buttons, text=tr_ui("Імпортувати модель…"), command=self.import_model).pack(side="left", padx=6)
         self.status["argos"] = tk.StringVar(value="Додаток доступний." if self.offline.available() else
                                             "Додаток не встановлено: запусти install_offline.bat.")
         ttk.Label(box, textvariable=self.status["argos"], wraplength=510).pack(anchor="w")
@@ -92,8 +93,8 @@ class TranslatorSettingsView:
             self.events.put(ServiceStatus(provider, message))
         threading.Thread(target=work, name="translator-check", daemon=True).start()
 
-    def _import_model(self):
-        path = filedialog.askopenfilename(parent=self.root, title=tr_ui("Вибери модель Argos"),
+    def import_model(self, parent=None):
+        path = filedialog.askopenfilename(parent=parent or self.root, title=tr_ui("Вибери модель Argos"),
                                          filetypes=[("Argos model", "*.argosmodel")])
         if not path:
             return

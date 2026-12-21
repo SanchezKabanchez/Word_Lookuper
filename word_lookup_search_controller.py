@@ -40,15 +40,17 @@ class SearchController:
             if not t and not r:
                 txt += f"\nПотрібен хоча б один рушій. {install_hint('rapidocr-onnxruntime')}"
             self.events.put(as_event(("ocr_status", txt)))
+            self.events.put(as_event(("ocr_problem", "" if t or r else
+                "⚠ Розпізнавання тексту недоступне. Подробиці — на вкладці «Додатково».")))
         threading.Thread(target=work, daemon=True).start()
 
 
-    def test_lookup(self):
+    def test_lookup(self, text=None, widget=None):
         self._lookup_profile = {}
-        word = self.providers.correct_ocr_word(self.ocr.clean_word(self.test_var.get().strip())[0])
+        word = self.providers.correct_ocr_word(self.ocr.clean_word((self.test_var.get() if text is None else text).strip())[0])
         if not word:
             return
-        e = self.test_entry
+        e = widget or self.test_entry
         anchor = (e.winfo_rootx(), e.winfo_rooty(), e.winfo_rootx() + e.winfo_width(),
                   e.winfo_rooty() + e.winfo_height())
         token = self._new_token()

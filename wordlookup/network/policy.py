@@ -80,6 +80,8 @@ PROVIDER_HOSTS = {
     "deepl": {"api-free.deepl.com", "api.deepl.com"},
     "googlecloud": {"translation.googleapis.com"},
     "libretranslate": set(),
+    # Release check only: runs on request or by opt-in, and never receives lookup text.
+    "updates": {"api.github.com"},
 }
 # Recordings returned by dictionaryapi.dev. They remain controlled by its switch.
 AUDIO_HOSTS = {"api.dictionaryapi.dev", "upload.wikimedia.org", "ssl.gstatic.com"}

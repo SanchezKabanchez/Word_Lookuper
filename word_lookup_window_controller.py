@@ -164,6 +164,16 @@ class WindowController:
             self.root.iconify()
 
 
+    def _settle_hidden_start(self, attempts=40):
+        """The icon appears asynchronously; use the taskbar only if it never does."""
+        if self.root.state() != "withdrawn" or (self.tray and self.tray.visible):
+            return
+        if self.tray and attempts:
+            self.root.after(250, lambda: self._settle_hidden_start(attempts - 1))
+        else:
+            self.root.iconify()
+
+
     def show_window(self):
         self.root.deiconify()
         self.root.lift()

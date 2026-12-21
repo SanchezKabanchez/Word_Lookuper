@@ -44,7 +44,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "freeze": {"selection_mode": "keyboard", "hover_highlight": True, "pause_game": False,
                "auto_game": True, "game_exe": "", "pause_seconds": 60, "pause_mode": "lookup"},
     "auto": {"enabled": False, "drag_px": 12, "double_click_s": 0.35},
-    "app": {"start_minimized": False}, "learning": {"capture_context": False},
+    "app": {"start_minimized": False, "check_updates": False, "update_checked": "", "update_found": ""},
+    "learning": {"capture_context": False},
 }
 
 LIMITS = {

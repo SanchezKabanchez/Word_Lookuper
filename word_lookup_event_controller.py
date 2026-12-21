@@ -7,7 +7,7 @@ from word_lookup_utils import clamp
 from word_lookup_models import (ServiceStatus, Notice,
     as_event, ScopedEvent, ShowCard, UpdateCard, LookupFailure, ShowLoading, HighlightReady,
     EscapePressed, FreeCursorKey, ActionRequested, RecordingStatus, MouseInput,
-    DiagnosticReady, ControlStatus, ExportFinished, AnkiSyncFinished, TrayCommand)
+    DiagnosticReady, ControlStatus, ExportFinished, AnkiSyncFinished, TrayCommand, UpdateStatus)
 import word_lookup_platform as platform
 try:
     if TRAY_OK:
@@ -60,6 +60,9 @@ class EventController:
         ev = as_event(ev)
         if isinstance(ev, ServiceStatus):
             self.translator_settings.handle_status(ev)
+            return
+        if isinstance(ev, UpdateStatus):
+            self._update_checked(ev)
             return
         if isinstance(ev, Notice):
             self.toast(ev.message)
@@ -144,7 +147,8 @@ class EventController:
                 text += f"\n\nЗнімок із рамками слів: {path}"
             messagebox.showinfo(APP_NAME, text)
         elif isinstance(ev, ControlStatus):
-            {"dict": self.dict_var, "ocr": self.ocr_var, "deepl": self.deepl_var}[ev.control].set(ev.text)
+            {"dict": self.dict_var, "ocr": self.ocr_var, "ocr_problem": self.ocr_problem_var,
+             "deepl": self.deepl_var}[ev.control].set(ev.text)
         elif isinstance(ev, ExportFinished):
             self._export_finished(ev.format, ev.count, ev.path, ev.error)
         elif isinstance(ev, AnkiSyncFinished):

@@ -132,13 +132,13 @@ def diag_report(dbg, hit, err, pos):
 
 
 class App(Application):
-    def __init__(self, instance=None):
+    def __init__(self, instance=None, *, start_hidden=False, first_run=False):
         super().__init__(settings=_settings, cache=_cache, library=_library, providers=_providers,
             ocr=_ocr, anki=_anki, logger=_app_log, diagnostics=_diagnostics, support=_support,
-            events=events, instance=instance)
+            events=events, instance=instance, start_hidden=start_hidden, first_run=first_run)
 
 
-def main(instance=None, *, startup_started=None):
+def main(instance=None, *, startup_started=None, start_hidden=False):
     global cfg
     started = time.perf_counter() if startup_started is None else startup_started
     imported = time.perf_counter()
@@ -151,6 +151,9 @@ def main(instance=None, *, startup_started=None):
             instance.request_activation()
             return
         install_exception_hooks(_app_log)
+        # Checked before anything is written; an older profile must not see the guide.
+        first_run = not start_hidden and not any(os.path.exists(path) for path in (
+            config_path(), _library._saved_words_path(), _cache._cache_path()))
         cfg = _settings.load_config()
         _settings.data = cfg
         for recovery_status in recover_paused_games():
@@ -161,7 +164,7 @@ def main(instance=None, *, startup_started=None):
         log(f"Запуск Word Lookup {__version__}: {sys.platform}, Python {sys.version.split()[0]}")
         _cache.load_card_cache()
         cached = time.perf_counter()
-        application = App(instance=instance)
+        application = App(instance=instance, start_hidden=start_hidden, first_run=first_run)
         reported = False
         def report_ready(event):
             nonlocal reported
@@ -173,7 +176,8 @@ def main(instance=None, *, startup_started=None):
                         f"налаштування/відновлення {configured - imported:.3f}, "
                         f"кеш {cached - configured:.3f}")
                 application.root.after_idle(record)
-        application.root.bind("<Map>", report_ready, add=True)
+        if application.root.state() != "withdrawn":
+            application.root.bind("<Map>", report_ready, add=True)
         if _settings.notice:
             application.toast(_settings.notice, timeout=8)
         application.run()
