@@ -65,6 +65,11 @@ def app():
         warnings.warn(f"Tcl start repeated: {str(error).splitlines()[0]}", stacklevel=1)
         time.sleep(1)
         instance = w.App()
+    # The same runner fault leaves Tcl without its index of on-demand commands, silently.
+    if not instance.root.tk.getboolean(instance.root.tk.call("auto_load", "tk_focusNext")):
+        warnings.warn("Tcl command index read again", stacklevel=1)
+        instance.root.tk.call("auto_reset")
+        instance.root.tk.call("auto_load", "tk_focusNext")
     instance.root.update()
     yield instance
     instance.quit()
