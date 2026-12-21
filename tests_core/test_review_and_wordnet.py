@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 import word_lookup_review as review
-from word_lookup_wordnet import DATABASE, WordNet
+from word_lookup_wordnet import DATABASE, WordNet, order_bases
 
 NOW = datetime(2026, 12, 1, 9, tzinfo=timezone.utc)
 DAY = timedelta(days=1)
@@ -151,6 +151,14 @@ def test_common_word_precedes_a_proper_name(small):
         verb, noun = small.lookup([spelling])["meanings"]
         assert [d["d"] for d in noun["defs"]] == ["a wild animal", "a composer"]
         assert verb["pos"] == "verb"
+
+
+@pytest.mark.parametrize("word, candidates, first", [
+    ("scared", ["scar", "scare"], "scare"), ("riding", ["rid", "ride"], "ride"),
+    ("scarred", ["scarr", "scar"], "scarr"), ("fixed", ["fix", "fixe"], "fix"),
+    ("played", ["play", "playe"], "play"), ("needed", ["need", "neede"], "need")])
+def test_verb_form_prefers_the_base_that_spells_it(word, candidates, first):
+    assert order_bases(word, candidates)[0] == first
 
 
 def test_tampered_download_and_missing_database(builder, tmp_path):

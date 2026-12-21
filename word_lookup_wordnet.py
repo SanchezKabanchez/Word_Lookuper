@@ -6,6 +6,7 @@ lookups keep using the online dictionaries. This module has no network or UI acc
 from __future__ import annotations
 from contextlib import closing
 from pathlib import Path
+import re
 
 DATABASE = Path(__file__).resolve().parent / "wordlookup" / "data" / "wordnet.sqlite3"
 SCHEMA = 1
@@ -16,6 +17,16 @@ MAX_SENSES = 12
 
 def key(word: str) -> str:
     return " ".join(str(word or "").replace("’", "'").split()).casefold()
+
+
+def order_bases(word: str, candidates) -> list[str]:
+    """Put "scare" before "scar" for "scared": a short stem would have doubled its last letter."""
+    word = word.lower()
+
+    def undoubled(base: str) -> bool:
+        return (word in (base + "ed", base + "ing")
+                and re.fullmatch(r"[^aeiou]*(?:qu)?[aeiou][^aeiouwxy]", base) is not None)
+    return sorted(candidates, key=lambda base: undoubled(base.lower()))
 
 
 class WordNet:

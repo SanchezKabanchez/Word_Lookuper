@@ -15,7 +15,7 @@ from word_lookup_lexicon import (IRREGULAR_FORMS, IRREGULAR_AMBIGUOUS,
     correct_ocr as _local_correct_ocr, base_forms as _local_base_forms, manual_word_active)
 from wordlookup.network.official import OfficialTranslators, ProviderRateLimited as RateLimited
 from word_lookup_offline import OfflineTranslator
-from word_lookup_wordnet import WordNet
+from word_lookup_wordnet import WordNet, order_bases
 from word_lookup_models import TranslationOutcome, LAST_TRANSLATOR
 from word_lookup_utils import clamp
 from word_lookup_version import __version__
@@ -348,12 +348,12 @@ class Providers:
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
         if not self.local_definitions_ready():
             return empty
-        candidates = [word, *self.base_form_candidates(word)]
+        candidates = [word, *order_bases(word, self.base_form_candidates(word))]
         try:
             found = self.wordnet.lookup(candidates)
             if found and re.search(r"(?:ing|ed)$", word.lower()) and found["base"].lower() == word.lower():
                 # "running" has its own article, but in a sentence it is often the verb "run".
-                verb = self.wordnet.lookup([c for c in _local_base_forms(word) if c.lower() != word.lower()])
+                verb = self.wordnet.lookup(order_bases(word, [c for c in _local_base_forms(word) if c != word.lower()]))
                 found["meanings"] += [m for m in (verb or empty)["meanings"] if m["pos"] == "verb"]
         except Exception:  # A damaged optional database must not break a lookup.
             self.logger.exception("Локальний словник WordNet")

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 import word_lookup as w
+from word_lookup_wordnet import DATABASE as SHIPPED, WordNet
 
 LOCAL = {"base": "wolf", "phonetic": "wʊlf", "audios": [],
          "meanings": [{"pos": "noun", "defs": [{"d": "local definition", "e": ""}], "syn": ["beast"], "ant": []}]}
@@ -167,6 +168,16 @@ def test_cached_translation_without_definitions_is_completed_locally(local, monk
     w.cfg["network"]["offline"] = True
     card, _pending = w.build_word_card_fast("wolf", lambda _partial: pytest.fail("Cached card is complete"))
     assert card["translation"] == "кеш" and card["meanings"][0]["defs"][0]["d"] == "local definition"
+
+
+@pytest.mark.skipif(not SHIPPED.is_file(), reason="Run scripts/build_wordnet.py")
+@pytest.mark.parametrize("word, verb", [("scared", "scare"), ("hated", "hate"), ("running", "run"), ("bed", None)])
+def test_article_of_a_verb_form_also_has_the_verb(monkeypatch, word, verb):
+    monkeypatch.setattr(w._providers, "wordnet", WordNet(SHIPPED))
+    article = w._providers.local_dictionary(word)
+    definitions = [d["d"] for m in article["meanings"] if m["pos"] == "дієслово" for d in m["defs"]]
+    expected = WordNet(SHIPPED).lookup([verb or word])["meanings"]
+    assert definitions == [d["d"] for m in expected if m["pos"] == "verb" for d in m["defs"]]
 
 
 def test_switch_and_damaged_database_leave_lookup_working(local, monkeypatch):
