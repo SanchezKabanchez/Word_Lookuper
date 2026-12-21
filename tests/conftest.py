@@ -1,6 +1,8 @@
 import copy
 import gc
 import queue
+import time
+import warnings
 
 import pytest
 import word_lookup as w
@@ -50,7 +52,16 @@ def isolated_data(tmp_path, monkeypatch):
 def app():
     # Tk/pynput own cycles; release prior test controllers before X11 client limit.
     gc.collect()
-    instance = w.App()
+    try:
+        instance = w.App()
+    except w.tk.TclError as error:
+        # Hosted Windows runners occasionally cannot read an installed Tcl file ("No error").
+        # Nothing of the application exists yet; repeat only this failure, and only once.
+        if "couldn't read file" not in str(error):
+            raise
+        warnings.warn(f"Tcl start repeated: {str(error).splitlines()[0]}", stacklevel=1)
+        time.sleep(1)
+        instance = w.App()
     instance.root.update()
     yield instance
     instance.quit()
