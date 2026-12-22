@@ -64,7 +64,7 @@ def test_cancel_acts_when_released_so_the_resumed_game_does_not_see_it():
 def test_direction_repeats_and_must_be_released_after_the_window_opens():
     pad = Pad()
     pad.stick = (0.9, 0.0)
-    pad.mode = "words"
+    pad.mode = "card"
     assert pad.hold(seconds=1) == []  # The stick was pushed while L3 was clicked.
     pad.stick = (0.1, 0.05)
     pad.hold()
@@ -379,7 +379,7 @@ def test_held_button_adds_words_with_the_pad_and_an_area_with_the_stick():
     assert feed((), (1.0, 0), 0.4) == [("key", "select_done")]
     assert feed((), (1.0, 0), 0.9) == []  # The stick is still pushed: the choice stays.
     feed((), (0, 0), 1.0)
-    assert feed((), (1.0, 0), 1.1) == [("key", "right")]
+    assert feed((), (1.0, 0), 1.1)[0][0] == "move"  # The sight again.
     assert feed({"lb"}, (0, 0), 1.2) == [("key", "line")]
 
 
@@ -509,3 +509,59 @@ def test_combination_drops_the_selection_and_keeps_the_frame(frame):
     assert not selector.marking and not selector.done and not selector.canvas.find_withtag("marked")
     send(frame, "key", "select_cancel")
     assert not selector.done and not frame.chosen
+
+
+def test_stick_moves_the_sight_only_after_it_was_centred():
+    pad = PadInput()
+    pad.configure(DEFAULT_GAMEPAD)
+    assert pad.feed((), (0.4, 0), 0.0, "words") == pad.feed((), (0.4, 0), 0.02, "words") == []  # Tilted by the L3 press.
+    pad.feed((), (0, 0), 0.04, "words")
+    (kind, (dx, dy)), = pad.feed((), (0.9, 0), 0.09, "words")
+    assert kind == "move" and dx > 0 and dy == 0
+    assert pad.feed({"down"}, (0.9, 0), 0.11, "words") == [("key", "down")]  # The D-pad chooses words.
+
+
+def move(app, x, y):
+    """Put the sight at a point of the screen."""
+    at = app.selector.pointer or [sum(app.selector.hover_hit["box"][i::2]) / 2 for i in (0, 1)]
+    app._gamepad_event("move", (x - at[0], y - at[1]))
+    app._apply_movement()
+
+
+def test_area_begins_at_the_sight(frame):
+    move(frame, 400, 300)
+    selector = frame.selector
+    assert selector.canvas.find_withtag("sight") and selector.hover_hit is None and selector.follows_stick
+    send(frame, "key", "select")
+    frame._gamepad_event("move", (-150, 80))
+    send(frame, "key", "select_done")
+    assert result(frame)[:2] == ("rect", [250, 300, 400, 380])
+
+
+def test_sight_chooses_the_word_under_it(frame):
+    selector = frame.selector
+    move(frame, 60, 65)
+    assert selector.hover_hit["word"] == "hidden" and "was hidden" in selector._hint_text
+    move(frame, 400, 400)
+    send(frame, "key", "left")  # Back to the words: the closest one first.
+    assert selector.pointer is None and not selector.canvas.find_withtag("sight")
+    assert selector.navigator.current["word"] == "bridge"
+    move(frame, 60, 65)
+    send(frame, "key", "select")
+    send(frame, "key", "right")
+    send(frame, "key", "select_done")
+    assert result(frame)[::2] == ("words", "hidden under")
+
+
+def test_dropped_area_returns_the_sight_and_a_press_there_reads_the_place(frame):
+    selector = frame.selector
+    move(frame, 400, 300)
+    send(frame, "key", "select")
+    frame._gamepad_event("move", (90, 90))
+    send(frame, "key", "cancel")
+    assert selector.pointer == (400, 300) and selector.canvas.find_withtag("sight")
+    send(frame, "key", "confirm")
+    deadline = time.monotonic() + 5
+    while not frame.chosen and time.monotonic() < deadline:
+        frame.root.update()
+    assert frame.chosen == [("point", 400, 300)]

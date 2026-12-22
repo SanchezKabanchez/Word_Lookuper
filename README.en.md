@@ -1,4 +1,4 @@
-# Word Lookup 8.12.1
+# Word Lookup 8.13.0
 
 [Українською](README.md)
 
@@ -29,9 +29,9 @@ Use the **Borderless window** mode in the game; the card may not appear over a f
 
 All shortcuts can be changed on the “Keys and mouse” tab.
 
-**Gamepad** (Xbox and compatible): L3 + R3 freezes the frame, the D-pad or the left stick chooses a word, A opens the
-card, B closes it. LB (L1) translates the whole line. While RB (R1) is held, the D-pad adds words and the stick
-stretches a frame; release it to translate. The buttons can be changed on the same tab. DualSense and DualShock 4 work
+**Gamepad** (Xbox and compatible): L3 + R3 freezes the frame, the D-pad chooses a word, the left stick moves a free
+sight, A opens the card, B closes it. LB (L1) translates the whole line. While RB (R1) is held, the D-pad adds words and the stick
+stretches a frame from the sight; release it to translate. The buttons can be changed on the same tab. DualSense and DualShock 4 work
 directly, by cable or Bluetooth: ✕ opens the card, ○ closes it. The game receives the same presses, so a gamepad is
 more convenient with the game pause on.
 

@@ -1701,6 +1701,9 @@ msgstr "Google, MyMemory and the dictionaries receive the word and, for context,
 msgid "Слів не знайдено. Esc — скасувати; можна виділити мишею."
 msgstr "No words found. Esc — cancel; you can select with the mouse."
 
+msgid "Слів не знайдено. Можна виділити область."
+msgstr "No words found. An area can still be selected."
+
 msgid "Спершу перевір на несуттєвій одиночній грі. Не вмикай паузу в онлайн-іграх."
 msgstr "Test it first in an unimportant single-player game. Do not use the pause in online games."
 
@@ -1872,14 +1875,14 @@ msgstr "Form of the word “{base}”"
 msgid "Французька"
 msgstr "French"
 
-msgid "Хрестовина або стік — слова й рядки"
-msgstr "D-pad or stick — words and lines"
-
 msgid "Хрестовина вже вибирає слово. Обери іншу кнопку."
 msgstr "The D-pad already chooses the word. Pick another button."
 
 msgid "Хрестовина — додати слова  ·  стік — розтягнути рамку"
 msgstr "D-pad — add words  ·  stick — stretch the frame"
+
+msgid "Хрестовина — слова й рядки"
+msgstr "D-pad — words and lines"
 
 msgid "Це заморозка процесу, а не внутрішня пауза гри. Не вмикай в онлайн-іграх; спершу перевір на несуттєвій одиночній грі."
 msgstr "This freezes the process and is not the game's own pause. Do not turn it on in online games; first try it in a single-player game where nothing can be lost."
@@ -2054,6 +2057,9 @@ msgstr "words"
 
 msgid "сполучник"
 msgstr "conjunction"
+
+msgid "стік — приціл"
+msgstr "stick — sight"
 
 msgid "суфікс"
 msgstr "suffix"

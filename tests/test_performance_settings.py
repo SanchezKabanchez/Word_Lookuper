@@ -8,10 +8,10 @@ def test_idle_poll_slows_only_when_no_interactive_work():
                             instance=None, selector=None, free_cursor=None, popup=None, _game_pause=None, recording=None, pad_recording=None)
     assert w.App._pump_delay_ms(state) == 120
     for field in ('selector', 'free_cursor', 'popup', '_game_pause', 'recording'):
-        setattr(state, field, SimpleNamespace(marking=False))
+        setattr(state, field, SimpleNamespace(follows_stick=False))
         assert w.App._pump_delay_ms(state) == 40
         setattr(state, field, None)
-    state.selector = SimpleNamespace(marking=True)  # The frame follows the stick.
+    state.selector = SimpleNamespace(follows_stick=True)
     assert w.App._pump_delay_ms(state) == 20
     state.selector = None
     w.events.put(('action', 'lookup_word'))

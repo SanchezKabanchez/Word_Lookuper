@@ -124,6 +124,13 @@ class WordNavigator:
         self.row, self.column = position
         self.preferred_x = self._center(self.current)
 
+    def nearest(self, x, y):
+        """(distance, position) of the word closest to a point."""
+        def distance(box):
+            return (max(box[0] - x, 0, x - box[2]) ** 2 + max(box[1] - y, 0, y - box[3]) ** 2) ** 0.5
+        return min(((distance(hit["box"]), (row, column)) for row, line in enumerate(self.lines)
+                    for column, hit in enumerate(line)), default=None)
+
     def _segment(self, row, index):
         """The part of a line around a word: a wide gap separates it from another column or panel."""
         line = self.tokens[row]
@@ -174,6 +181,7 @@ class RegionSelector:
 
     HOVER_DELAY_MS = 250  # wait for a deliberate stop instead of every passing word
     HOVER_CACHE_SIZE = 64
+    REACH = 28  # The sight chooses a word from this distance: a stick is less exact than a mouse.
     HINT_BACKGROUND = "#111318"
     HINT_PADDING = (16, 10)
 
@@ -187,6 +195,7 @@ class RegionSelector:
         self.navigator = None
         self.marking = False  # A gamepad button is held to select several words or an area.
         self._anchor = self._area = None
+        self.pointer = self._origin = None  # The sight moved with the stick, and where an area began.
         self.profile = dict(getattr(app, "_lookup_profile", {}) or {})
         mode = self.profile.get("selection_mode", self.app.settings.data["freeze"].get("selection_mode", "keyboard"))
         self.pad = bool(getattr(app, "pad_in_use", False))  # A gamepad cannot point like a mouse.
@@ -376,7 +385,7 @@ class RegionSelector:
 
     def _pad_hint(self):
         keys = self.app.settings.data["gamepad"]["keys"]
-        parts = [tr_ui("Хрестовина або стік — слова й рядки"), tr_ui("{confirm} — картка").format(
+        parts = [tr_ui("Хрестовина — слова й рядки"), tr_ui("стік — приціл"), tr_ui("{confirm} — картка").format(
             confirm=self.app.pad_label("confirm"))]
         if keys["line"]:
             parts.append(tr_ui("{line} — весь рядок").format(line=self.app.pad_label("line")))
@@ -392,7 +401,47 @@ class RegionSelector:
             return self._area_box()
         if self.marking and self._anchor:
             return self._bounds(self.navigator.words_from(self._anchor))
-        return tuple(self.hover_hit["box"]) if self.hover_hit else None
+        if self.hover_hit:
+            return tuple(self.hover_hit["box"])
+        if self.pointer:
+            x, y = (int(value) for value in self.pointer)
+            return x - 40, y - 40, x + 40, y + 40
+        return None
+
+    @property
+    def follows_stick(self):
+        return self.marking or self.pointer is not None
+
+    def _draw_pointer(self):
+        canvas = self.canvas
+        canvas.delete("sight")
+        if self.pointer is None or self._area:
+            return
+        x, y = self.pointer[0] - self.ox, self.pointer[1] - self.oy
+        for color, width in (("#111318", 5), ("#ffd43b", 2)):  # Visible on a scene of any brightness.
+            canvas.create_oval(x - 12, y - 12, x + 12, y + 12, outline=color, width=width, tags="sight")
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                canvas.create_line(x + 5 * dx, y + 5 * dy, x + 18 * dx, y + 18 * dy, fill=color, width=width, tags="sight")
+
+    def _point(self):
+        """Show the sight and choose the word under it."""
+        near = self.navigator.nearest(*self.pointer) if self.navigator else None
+        self._draw_pointer()
+        if near and near[0] <= self.REACH:
+            self.navigator.go_to(near[1])
+            self._show_keyboard_word()
+        else:
+            self._clear_hover()
+            if self.pad and self.navigator:
+                self._hint_text = self._pad_hint()
+            self._layout_hint()
+
+    def _leave_pointer(self):
+        """Return to the words: to the one under the sight or the closest one."""
+        if self.pointer and self.navigator and self.navigator.current:
+            self.navigator.go_to(self.navigator.nearest(*self.pointer)[1])
+        self.pointer = None
+        self._draw_pointer()
 
     @staticmethod
     def _bounds(lines):
@@ -401,8 +450,9 @@ class RegionSelector:
                 int(max(word.x1 for word in words)), int(max(word.y1 for word in words)))
 
     def _start_marking(self):
-        self.marking, self._area = True, None
-        self._anchor = self.navigator.position if self.navigator and self.navigator.current else None
+        self.marking, self._area, self._origin = True, None, self.pointer
+        chosen = self.navigator and self.navigator.current and (self.pointer is None or self.hover_hit)
+        self._anchor = self.navigator.position if chosen else None
         self._show_marking()
 
     def _stop_marking(self):
@@ -411,18 +461,24 @@ class RegionSelector:
         self.marking, self._area, self._anchor = False, None, None
         self.canvas.delete("marked")
         self.canvas.itemconfigure(self.rect, state="hidden")
-        if self.navigator and self.navigator.current:
+        self.pointer, self._origin = self._origin, None
+        if self.pointer:
+            self._point()
+        elif self.navigator and self.navigator.current:
             self._show_keyboard_word()
         else:
             self._set_keyboard_status(self._pad_hint())
 
     def _area_box(self):
-        """From the word where the selection began to the point moved with the stick."""
+        """From the sight or the word where the selection began to the point moved with the stick."""
         x, y = (int(value) for value in self._area)
         x0, y0, x1, y1 = self._start_box()
         return min(x0, x), min(y0, y), max(x1, x), max(y1, y)
 
     def _start_box(self):
+        if self._origin:
+            x, y = (int(value) for value in self._origin)
+            return x, y, x, y
         if self._anchor is None:
             x, y = self.ox + self.w // 2, self.oy + self.h // 2
             return x, y, x, y
@@ -430,8 +486,18 @@ class RegionSelector:
         return x0 - 6, y0 - 6, x1 + 6, y1 + 6
 
     def nudge(self, dx, dy):
-        """The stick draws an area while the button is held."""
-        if self.done or not self.marking:
+        """The stick moves the sight, or draws an area while the button is held."""
+        if self.done:
+            return
+        scale = max(1.0, self.h / 1080)  # The same time to cross a larger screen.
+        dx, dy = dx * scale, dy * scale
+        if not self.marking:
+            if self.pointer is None:
+                x0, y0, x1, y1 = self._start_box() if self.hover_hit is None else self.hover_hit["box"]
+                self.pointer = ((x0 + x1) / 2, (y0 + y1) / 2)
+            self.pointer = (clamp(self.pointer[0] + dx, self.ox, self.ox + self.w - 1),
+                            clamp(self.pointer[1] + dy, self.oy, self.oy + self.h - 1))
+            self._point()
             return
         if self._area is None:
             x0, y0, x1, y1 = self._start_box()
@@ -446,6 +512,7 @@ class RegionSelector:
         canvas = self.canvas
         self._clear_hover()
         canvas.delete("marked")
+        self._draw_pointer()
         text = tr_ui("Хрестовина — додати слова  ·  стік — розтягнути рамку")
         if self._area:
             x0, y0, x1, y1 = self._area_box()
@@ -497,14 +564,17 @@ class RegionSelector:
             elif name in ("esc", "select_cancel"):
                 self._stop_marking()
             elif name in ("left", "right", "up", "down") and self._anchor:
-                self._area = None
+                self._area = self.pointer = None
                 self.navigator.move(name)
                 self._show_marking()
         elif name == "esc":
             self.finish(None)
         elif name == "select" and self.frozen is not None:
             self._start_marking()
+        elif name == "enter" and self.pointer and not self.hover_hit:
+            self.finish(("point", *(int(value) for value in self.pointer)))
         elif name == "line" and self.navigator and self.navigator.current:
+            self._leave_pointer()
             self._finish_words(self.navigator.current_line())
         elif name == "enter" and self.navigator and self.navigator.current:
             hit = self.navigator.current
@@ -512,7 +582,10 @@ class RegionSelector:
             y = (hit["box"][1] + hit["box"][3]) // 2
             self.finish(("word", x, y, hit))
         elif name in ("left", "right", "up", "down") and self.navigator:
-            self.navigator.move(name)
+            chosen = self.pointer is None or self.hover_hit
+            self._leave_pointer()
+            if chosen:  # Otherwise the first press only returns to the closest word.
+                self.navigator.move(name)
             self._show_keyboard_word()
 
     def _unclip_tick(self):
@@ -653,8 +726,12 @@ class RegionSelector:
                 if self.marking:  # An area is being drawn already.
                     if self._area is None:
                         self._start_marking()
+                elif self.pointer:
+                    self._point()
                 elif self.navigator.current:
                     self._show_keyboard_word()
+                elif self.pad:
+                    self._set_keyboard_status(tr_ui("Слів не знайдено. Можна виділити область.") + "\n" + self._pad_hint())
                 else:
                     self._set_keyboard_status(tr_ui("Слів не знайдено. Esc — скасувати; можна виділити мишею."))
             elif item[0] == "error":

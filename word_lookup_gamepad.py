@@ -104,7 +104,7 @@ class PadInput:
         self.chord: frozenset[str] = frozenset()
         self.used = False
         self.mode: str | None = None
-        self.armed = False
+        self.armed = self.centred = False  # Whatever was held when the window opened is released.
         self.closing = ""  # The button that closes a window, until it is released.
         self.waiting = ""  # A button that may still turn out to be a part of a combination.
         self.holding, self.drawing = "", False  # The button held to select, and the stick drawing an area.
@@ -134,7 +134,7 @@ class PadInput:
         self.chord |= pressed
         step, self.last = min(max(now - self.last, 0.0), 0.05), now
         if mode != self.mode:  # Whatever opened the window must not move the choice in it.
-            self.mode, self.armed, self.direction, self.rest = mode, False, None, [0.0, 0.0]
+            self.mode, self.armed, self.centred, self.direction, self.rest = mode, False, False, None, [0.0, 0.0]
             self.holding = self.waiting = ""
         if self.recording is not None:
             return self._record(pressed)
@@ -143,7 +143,7 @@ class PadInput:
         if fired:
             if self.holding:
                 result.append(("key", "select_cancel"))
-                self.armed, self.direction = False, None
+                self.armed, self.centred, self.direction = False, False, None
             self.holding = self.waiting = self.closing = ""  # These buttons meant the combination.
             result.append(("action", self.actions[max(fired, key=len)]))
             self.used = True
@@ -169,7 +169,7 @@ class PadInput:
             self.waiting = ""
         if self.holding and self.holding not in buttons:
             result.append(("key", "select_done"))
-            self.holding, self.armed, self.direction = "", False, None  # The stick may still be pushed.
+            self.holding, self.armed, self.centred, self.direction = "", False, False, None  # The stick may still be pushed.
         if released and not buttons and not self.used and self.chord in self.actions and len(self.chord) == 1:
             result.append(("action", self.actions[self.chord]))
         if mode:
@@ -192,20 +192,21 @@ class PadInput:
         held = [name for name in DIRECTIONS if name in self.down]
         if held:
             direction = held[0]
-        elif max(abs(x), abs(y)) >= limit and not self.holding:
+        elif max(abs(x), abs(y)) >= limit and self.mode != "words":
             direction = ("right" if x > 0 else "left") if abs(x) >= abs(y) else ("up" if y > 0 else "down")
         else:
             direction = None
+        self.centred = self.centred or max(abs(x), abs(y)) <= self.DEAD_ZONE
         if not self.armed:
             self.armed = direction is None
             return []
         if self.mode == "cursor":
             return self._glide(x, y, step, 250)
-        if self.holding and not held:
+        if self.mode == "words" and not held:
             # A thumb resting on the stick must not replace the words chosen with the D-pad.
-            self.drawing = self.drawing or max(abs(x), abs(y)) >= self.ENGAGE
+            self.drawing = bool(self.holding) and (self.drawing or max(abs(x), abs(y)) >= self.ENGAGE)
             self.direction = None
-            return self._glide(x, y, step) if self.drawing else []
+            return self._glide(x, y, step) if self.centred and (self.drawing or not self.holding) else []
         self.drawing = False
         if direction != self.direction:
             self.direction, self.repeat_at = direction, now + self.REPEAT_AFTER

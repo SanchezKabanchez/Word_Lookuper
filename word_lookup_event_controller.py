@@ -59,8 +59,8 @@ class EventController:
     def _pump_delay_ms(self):
         if not self.events.empty():
             return 10
-        if self.selector and self.selector.marking:
-            return 20  # The frame follows the stick.
+        if self.selector and self.selector.follows_stick:
+            return 20
         if self.selector or self.free_cursor or self.popup or self._game_pause or self.recording or self.pad_recording:
             return 40
         return int(clamp(self.settings.data.get("performance", {}).get("idle_poll_ms", 120), 80, 500))

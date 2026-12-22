@@ -194,11 +194,11 @@ msgstr ""
 msgid "{cancel} — закрити · {save} — зберегти · {speak} — озвучити"
 msgstr ""
 
-#: word_lookup_selection.py:386
+#: word_lookup_selection.py:395
 msgid "{cancel} — скасувати"
 msgstr ""
 
-#: word_lookup_selection.py:379
+#: word_lookup_selection.py:388
 msgid "{confirm} — картка"
 msgstr ""
 
@@ -218,7 +218,7 @@ msgstr ""
 msgid "{key}: допустимо {low}–{high} px"
 msgstr ""
 
-#: word_lookup_selection.py:382
+#: word_lookup_selection.py:391
 msgid "{line} — весь рядок"
 msgstr ""
 
@@ -622,7 +622,7 @@ msgstr ""
 msgid "Відповідь джерела перевищує 2 МБ."
 msgstr ""
 
-#: word_lookup_selection.py:463
+#: word_lookup_selection.py:530
 msgid "Відпусти {select} — перекласти  ·  {cancel} — прибрати виділення"
 msgstr ""
 
@@ -1354,7 +1354,7 @@ msgstr ""
 msgid "Наведи курсор на слово і натисни: {mod_txt}{btn}."
 msgstr ""
 
-#: word_lookup_selection.py:256
+#: word_lookup_selection.py:265
 msgid "Наведи курсор на слово — воно підсвітиться  ·  клік лівою кнопкою — шукати  ·  або обведи рамкою кілька слів  ·  Esc / права кнопка — скасувати"
 msgstr ""
 
@@ -1474,7 +1474,7 @@ msgstr ""
 msgid "Не вдалося зробити знімок екрана: {error}"
 msgstr ""
 
-#: word_lookup_selection.py:287
+#: word_lookup_selection.py:296
 msgid "Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."
 msgstr ""
 
@@ -1930,7 +1930,7 @@ msgstr ""
 msgid "Польська"
 msgstr ""
 
-#: word_lookup_selection.py:661
+#: word_lookup_selection.py:738
 msgid "Помилка OCR: {item}  ·  Esc — скасувати"
 msgstr ""
 
@@ -2098,7 +2098,7 @@ msgstr ""
 msgid "Разом із клавішею"
 msgstr ""
 
-#: word_lookup_selection.py:453
+#: word_lookup_selection.py:520
 msgid "Рамка {width}×{height}"
 msgstr ""
 
@@ -2142,11 +2142,11 @@ msgstr ""
 msgid "Розпізнавати злиті слова без пробілу (напр. «Nexttime» → «Next»)"
 msgstr ""
 
-#: word_lookup_selection.py:253
+#: word_lookup_selection.py:262
 msgid "Розпізнаю слова…"
 msgstr ""
 
-#: word_lookup_selection.py:254
+#: word_lookup_selection.py:263
 msgid "Розпізнаю слова…  ·  ←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати"
 msgstr ""
 
@@ -2166,7 +2166,7 @@ msgstr ""
 msgid "Рушій: {engine}; знімок: {shot}×{shot2} px"
 msgstr ""
 
-#: word_lookup_selection.py:483
+#: word_lookup_selection.py:550
 msgid "Рядок {row}/{count}: {line_text}"
 msgstr ""
 
@@ -2262,8 +2262,12 @@ msgstr ""
 msgid "Слово, а для контексту й речення, отримують Google, MyMemory та словники. Знімки екрана не надсилаються. Зайві джерела можна вимкнути на вкладці «Словник і переклад», там само додається ключ DeepL."
 msgstr ""
 
-#: word_lookup_selection.py:659
+#: word_lookup_selection.py:736
 msgid "Слів не знайдено. Esc — скасувати; можна виділити мишею."
+msgstr ""
+
+#: word_lookup_selection.py:734
+msgid "Слів не знайдено. Можна виділити область."
 msgstr ""
 
 #: word_lookup_profiles_ui.py:46
@@ -2378,7 +2382,7 @@ msgstr ""
 msgid "Тут потрібна одна кнопка, а не комбінація."
 msgstr ""
 
-#: word_lookup_selection.py:259
+#: word_lookup_selection.py:268
 msgid "Тягни рамку навколо слова чи рядка  ·  клік — одне слово  ·  Esc / права кнопка — скасувати"
 msgstr ""
 
@@ -2494,16 +2498,16 @@ msgstr ""
 msgid "Французька"
 msgstr ""
 
-#: word_lookup_selection.py:379
-msgid "Хрестовина або стік — слова й рядки"
-msgstr ""
-
 #: word_lookup_gamepad.py:71
 msgid "Хрестовина вже вибирає слово. Обери іншу кнопку."
 msgstr ""
 
-#: word_lookup_selection.py:449
+#: word_lookup_selection.py:516
 msgid "Хрестовина — додати слова  ·  стік — розтягнути рамку"
+msgstr ""
+
+#: word_lookup_selection.py:388
+msgid "Хрестовина — слова й рядки"
 msgstr ""
 
 #: word_lookup_ui.py:1340
@@ -2738,11 +2742,15 @@ msgstr ""
 msgid "сполучник"
 msgstr ""
 
+#: word_lookup_selection.py:388
+msgid "стік — приціл"
+msgstr ""
+
 #: providers.py:34
 msgid "суфікс"
 msgstr ""
 
-#: word_lookup_selection.py:384
+#: word_lookup_selection.py:393
 msgid "тримай {select} — виділити кілька слів або область"
 msgstr ""
 
@@ -2774,19 +2782,19 @@ msgstr ""
 msgid "— не задано —"
 msgstr ""
 
-#: word_lookup_selection.py:343
+#: word_lookup_selection.py:352
 msgid "…\nEsc — скасувати"
 msgstr ""
 
-#: word_lookup_selection.py:486
+#: word_lookup_selection.py:553
 msgid "←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати\nРядок {row}/{count}: {line_text}"
 msgstr ""
 
-#: word_lookup_selection.py:261
+#: word_lookup_selection.py:270
 msgid "⏸ Процес гри призупинений · Esc — відновити.  "
 msgstr ""
 
-#: word_lookup_selection.py:251
+#: word_lookup_selection.py:260
 msgid "⏸ Стоп-кадр — екран заморожено, підказки (тултіпи) нікуди не зникнуть.  "
 msgstr ""
 
