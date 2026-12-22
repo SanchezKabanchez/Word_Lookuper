@@ -176,3 +176,26 @@ def test_shipped_database_answers_common_words():
         assert words.lookup([word])["meanings"][0]["defs"][0]["d"]
     assert words.lookup(["run"])["meanings"][0]["pos"] == "verb"
     assert words.lookup(["hot"])["meanings"][0]["ant"] == ["cold"]
+
+
+@pytest.mark.parametrize("code, calls", [(502, 2), (404, 1)])
+def test_dictionary_download_repeats_only_server_errors(builder, monkeypatch, code, calls):
+    import io
+    import urllib.error
+    answers = [urllib.error.HTTPError(builder.URL, code, "error", {}, None), io.BytesIO(b"archive")]
+    seen = []
+
+    def urlopen(url, timeout):
+        seen.append(url)
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    monkeypatch.setattr(builder.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(builder.time, "sleep", lambda _seconds: None)
+    if code == 502:
+        assert builder.download() == b"archive"
+    else:
+        with pytest.raises(urllib.error.HTTPError):
+            builder.download()
+    assert len(seen) == calls

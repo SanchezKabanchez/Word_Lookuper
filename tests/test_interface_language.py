@@ -108,7 +108,9 @@ def test_navigation_and_hotkey_buttons_fit_the_window(app, code):
         assert button.winfo_reqwidth() <= button.winfo_width(), button.cget("text")
 
 
-def test_card_library_and_review_are_english(english):
+def test_card_library_and_review_are_english(english, monkeypatch):
+    # A native Windows menu waits for a click; its labels exist without posting it.
+    monkeypatch.setattr(w.tk.Menu, "tk_popup", lambda *_args: None)
     w.cfg["sections"]["thesaurus"] = w.cfg["popup"]["examples"] = w.cfg["popup"]["alternate_translations"] = True
     english.show_lookup(copy.deepcopy(CARD), None, (10, 10, 20, 20))
     shown = texts(english.popup.win)

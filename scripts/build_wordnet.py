@@ -2,11 +2,14 @@
 import argparse
 import gzip
 import hashlib
+import http.client
 import io
 from pathlib import Path
 import sqlite3
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ElementTree
 
@@ -112,12 +115,24 @@ def build(data: bytes, destination: Path) -> None:
         temporary.replace(destination)
 
 
+def download(attempts: int = 4) -> bytes:
+    """GitHub sometimes answers 5xx or drops the connection; other HTTP errors are final."""
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(URL, timeout=60) as response:
+                return response.read()
+        except (OSError, http.client.HTTPException) as error:
+            if attempt == attempts or (isinstance(error, urllib.error.HTTPError) and error.code < 500):
+                raise
+            print(f'Download failed ({error}); trying again…', flush=True)
+            time.sleep(2 ** attempt)
+    raise AssertionError('unreachable')
+
+
 def fetch(destination: Path = DATABASE) -> None:
     if destination.is_file() and current(destination):
         return
-    with urllib.request.urlopen(URL, timeout=60) as response:
-        data = response.read()
-    build(data, destination)
+    build(download(), destination)
 
 
 if __name__ == '__main__':
