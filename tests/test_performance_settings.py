@@ -8,9 +8,12 @@ def test_idle_poll_slows_only_when_no_interactive_work():
                             instance=None, selector=None, free_cursor=None, popup=None, _game_pause=None, recording=None, pad_recording=None)
     assert w.App._pump_delay_ms(state) == 120
     for field in ('selector', 'free_cursor', 'popup', '_game_pause', 'recording'):
-        setattr(state, field, object())
+        setattr(state, field, SimpleNamespace(marking=False))
         assert w.App._pump_delay_ms(state) == 40
         setattr(state, field, None)
+    state.selector = SimpleNamespace(marking=True)  # The frame follows the stick.
+    assert w.App._pump_delay_ms(state) == 20
+    state.selector = None
     w.events.put(('action', 'lookup_word'))
     assert w.App._pump_delay_ms(state) == 10
 
@@ -21,7 +24,7 @@ def test_event_burst_yields_back_to_tk_instead_of_draining_forever():
                             instance=None, selector=None, free_cursor=None, popup=None, _game_pause=None,
                             recording=None, pad_recording=None, _handle=seen.append,
                             root=SimpleNamespace(after=lambda delay, callback: scheduled.append(delay)),
-                            _pump=lambda: None, _pump_delay_ms=lambda: 10)
+                            _pump=lambda: None, _apply_movement=lambda: None, _pump_delay_ms=lambda: 10)
     for i in range(500):
         w.events.put(('synthetic', i))
     w.App._pump(state)

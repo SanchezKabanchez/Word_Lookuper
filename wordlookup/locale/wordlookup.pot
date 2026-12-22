@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: word_lookup_event_controller.py:156
+#: word_lookup_event_controller.py:164
 msgid "\n\nЗнімок із рамками слів: {path}"
 msgstr ""
 
@@ -194,6 +194,14 @@ msgstr ""
 msgid "{cancel} — закрити · {save} — зберегти · {speak} — озвучити"
 msgstr ""
 
+#: word_lookup_selection.py:386
+msgid "{cancel} — скасувати"
+msgstr ""
+
+#: word_lookup_selection.py:379
+msgid "{confirm} — картка"
+msgstr ""
+
 #: word_lookup_review.py:113
 msgid "{days} дн"
 msgstr ""
@@ -208,6 +216,10 @@ msgstr ""
 
 #: word_lookup_profiles.py:35
 msgid "{key}: допустимо {low}–{high} px"
+msgstr ""
+
+#: word_lookup_selection.py:382
+msgid "{line} — весь рядок"
 msgstr ""
 
 #: word_lookup_review.py:108
@@ -230,7 +242,7 @@ msgstr ""
 msgid "{years} р"
 msgstr ""
 
-#: word_lookup_gamepad_controller.py:143 word_lookup_input_controller.py:44
+#: word_lookup_gamepad_controller.py:145 word_lookup_input_controller.py:44
 msgid "«{keys}» вже призначено для дії:\n{label}"
 msgstr ""
 
@@ -374,19 +386,19 @@ msgstr ""
 msgid "Введи одне англійське слово"
 msgstr ""
 
-#: word_lookup_app_settings.py:29 word_lookup_app_settings.py:158
+#: word_lookup_app_settings.py:29 word_lookup_app_settings.py:161
 msgid "Версія {version}"
 msgstr ""
 
-#: word_lookup_app_settings.py:175
+#: word_lookup_app_settings.py:178
 msgid "Версія {version} — найновіша."
 msgstr ""
 
-#: word_lookup_app_settings.py:181
+#: word_lookup_app_settings.py:184
 msgid "Версія {version}. Доступна {found}."
 msgstr ""
 
-#: word_lookup_app_settings.py:172
+#: word_lookup_app_settings.py:175
 msgid "Версія {version}. Опублікованих випусків ще немає."
 msgstr ""
 
@@ -610,6 +622,10 @@ msgstr ""
 msgid "Відповідь джерела перевищує 2 МБ."
 msgstr ""
 
+#: word_lookup_selection.py:463
+msgid "Відпусти {select} — перекласти  ·  {cancel} — прибрати виділення"
+msgstr ""
+
 #: word_lookup_onboarding.py:111
 msgid "Гаряча клавіша"
 msgstr ""
@@ -738,7 +754,7 @@ msgstr ""
 msgid "Добре"
 msgstr ""
 
-#: word_lookup_event_controller.py:173
+#: word_lookup_event_controller.py:181
 msgid "Додано: {added} · Оновлено: {updated} · Помилок: {failed}"
 msgstr ""
 
@@ -778,7 +794,7 @@ msgstr ""
 msgid "Докладніше про паузу"
 msgstr ""
 
-#: word_lookup_app_settings.py:168
+#: word_lookup_app_settings.py:171
 msgid "Доступна нова версія {version}. Відкрий налаштування, щоб завантажити."
 msgstr ""
 
@@ -862,7 +878,7 @@ msgstr ""
 msgid "Завантаження…"
 msgstr ""
 
-#: word_lookup_app_settings.py:183
+#: word_lookup_app_settings.py:186
 msgid "Завантажити {version}"
 msgstr ""
 
@@ -898,7 +914,7 @@ msgstr ""
 msgid "Закривати через (с, 0 — ні)"
 msgstr ""
 
-#: word_lookup_gamepad.py:34
+#: word_lookup_gamepad.py:36
 msgid "Закрити або скасувати"
 msgstr ""
 
@@ -910,7 +926,7 @@ msgstr ""
 msgid "Закріпити"
 msgstr ""
 
-#: word_lookup_gamepad_controller.py:121 word_lookup_input_controller.py:35 word_lookup_onboarding.py:114 word_lookup_ui.py:1409 word_lookup_ui.py:1447
+#: word_lookup_gamepad_controller.py:123 word_lookup_input_controller.py:35 word_lookup_onboarding.py:114 word_lookup_ui.py:1409 word_lookup_ui.py:1447
 msgid "Записати"
 msgstr ""
 
@@ -922,11 +938,11 @@ msgstr ""
 msgid "Запит до невідомого джерела або перенаправлення між джерелами заблоковано."
 msgstr ""
 
-#: word_lookup_app_settings.py:95
+#: word_lookup_app_settings.py:98
 msgid "Запускати згорнутою"
 msgstr ""
 
-#: word_lookup_app_settings.py:93
+#: word_lookup_app_settings.py:96
 msgid "Запускати разом із Windows (одразу у фоні)"
 msgstr ""
 
@@ -974,7 +990,7 @@ msgstr ""
 msgid "Зберегти слово"
 msgstr ""
 
-#: word_lookup_gamepad.py:36
+#: word_lookup_gamepad.py:38
 msgid "Зберегти слово з картки"
 msgstr ""
 
@@ -1338,7 +1354,7 @@ msgstr ""
 msgid "Наведи курсор на слово і натисни: {mod_txt}{btn}."
 msgstr ""
 
-#: word_lookup_selection.py:208
+#: word_lookup_selection.py:256
 msgid "Наведи курсор на слово — воно підсвітиться  ·  клік лівою кнопкою — шукати  ·  або обведи рамкою кілька слів  ·  Esc / права кнопка — скасувати"
 msgstr ""
 
@@ -1370,7 +1386,7 @@ msgstr ""
 msgid "Натисни «Записати», потім комбінацію. Esc — скасувати."
 msgstr ""
 
-#: word_lookup_gamepad_controller.py:113 word_lookup_input_controller.py:26
+#: word_lookup_gamepad_controller.py:115 word_lookup_input_controller.py:26
 msgid "Натисни…"
 msgstr ""
 
@@ -1446,7 +1462,7 @@ msgstr ""
 msgid "Не вдалося зв'язатися з GitHub. Перевір інтернет."
 msgstr ""
 
-#: word_lookup_app_settings.py:114
+#: word_lookup_app_settings.py:117
 msgid "Не вдалося змінити автозапуск: {error}"
 msgstr ""
 
@@ -1458,7 +1474,7 @@ msgstr ""
 msgid "Не вдалося зробити знімок екрана: {error}"
 msgstr ""
 
-#: word_lookup_selection.py:239
+#: word_lookup_selection.py:287
 msgid "Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."
 msgstr ""
 
@@ -1514,7 +1530,7 @@ msgstr ""
 msgid "Не можна призупинити Word Lookup або системний PID"
 msgstr ""
 
-#: word_lookup_event_controller.py:48 word_lookup_search_controller.py:443
+#: word_lookup_event_controller.py:43 word_lookup_search_controller.py:443
 msgid "Не підтверджено відновлення гри — перевір журнал"
 msgstr ""
 
@@ -1618,7 +1634,7 @@ msgstr ""
 msgid "Озвучити слово"
 msgstr ""
 
-#: word_lookup_gamepad.py:35
+#: word_lookup_gamepad.py:37
 msgid "Озвучити слово в картці"
 msgstr ""
 
@@ -1690,7 +1706,7 @@ msgstr ""
 msgid "Пауза вже запущена"
 msgstr ""
 
-#: word_lookup_event_controller.py:47
+#: word_lookup_event_controller.py:42
 msgid "Пауза гри завершена (ліміт часу або закриття процесу)"
 msgstr ""
 
@@ -1734,7 +1750,7 @@ msgstr ""
 msgid "Перевірити ще раз"
 msgstr ""
 
-#: word_lookup_app_settings.py:98
+#: word_lookup_app_settings.py:101
 msgid "Перевірка звертається лише до GitHub і не передає слів чи налаштувань. Нову версію завантажуєш ти, програма нічого не встановлює сама."
 msgstr ""
 
@@ -1742,7 +1758,7 @@ msgstr ""
 msgid "Перевірка й запуск"
 msgstr ""
 
-#: word_lookup_app_settings.py:148
+#: word_lookup_app_settings.py:151
 msgid "Перевірка не вдалася. Дивись журнал."
 msgstr ""
 
@@ -1750,11 +1766,11 @@ msgstr ""
 msgid "Перевірка словника"
 msgstr ""
 
-#: word_lookup_app_settings.py:135 word_lookup_search_controller.py:33 word_lookup_search_controller.py:118 word_lookup_translator_settings.py:73 word_lookup_ui.py:1620
+#: word_lookup_app_settings.py:138 word_lookup_search_controller.py:33 word_lookup_search_controller.py:118 word_lookup_translator_settings.py:73 word_lookup_ui.py:1620
 msgid "Перевіряю…"
 msgstr ""
 
-#: word_lookup_event_controller.py:166
+#: word_lookup_event_controller.py:174
 msgid "Передавання в Anki завершено"
 msgstr ""
 
@@ -1834,6 +1850,10 @@ msgstr ""
 msgid "Перекладаю речення…"
 msgstr ""
 
+#: word_lookup_gamepad.py:34
+msgid "Перекласти весь рядок"
+msgstr ""
+
 #: word_lookup_theme.py:18
 msgid "Перекласти виділений текст"
 msgstr ""
@@ -1910,7 +1930,7 @@ msgstr ""
 msgid "Польська"
 msgstr ""
 
-#: word_lookup_selection.py:497
+#: word_lookup_selection.py:661
 msgid "Помилка OCR: {item}  ·  Esc — скасувати"
 msgstr ""
 
@@ -2070,12 +2090,16 @@ msgstr ""
 msgid "Підтягую переклад і пояснення для {need} слів — зачекай…"
 msgstr ""
 
-#: word_lookup_app_settings.py:96
+#: word_lookup_app_settings.py:99
 msgid "Раз на день перевіряти, чи є нова версія"
 msgstr ""
 
 #: word_lookup_onboarding.py:109 word_lookup_ui.py:1394
 msgid "Разом із клавішею"
+msgstr ""
+
+#: word_lookup_selection.py:453
+msgid "Рамка {width}×{height}"
 msgstr ""
 
 #: word_lookup_profiles_ui.py:92
@@ -2118,11 +2142,11 @@ msgstr ""
 msgid "Розпізнавати злиті слова без пробілу (напр. «Nexttime» → «Next»)"
 msgstr ""
 
-#: word_lookup_selection.py:205
+#: word_lookup_selection.py:253
 msgid "Розпізнаю слова…"
 msgstr ""
 
-#: word_lookup_selection.py:206
+#: word_lookup_selection.py:254
 msgid "Розпізнаю слова…  ·  ←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати"
 msgstr ""
 
@@ -2142,7 +2166,7 @@ msgstr ""
 msgid "Рушій: {engine}; знімок: {shot}×{shot2} px"
 msgstr ""
 
-#: word_lookup_selection.py:335
+#: word_lookup_selection.py:483
 msgid "Рядок {row}/{count}: {line_text}"
 msgstr ""
 
@@ -2238,7 +2262,7 @@ msgstr ""
 msgid "Слово, а для контексту й речення, отримують Google, MyMemory та словники. Знімки екрана не надсилаються. Зайві джерела можна вимкнути на вкладці «Словник і переклад», там само додається ключ DeepL."
 msgstr ""
 
-#: word_lookup_selection.py:495
+#: word_lookup_selection.py:659
 msgid "Слів не знайдено. Esc — скасувати; можна виділити мишею."
 msgstr ""
 
@@ -2342,15 +2366,19 @@ msgstr ""
 msgid "Тривалість"
 msgstr ""
 
+#: word_lookup_gamepad.py:35
+msgid "Тримати, щоб виділити кілька слів або область"
+msgstr ""
+
 #: word_lookup_theme.py:53
 msgid "Турецька"
 msgstr ""
 
-#: word_lookup_gamepad.py:68
+#: word_lookup_gamepad.py:70
 msgid "Тут потрібна одна кнопка, а не комбінація."
 msgstr ""
 
-#: word_lookup_selection.py:211
+#: word_lookup_selection.py:259
 msgid "Тягни рамку навколо слова чи рядка  ·  клік — одне слово  ·  Esc / права кнопка — скасувати"
 msgstr ""
 
@@ -2466,12 +2494,16 @@ msgstr ""
 msgid "Французька"
 msgstr ""
 
-#: word_lookup_selection.py:329
-msgid "Хрестовина або стік — слова й рядки  ·  {confirm} — картка  ·  {cancel} — скасувати"
+#: word_lookup_selection.py:379
+msgid "Хрестовина або стік — слова й рядки"
 msgstr ""
 
-#: word_lookup_gamepad.py:69
+#: word_lookup_gamepad.py:71
 msgid "Хрестовина вже вибирає слово. Обери іншу кнопку."
+msgstr ""
+
+#: word_lookup_selection.py:449
+msgid "Хрестовина — додати слова  ·  стік — розтягнути рамку"
 msgstr ""
 
 #: word_lookup_ui.py:1340
@@ -2494,7 +2526,7 @@ msgstr ""
 msgid "Цю картку видалено з бібліотеки."
 msgstr ""
 
-#: word_lookup_gamepad.py:71
+#: word_lookup_gamepad.py:73
 msgid "Ця кнопка потрібна в грі. Обери комбінацію з двох або більше кнопок, наприклад {example}."
 msgstr ""
 
@@ -2642,7 +2674,7 @@ msgstr ""
 msgid "натисни комбінацію"
 msgstr ""
 
-#: word_lookup_gamepad_controller.py:114
+#: word_lookup_gamepad_controller.py:116
 msgid "натисни на геймпаді"
 msgstr ""
 
@@ -2710,6 +2742,10 @@ msgstr ""
 msgid "суфікс"
 msgstr ""
 
+#: word_lookup_selection.py:384
+msgid "тримай {select} — виділити кілька слів або область"
+msgstr ""
+
 #: providers.py:34
 msgid "фраза"
 msgstr ""
@@ -2734,23 +2770,23 @@ msgstr ""
 msgid "інвертований"
 msgstr ""
 
-#: word_lookup_gamepad.py:56 word_lookup_input.py:23
+#: word_lookup_gamepad.py:58 word_lookup_input.py:23
 msgid "— не задано —"
 msgstr ""
 
-#: word_lookup_selection.py:295
+#: word_lookup_selection.py:343
 msgid "…\nEsc — скасувати"
 msgstr ""
 
-#: word_lookup_selection.py:338
+#: word_lookup_selection.py:486
 msgid "←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати\nРядок {row}/{count}: {line_text}"
 msgstr ""
 
-#: word_lookup_selection.py:213
+#: word_lookup_selection.py:261
 msgid "⏸ Процес гри призупинений · Esc — відновити.  "
 msgstr ""
 
-#: word_lookup_selection.py:203
+#: word_lookup_selection.py:251
 msgid "⏸ Стоп-кадр — екран заморожено, підказки (тултіпи) нікуди не зникнуть.  "
 msgstr ""
 

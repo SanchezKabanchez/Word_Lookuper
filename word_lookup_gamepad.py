@@ -31,6 +31,8 @@ PAD_ACTIONS = (
 )
 PAD_KEYS = (
     ("confirm", N_("Вибрати слово")),
+    ("line", N_("Перекласти весь рядок")),
+    ("select", N_("Тримати, щоб виділити кілька слів або область")),
     ("cancel", N_("Закрити або скасувати")),
     ("speak", N_("Озвучити слово в картці")),
     ("save", N_("Зберегти слово з картки")),
@@ -38,7 +40,7 @@ PAD_KEYS = (
 DEFAULT_GAMEPAD: dict[str, Any] = {
     "enabled": True,
     "actions": {"select_region": "l3+r3", "free_cursor": "", "toggle_game_pause": "", "resume_game": ""},
-    "keys": {"confirm": "a", "cancel": "b", "speak": "y", "save": "x"},
+    "keys": {"confirm": "a", "line": "lb", "select": "rb", "cancel": "b", "speak": "y", "save": "x"},
 }
 
 
@@ -104,6 +106,7 @@ class PadInput:
         self.mode: str | None = None
         self.armed = False
         self.closing = ""  # The button that closes a window, until it is released.
+        self.holding, self.drawing = "", False  # The button held to select, and the stick drawing an area.
         self.direction: str | None = None
         self.repeat_at = 0.0
         self.last, self.rest = 0.0, [0.0, 0.0]
@@ -131,6 +134,7 @@ class PadInput:
         step, self.last = min(max(now - self.last, 0.0), 0.05), now
         if mode != self.mode:  # Whatever opened the window must not move the choice in it.
             self.mode, self.armed, self.direction, self.rest = mode, False, None, [0.0, 0.0]
+            self.holding = ""
         if self.recording is not None:
             return self._record(pressed)
         result = []
@@ -144,12 +148,17 @@ class PadInput:
                     self.closing = button
                 else:
                     result.append(("key", self.keys[button]))
+                    if self.keys[button] == "select" and mode == "words":
+                        self.holding, self.drawing, self.direction = button, False, None
                 self.used = True
         if self.closing and self.closing not in buttons:
             # Closing resumes a paused game: a button still held would act in it too.
             self.closing = ""
             if mode:
                 result.append(("key", "cancel"))
+        if self.holding and self.holding not in buttons:
+            result.append(("key", "select_done"))
+            self.holding, self.armed, self.direction = "", False, None  # The stick may still be pushed.
         if released and not buttons and not self.used and self.chord in self.actions and len(self.chord) == 1:
             result.append(("action", self.actions[self.chord]))
         if mode:
@@ -172,7 +181,7 @@ class PadInput:
         held = [name for name in DIRECTIONS if name in self.down]
         if held:
             direction = held[0]
-        elif max(abs(x), abs(y)) >= limit:
+        elif max(abs(x), abs(y)) >= limit and not self.holding:
             direction = ("right" if x > 0 else "left") if abs(x) >= abs(y) else ("up" if y > 0 else "down")
         else:
             direction = None
@@ -180,7 +189,13 @@ class PadInput:
             self.armed = direction is None
             return []
         if self.mode == "cursor":
-            return self._glide(x, y, step)
+            return self._glide(x, y, step, 250)
+        if self.holding and not held:
+            # A thumb resting on the stick must not replace the words chosen with the D-pad.
+            self.drawing = self.drawing or max(abs(x), abs(y)) >= self.ENGAGE
+            self.direction = None
+            return self._glide(x, y, step) if self.drawing else []
+        self.drawing = False
         if direction != self.direction:
             self.direction, self.repeat_at = direction, now + self.REPEAT_AFTER
             return [("key", direction)] if direction else []
@@ -189,15 +204,15 @@ class PadInput:
             return [("key", direction)]
         return []
 
-    def _glide(self, x, y, step):
+    def _glide(self, x, y, step, dpad=0):
         size = min(1.0, (x * x + y * y) ** 0.5)
         if size > self.DEAD_ZONE:
             speed = self.SPEED * ((size - self.DEAD_ZONE) / (1 - self.DEAD_ZONE)) ** 2 / size
             x, y = x * speed, -y * speed
         else:
             x = y = 0.0
-        x += 250 * (("right" in self.down) - ("left" in self.down))
-        y += 250 * (("down" in self.down) - ("up" in self.down))
+        x += dpad * (("right" in self.down) - ("left" in self.down))
+        y += dpad * (("down" in self.down) - ("up" in self.down))
         self.rest[0] += x * step
         self.rest[1] += y * step
         dx, dy = int(self.rest[0]), int(self.rest[1])

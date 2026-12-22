@@ -309,7 +309,7 @@ class SearchController:
         def stale():
             return token != self.active_token
 
-        _, x0, y0, x1, y1 = result
+        x0, y0, x1, y1 = result[1:5]
         source = platform._game_source()
         context_image = None
         if self.settings.data["learning"]["capture_context"]:
@@ -320,7 +320,7 @@ class SearchController:
         self.post_lookup(token, "loading", (x0, y0, x1, y1))
         self.logger.write(f"Виділено область ({x0}, {y0})–({x1}, {y1})")
         try:
-            words = self.ocr.ocr_region(x0, y0, x1, y1, frozen=frozen)
+            words = result[5] if result[0] == "words" else self.ocr.ocr_region(x0, y0, x1, y1, frozen=frozen)
         except OcrError as e:
             if not stale():
                 self.post_lookup(token, "toast", str(e))

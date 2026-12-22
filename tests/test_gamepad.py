@@ -121,7 +121,7 @@ def test_damaged_and_repeated_settings_become_usable(tmp_path):
     pad = load_settings(str(path)).values["gamepad"]
     assert pad["enabled"] is False
     assert pad["actions"] == {"select_region": "l3+r3", "free_cursor": "", "toggle_game_pause": "", "resume_game": ""}
-    assert pad["keys"] == {"confirm": "a", "cancel": "x", "speak": "y", "save": ""}
+    assert pad["keys"] == {"confirm": "a", "line": "lb", "select": "rb", "cancel": "x", "speak": "y", "save": ""}
 
 
 class Device:
@@ -361,3 +361,123 @@ def test_xbox_gamepad_is_found_read_and_forgotten(monkeypatch):
     assert pads.read() is None
     present.add(0)
     assert pads.read() is not None
+
+
+# ---------- several words, a line, an area ----------
+def test_held_button_adds_words_with_the_pad_and_an_area_with_the_stick():
+    pad = PadInput()
+    pad.configure(DEFAULT_GAMEPAD)
+
+    def feed(buttons, stick, now):
+        return pad.feed(buttons, stick, now, "words")
+    feed((), (0, 0), 0.0)
+    assert feed({"rb"}, (0, 0), 0.02) == [("key", "select")]
+    assert feed({"rb", "right"}, (0.3, 0), 0.04) == [("key", "right")]
+    assert feed({"rb"}, (0.3, 0), 0.06) == []  # A resting thumb draws nothing.
+    moved = [event for step in range(10) for event in feed({"rb"}, (1.0, 0), 0.08 + step * 0.02)]
+    assert moved and all(kind == "move" and value[0] > 0 for kind, value in moved)
+    assert feed((), (1.0, 0), 0.4) == [("key", "select_done")]
+    assert feed((), (1.0, 0), 0.9) == []  # The stick is still pushed: the choice stays.
+    feed((), (0, 0), 1.0)
+    assert feed((), (1.0, 0), 1.1) == [("key", "right")]
+    assert feed({"lb"}, (0, 0), 1.2) == [("key", "line")]
+
+
+def test_new_buttons_do_not_take_the_ones_of_older_settings():
+    from word_lookup_gamepad import checked
+    import copy
+    saved = copy.deepcopy(DEFAULT_GAMEPAD)
+    saved["keys"].update(speak="rb")
+    assert sorted(filter(None, checked(saved)["keys"].values())) == ["a", "b", "lb", "rb", "x"]
+
+
+def page():
+    """Two columns; the paragraph on the left has three lines."""
+    rows = (("The old - chest", "HP 100"), ("was hidden under the bridge", "Ammo"), ("near a river.", "Map"))
+    words = []
+    for number, (left, right) in enumerate(rows):
+        for x, text in ((10, left), (700, right)):
+            for word in text.split():
+                words.append(w.W(word, x, 10 + 40 * number, x + 10 * len(word), 30 + 40 * number, number))
+                x += 10 * len(word) + 10
+    return words
+
+
+@pytest.fixture
+def frame(app, monkeypatch):
+    from PIL import Image
+    image = Image.new("RGB", (1000, 600), "white")
+    monkeypatch.setattr(app.ocr, "_grab", lambda *_args: (image, 0, 0))
+    monkeypatch.setattr(app.ocr, "ocr_region", lambda *_args, **_kwargs: page())
+    app.chosen = []
+    monkeypatch.setattr(app, "_region_thread", lambda result, *_args: app.chosen.append(result))
+    send(app, "action", "select_region")
+    deadline = time.monotonic() + 5
+    while not app.selector.navigator and time.monotonic() < deadline:
+        app.root.update()
+    yield app
+    if app.selector:
+        app.selector.finish(None)
+
+
+def result(app):
+    deadline = time.monotonic() + 5
+    while not app.chosen and time.monotonic() < deadline:
+        app.root.update()
+    kind, *box, words = app.chosen[0] if app.chosen[0][0] == "words" else (*app.chosen[0], [])
+    return kind, box, " ".join(word.text for word in words)
+
+
+def test_whole_line_stops_at_another_column(frame):
+    send(frame, "key", "line")
+    assert result(frame) == ("words", [10, 10, 160, 30], "The old - chest")
+
+
+@pytest.mark.parametrize("keys, text", [
+    (("right", "right"), "The old - chest"),
+    (("right", "down", "down", "left"), "The old - chest was hidden under the bridge near"),
+])
+def test_words_between_the_first_and_the_last_are_chosen(frame, keys, text):
+    send(frame, "key", "select")
+    for key in keys:
+        send(frame, "key", key)
+    assert text in frame.selector._hint_text and len(frame.selector.canvas.find_withtag("marked")) == (3 if "down" in keys else 1)
+    send(frame, "key", "select_done")
+    assert result(frame)[::2] == ("words", text) and frame.selector is None
+
+
+def test_stick_draws_an_area_from_the_chosen_word(frame):
+    send(frame, "key", "select")
+    frame._gamepad_event("move", (300, 100))
+    send(frame, "key", "select_done")  # The movement was not shown yet, but it counts.
+    kind, box, _ = result(frame)
+    assert kind == "rect" and box == [4, 4, 46 + 300, 36 + 100]
+
+
+def test_selection_can_be_dropped_without_leaving_the_frame(frame):
+    selector = frame.selector
+    send(frame, "key", "select")
+    send(frame, "key", "select_done")
+    assert not selector.done and not selector.marking  # Nothing was added to the word.
+    send(frame, "key", "select")
+    send(frame, "key", "right")
+    frame._gamepad_event("move", (50, 50))
+    send(frame, "key", "cancel")
+    send(frame, "key", "select_done")
+    assert not selector.done and not selector.canvas.find_withtag("marked") and selector.hover_hit
+    assert selector.canvas.itemcget(selector.rect, "state") == "hidden"
+    assert selector.navigator.position == (0, 0)
+    send(frame, "key", "cancel")
+    assert frame.selector is None and not frame.chosen
+
+
+def test_chosen_words_are_translated_without_another_recognition(app, monkeypatch):
+    monkeypatch.setattr(app.ocr, "ocr_region", lambda *_args, **_kwargs: pytest.fail("Recognised again"))
+    monkeypatch.setattr(app.providers, "translate_text", lambda text: "переклад: " + text)
+    words = page()[:4]
+    app.settings.data["learning"]["capture_context"] = False
+    app._region_thread(("words", 10, 10, 160, 30, words), (None, 0, 0), app._new_token())
+    deadline = time.monotonic() + 5
+    while not (app.popup and app.popup.card.get("translation")) and time.monotonic() < deadline:
+        app.root.update()
+    assert app.popup.card["translation"].startswith("переклад: The old")

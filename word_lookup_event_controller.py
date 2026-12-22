@@ -36,12 +36,7 @@ class EventController:
         except queue.Empty:
             # Poll exhaustion is expected; schedule the next tick below.
             ev = None
-        if self.free_cursor is not None:
-            with self._fc_lock:
-                dx, dy = self._fc_delta
-                self._fc_delta[0] = self._fc_delta[1] = 0
-            if dx or dy:
-                self.free_cursor.nudge(dx, dy)
+        self._apply_movement()
         if self._game_pause is not None and not self._game_pause.active:
             ok = self._resume_game()
             self.toast(tr_ui("Пауза гри завершена (ліміт часу або закриття процесу)") if ok
@@ -50,9 +45,22 @@ class EventController:
             self.root.after(self._pump_delay_ms(), self._pump)
 
 
+    def _apply_movement(self):
+        """Pass the movement summed up by the reading threads to the open overlay."""
+        overlay = self.free_cursor or self.selector
+        if overlay is not None:
+            with self._fc_lock:
+                dx, dy = self._fc_delta
+                self._fc_delta[0] = self._fc_delta[1] = 0
+            if dx or dy:
+                overlay.nudge(dx, dy)
+
+
     def _pump_delay_ms(self):
         if not self.events.empty():
             return 10
+        if self.selector and self.selector.marking:
+            return 20  # The frame follows the stick.
         if self.selector or self.free_cursor or self.popup or self._game_pause or self.recording or self.pad_recording:
             return 40
         return int(clamp(self.settings.data.get("performance", {}).get("idle_poll_ms", 120), 80, 500))

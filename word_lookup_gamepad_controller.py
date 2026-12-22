@@ -70,7 +70,9 @@ class GamepadController:
     def _pad_key(self, key):
         name = {"confirm": "enter", "cancel": "esc"}.get(key, key)
         if self.selector:
-            self.selector.key(name)
+            self._apply_movement()  # The last movement happened before this button.
+            if self.selector:
+                self.selector.key(name)
         elif self.free_cursor:
             if key in ("confirm", "cancel"):
                 self.free_cursor.key(name, False)

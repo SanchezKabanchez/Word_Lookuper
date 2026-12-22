@@ -147,6 +147,12 @@ msgstr "pytesseract is not installed"
 msgid "{cancel} — закрити · {save} — зберегти · {speak} — озвучити"
 msgstr "{cancel} — close · {save} — save · {speak} — listen"
 
+msgid "{cancel} — скасувати"
+msgstr "{cancel} — cancel"
+
+msgid "{confirm} — картка"
+msgstr "{confirm} — card"
+
 msgid "{days} дн"
 msgstr "{days} d"
 
@@ -158,6 +164,9 @@ msgstr "{kb:.0f} KB"
 
 msgid "{key}: допустимо {low}–{high} px"
 msgstr "{key}: allowed range is {low}–{high} px"
+
+msgid "{line} — весь рядок"
+msgstr "{line} — whole line"
 
 msgid "{minutes} хв"
 msgstr "{minutes} min"
@@ -458,6 +467,9 @@ msgstr "Restore words from saved_words.json or a backup"
 
 msgid "Відповідь джерела перевищує 2 МБ."
 msgstr "The source response is larger than 2 MB."
+
+msgid "Відпусти {select} — перекласти  ·  {cancel} — прибрати виділення"
+msgstr "Release {select} — translate  ·  {cancel} — drop the selection"
 
 msgid "Гаряча клавіша"
 msgstr "Hotkey"
@@ -1377,6 +1389,9 @@ msgstr "Translator: "
 msgid "Перекладаю речення…"
 msgstr "Translating the sentence…"
 
+msgid "Перекласти весь рядок"
+msgstr "Translate the whole line"
+
 msgid "Перекласти виділений текст"
 msgstr "Translate the selected text"
 
@@ -1559,6 +1574,9 @@ msgstr "Check for a new version once a day"
 
 msgid "Разом із клавішею"
 msgstr "Together with the key"
+
+msgid "Рамка {width}×{height}"
+msgstr "Frame {width}×{height}"
 
 msgid "Редагується {name}"
 msgstr "Editing {name}"
@@ -1758,6 +1776,9 @@ msgstr "Transcription"
 msgid "Тривалість"
 msgstr "Duration"
 
+msgid "Тримати, щоб виділити кілька слів або область"
+msgstr "Hold to select several words or an area"
+
 msgid "Турецька"
 msgstr "Turkish"
 
@@ -1851,11 +1872,14 @@ msgstr "Form of the word “{base}”"
 msgid "Французька"
 msgstr "French"
 
-msgid "Хрестовина або стік — слова й рядки  ·  {confirm} — картка  ·  {cancel} — скасувати"
-msgstr "D-pad or stick — words and lines  ·  {confirm} — card  ·  {cancel} — cancel"
+msgid "Хрестовина або стік — слова й рядки"
+msgstr "D-pad or stick — words and lines"
 
 msgid "Хрестовина вже вибирає слово. Обери іншу кнопку."
 msgstr "The D-pad already chooses the word. Pick another button."
+
+msgid "Хрестовина — додати слова  ·  стік — розтягнути рамку"
+msgstr "D-pad — add words  ·  stick — stretch the frame"
 
 msgid "Це заморозка процесу, а не внутрішня пауза гри. Не вмикай в онлайн-іграх; спершу перевір на несуттєвій одиночній грі."
 msgstr "This freezes the process and is not the game's own pause. Do not turn it on in online games; first try it in a single-player game where nothing can be lost."
@@ -2033,6 +2057,9 @@ msgstr "conjunction"
 
 msgid "суфікс"
 msgstr "suffix"
+
+msgid "тримай {select} — виділити кілька слів або область"
+msgstr "hold {select} — select several words or an area"
 
 msgid "фраза"
 msgstr "phrase"
