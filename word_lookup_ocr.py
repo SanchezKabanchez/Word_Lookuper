@@ -188,6 +188,12 @@ class Ocr:
             return self.rapid_run
 
 
+    def warm_up(self):
+        """Load the recognizer before the first lookup; an idle engine uses no CPU."""
+        if self.pick_engine() == "rapidocr":
+            self._rapid_engine()
+
+
     _line_gaps = staticmethod(geometry._line_gaps)
 
 

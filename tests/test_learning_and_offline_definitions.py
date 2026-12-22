@@ -100,7 +100,8 @@ def test_review_takes_due_words_first_and_asks_before_early_repetition(app, card
         w.saved_entry(word)["review"] = {"due": (now + timedelta(days=days)).isoformat()}
     assert w._write_saved_words()
     app.refresh_saved_count()
-    assert "час повторити: 2" in app.saved_btn.cget("text")
+    assert app.saved_total_var.get() == "3" and app.saved_due_var.get() == "2"
+    assert app.library_nav.cget("text").endswith("·  2")
     app.open_saved_words()
     opened = []
     monkeypatch.setattr(app, "review_window", lambda _app, entries: opened.append([e["word"] for e in entries]))

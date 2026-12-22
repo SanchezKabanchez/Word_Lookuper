@@ -24,12 +24,12 @@ ACTIONS = [
 ]
 
 THEMES = {
-    "light": dict(bg="#ffffff", fg="#202c40", dim="#59677b", head="#455978",
-                  line="#e3e9f2", link="#2864dc", example="#53657b", border="#d5deed"),
-    "dark": dict(bg="#1d2029", fg="#f1f1f5", dim="#a2a8b8", head="#a2a8b8",
-                 line="#2b2f3b", link="#ffd43b", example="#b8becc", border="#303542"),
-    "sepia": dict(bg="#f4ecd8", fg="#3b2f1e", dim="#6e5f48", head="#6b5a40",
-                  line="#d8cba8", link="#a4562b", example="#4d3f2a", border="#cdbf9f"),
+    "light": dict(bg="#ffffff", fg="#1b2433", dim="#5b6779", head="#5b6779",
+                  line="#edf1f7", link="#2459cf", example="#53657b", border="#cfd8e6", warn="#b4430b"),
+    "dark": dict(bg="#171a21", fg="#f1f3f7", dim="#a0a8b7", head="#a0a8b7",
+                 line="#262c37", link="#ffd43b", example="#b8becc", border="#353c49", warn="#ffb454"),
+    "sepia": dict(bg="#f6efdd", fg="#3b2f1e", dim="#6e5f48", head="#6b5a40",
+                  line="#e8dcc0", link="#9a4e25", example="#4d3f2a", border="#cdbf9f", warn="#a13d0c"),
 }
 
 THEME_NAMES = {N_("Світла"): "light", N_("Темна"): "dark", N_("Сепія"): "sepia"}

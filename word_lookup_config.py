@@ -29,7 +29,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "ocr": {"engine": "auto", "tesseract_cmd": "", "region_w": 480, "region_h": 100,
             "upscale": 2.0, "highlight": True, "split_merged_words": True, "cpu_threads": 2,
             "max_side": 1600, "tesseract_timeout": 8},
-    "performance": {"hover_delay_ms": 250, "capture_active_monitor": True, "idle_poll_ms": 120},
+    "performance": {"hover_delay_ms": 250, "capture_active_monitor": True, "idle_poll_ms": 120, "warm_up": False},
     "popup": {"theme": "dark", "font_size": 10, "width": 400, "opacity": 1.0, "timeout": 60,
               "highlight_color": "#ffd43b", "btn_speak": True, "sentence": True,
               "sentence_translation": True, "translate_definition": True, "phonetic": True,

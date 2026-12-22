@@ -3,71 +3,51 @@ from word_lookup_i18n import N_, _ as tr_ui, labels
 import tkinter as tk
 from tkinter import ttk
 
+from word_lookup_design import actions, line, note, row, section, switch
+
 
 _MODE_LABELS = {N_("Клавіатура"): "keyboard", N_("Наведення мишею"): "hover"}
 
 
 class GameProfilesViewMixin:
     def _build_profiles_settings(self, parent):
-        box = ttk.LabelFrame(parent, text=tr_ui("Профілі ігор"), padding=10)
-        box.pack(fill="x", pady=(10, 0))
-        ttk.Label(box, text=tr_ui("Профіль діє для активного .exe при наступному пошуку. "
-                          "Для ігор без профілю діють загальні налаштування."),
-                          wraplength=520, foreground="#a2a8b8").pack(anchor="w")
-        self.profile_tree = ttk.Treeview(box, columns=("mode", "pause"),
-                                               height=4, selectmode="browse")
-        self.profile_tree.heading("#0", text=tr_ui("Процес гри"))
-        self.profile_tree.heading("mode", text=tr_ui("Вибір слова"))
-        self.profile_tree.heading("pause", text=tr_ui("Пауза"))
+        card = section(parent, tr_ui("Профілі ігор"),
+                       tr_ui("Профіль діє для активного .exe при наступному пошуку. "
+                             "Для ігор без профілю діють загальні налаштування."))
+        self.profile_tree = ttk.Treeview(card, columns=("mode", "pause"), height=3, selectmode="browse")
+        self.profile_tree.heading("#0", text=tr_ui("Процес гри"), anchor="w")
+        self.profile_tree.heading("mode", text=tr_ui("Вибір слова"), anchor="w")
+        self.profile_tree.heading("pause", text=tr_ui("Пауза"), anchor="w")
         self.profile_tree.column("#0", width=210, minwidth=120)
         self.profile_tree.column("mode", width=140, minwidth=100)
         self.profile_tree.column("pause", width=65, minwidth=50)
         self.profile_tree.pack(fill="x", pady=8)
         self.profile_tree.bind("<<TreeviewSelect>>", self._profile_selected)
 
-        editor = ttk.Frame(box)
-        editor.pack(fill="x")
-        editor.columnconfigure(1, weight=1)
         self.profile_exe_var = tk.StringVar(master=self.root)
         self.profile_mode_var = tk.StringVar(master=self.root)
         self.profile_width_var = tk.StringVar(master=self.root)
         self.profile_height_var = tk.StringVar(master=self.root)
         self.profile_pause_var = tk.BooleanVar(master=self.root, value=False)
         self.profile_tag_var = tk.StringVar(master=self.root)
-        ttk.Label(editor, text=tr_ui("Процес (.exe):")).grid(row=0, column=0, sticky="w", pady=3)
-        self.profile_exe_entry = ttk.Entry(editor, textvariable=self.profile_exe_var)
-        self.profile_exe_entry.grid(row=0, column=1, sticky="ew", padx=(8, 0), pady=3)
-        ttk.Label(editor, text=tr_ui("Вибір слова:")).grid(row=1, column=0, sticky="w", pady=3)
-        ttk.Combobox(editor, textvariable=self.profile_mode_var,
-                             values=tuple(labels(_MODE_LABELS)), state="readonly", width=23
-                             ).grid(row=1, column=1, sticky="w", padx=(8, 0), pady=3)
-        ttk.Label(editor, text=tr_ui("Область OCR, px:")).grid(row=2, column=0, sticky="w", pady=3)
-        sizes = ttk.Frame(editor)
-        sizes.grid(row=2, column=1, sticky="w", padx=(8, 0), pady=3)
-        ttk.Spinbox(sizes, from_=200, to=2000, increment=50, width=7,
-                            textvariable=self.profile_width_var).pack(side="left")
+        line(card)
+        self.profile_exe_entry = ttk.Entry(row(card, tr_ui("Процес (.exe)")), textvariable=self.profile_exe_var, width=30)
+        self.profile_exe_entry.pack()
+        ttk.Combobox(row(card, tr_ui("Вибір слова")), textvariable=self.profile_mode_var,
+                     values=tuple(labels(_MODE_LABELS)), state="readonly", width=20).pack()
+        sizes = row(card, tr_ui("Область OCR, px"))
+        ttk.Spinbox(sizes, from_=200, to=2000, increment=50, width=6,
+                    textvariable=self.profile_width_var).pack(side="left")
         ttk.Label(sizes, text=" × ").pack(side="left")
-        ttk.Spinbox(sizes, from_=40, to=600, increment=10, width=7,
-                            textvariable=self.profile_height_var).pack(side="left")
-        ttk.Label(editor, text=tr_ui("Тег Anki:")).grid(row=3, column=0, sticky="w", pady=3)
-        ttk.Entry(editor, textvariable=self.profile_tag_var).grid(
-            row=3, column=1, sticky="ew", padx=(8, 0), pady=3)
-        ttk.Checkbutton(editor, text=tr_ui("Призупиняти гру (тривалість із загальних налаштувань)"),
-                               variable=self.profile_pause_var).grid(
-            row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        ttk.Label(editor, text=tr_ui("Спершу перевір на несуттєвій одиночній грі. "
-                          "Не вмикай паузу в онлайн-іграх."), wraplength=520,
-                          foreground="#a2a8b8").grid(row=5, column=0, columnspan=2,
-                                                     sticky="w", pady=(3, 0))
-        actions = ttk.Frame(box)
-        actions.pack(fill="x", pady=(8, 0))
-        ttk.Button(actions, text=tr_ui("Новий"), command=self._profile_new).pack(side="left")
-        ttk.Button(actions, text=tr_ui("Зберегти профіль"), command=self._profile_save).pack(
-            side="left", padx=6)
-        ttk.Button(actions, text=tr_ui("Видалити профіль"), command=self._profile_delete).pack(side="left")
+        ttk.Spinbox(sizes, from_=40, to=600, increment=10, width=6,
+                    textvariable=self.profile_height_var).pack(side="left")
+        ttk.Entry(row(card, tr_ui("Тег Anki")), textvariable=self.profile_tag_var, width=30).pack()
+        switch(card, tr_ui("Призупиняти гру (тривалість із загальних налаштувань)"), self.profile_pause_var,
+               tr_ui("Спершу перевір на несуттєвій одиночній грі. Не вмикай паузу в онлайн-іграх."))
+        actions(card, (tr_ui("Зберегти профіль"), self._profile_save), (tr_ui("Новий"), self._profile_new),
+                (tr_ui("Видалити профіль"), self._profile_delete, "trash"))
         self.profile_status_var = tk.StringVar(master=self.root)
-        ttk.Label(box, textvariable=self.profile_status_var, wraplength=520).pack(
-            anchor="w", pady=(5, 0))
+        note(card, variable=self.profile_status_var, style="TLabel", pady=0)
         self._profile_refresh_list()
         self._profile_new()
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 import tkinter as tk
+from word_lookup_design import app_icon_png
 from word_lookup_i18n import _ as tr_ui
 from word_lookup_theme import (APP_NAME, SAMPLE_CARD, TRAY_OK)
 from word_lookup_models import (as_event)
@@ -12,19 +13,9 @@ except (ImportError, RuntimeError):
 
 
 def make_tray_icon():
-    from PIL import Image, ImageDraw, ImageFont
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((2, 2, 62, 62), radius=14, fill=(59, 130, 246, 255))
-    try:
-        try:
-            font = ImageFont.load_default(size=38)
-        except TypeError:
-            font = ImageFont.load_default()
-        d.text((32, 32), "A", fill="white", font=font, anchor="mm")
-    except Exception:
-        d.ellipse((20, 20, 44, 44), fill="white")
-    return img
+    from io import BytesIO
+    from PIL import Image
+    return Image.open(BytesIO(app_icon_png(64)))
 
 class WindowController:
     def inside_main_window(self, x, y) -> bool:
@@ -139,7 +130,7 @@ class WindowController:
         # previous lookup must not replace it or keep its game paused.
         self._lookup_profile = {}
         self.dismiss_lookup()
-        b = self.preview_btn
+        b = self.header_preview if self.header_preview.winfo_ismapped() else self.preview_btn
         anchor = (b.winfo_rootx(), b.winfo_rooty(), b.winfo_rootx() + b.winfo_width(),
                   b.winfo_rooty() + b.winfo_height())
         self.show_lookup(SAMPLE_CARD, None, anchor)

@@ -67,7 +67,7 @@ def test_definition_languages_have_distinct_labels_and_emphasis(app, card, theme
     style = w.ttk.Style(app.root)
     scrollbar = app.popup.viewport.bar.cget("style")
     assert style.lookup(scrollbar, "troughcolor") == app.popup.th["bg"]
-    assert style.lookup(scrollbar, "background", ("active",)) == app.popup.th["border"]
+    assert style.lookup(scrollbar, "background", ("active",)) == app.popup.th["dim"]
 
 
 @pytest.mark.parametrize("font_size,scaling", [(10, 1.0), (24, 2.0)])
@@ -92,7 +92,8 @@ def test_synonym_chips_and_definition_paragraphs_wrap_inside_narrow_cards(app, c
             assert left <= widget.winfo_rootx()
             assert widget.winfo_rootx() + widget.winfo_width() <= right
             assert widget.winfo_height() >= widget.winfo_reqheight()
-        assert all(chip.cget("background") == popup.th["line"] for chip in chips)
+        theme = w.cfg["popup"]["theme"]
+        assert {str(chip.cget("style")) for chip in chips} == {f"Chip{theme}.TLabel"}
     finally:
         app.close_all()
         app.root.tk.call("tk", "scaling", previous_scaling)

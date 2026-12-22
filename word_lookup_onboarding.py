@@ -4,11 +4,9 @@ from tkinter import ttk
 import webbrowser
 
 from word_lookup_i18n import _ as tr_ui, labels
+from word_lookup_design import (BG, actions, dark_title_bar, design, note, row, section, switch, wrap)
 from word_lookup_theme import FONT, LANG_NAMES, MOUSE_BTN_NAMES, MOUSE_MOD_NAMES
 from word_lookup_translator_settings import MODEL_CATALOG
-
-DIM = "#a2a8b8"
-WRAP = 560
 
 
 class OnboardingWindow:
@@ -19,8 +17,10 @@ class OnboardingWindow:
                       (tr_ui("Перевірка й запуск"), self._finish_step))
         self.win = win = tk.Toplevel(app.root)
         win.title(tr_ui("Перше налаштування — Word Lookup"))
-        win.configure(bg="#111318")
-        width, height, root = 660, min(580, win.winfo_screenheight() - 80), app.root
+        win.configure(bg=BG)
+        dark_title_bar(win)
+        d = design(win)
+        width, height, root = d.px(680), min(d.px(620), win.winfo_screenheight() - 80), app.root
         left = max(0, root.winfo_rootx() + (root.winfo_width() - width) // 2)
         top = max(0, root.winfo_rooty() + (root.winfo_height() - height) // 2)
         win.geometry(f"{width}x{height}+{left}+{top}")
@@ -29,18 +29,20 @@ class OnboardingWindow:
             win.transient(app.root)
         win.protocol("WM_DELETE_WINDOW", self.close)
         self.progress = tk.StringVar(master=win)
-        ttk.Label(win, textvariable=self.progress, foreground=DIM).pack(anchor="w", padx=24, pady=(20, 0))
+        self.bar = ttk.Progressbar(win, maximum=len(self.steps))
+        self.bar.pack(fill="x", padx=24, pady=(20, 0))
+        ttk.Label(win, textvariable=self.progress, style="PageDim.TLabel").pack(anchor="w", padx=24, pady=(12, 0))
         self.title = tk.StringVar(master=win)
-        ttk.Label(win, textvariable=self.title, font=(FONT, 18, "bold")).pack(anchor="w", padx=24, pady=(4, 12))
-        footer = ttk.Frame(win, padding=(24, 12, 24, 20))
+        ttk.Label(win, textvariable=self.title, style="Page.TLabel", font=(FONT, 18, "bold")).pack(anchor="w", padx=24, pady=(4, 12))
+        footer = ttk.Frame(win, style="Page.TFrame", padding=(24, 12, 24, 20))
         footer.pack(side="bottom", fill="x")
-        self.skip_btn = ttk.Button(footer, text=tr_ui("Пропустити"), command=self.close)
+        self.skip_btn = ttk.Button(footer, text=tr_ui("Пропустити"), style="Page.TButton", command=self.close)
         self.skip_btn.pack(side="left")
-        self.next_btn = ttk.Button(footer, style="Accent.TButton", command=self.next)
+        self.next_btn = ttk.Button(footer, style="PageAccent.TButton", command=self.next)
         self.next_btn.pack(side="right")
-        self.back_btn = ttk.Button(footer, text=tr_ui("Назад"), command=self.back)
+        self.back_btn = ttk.Button(footer, text=tr_ui("Назад"), style="Page.TButton", command=self.back)
         self.back_btn.pack(side="right", padx=(0, 8))
-        self.panel = app.scrolled_panel(win, bg="#111318")
+        self.panel = app.scrolled_panel(win, bg=BG)
         self.panel.pack(fill="both", expand=True, padx=(24, 12))
         self.body = None
         self._show()
@@ -52,12 +54,13 @@ class OnboardingWindow:
             self.app.finish_record()
         if self.body is not None:
             self.body.destroy()
-        self.body = ttk.Frame(self.panel.content)
+        self.body = ttk.Frame(self.panel.content, style="Page.TFrame", padding=(0, 0, 12, 0))
         self.body.pack(fill="both", expand=True)
         title, build = self.steps[self.index]
         self.progress.set(tr_ui("Крок {index} з {count}").format(
                               index=self.index + 1, count=len(self.steps)))
         self.title.set(title)
+        self.bar.configure(value=self.index + 1)
         build(self.body)
         last = self.index == len(self.steps) - 1
         self.next_btn.config(text=tr_ui("Готово") if last else tr_ui("Далі"))
@@ -84,90 +87,76 @@ class OnboardingWindow:
         self.win.destroy()
 
     @staticmethod
-    def _text(parent, text, *, dim=False, **pack):
-        ttk.Label(parent, text=text, wraplength=WRAP, justify="left", foreground=DIM if dim else "#f1f1f5"
-                  ).pack(anchor="w", **pack)
+    def _text(parent, text, *, dim=False, pady=(0, 14)):
+        note(parent, text, style="PageDim.TLabel" if dim else "Page.TLabel", pady=pady)
 
     def _language(self, f):
-        self.app._build_language_choice(f)
-        self._text(f, tr_ui("Word Lookup читає англійський текст на екрані й показує переклад, "
-                            "визначення та приклади просто поверх гри."), pady=(0, 14))
-        row = ttk.Frame(f)
-        row.pack(anchor="w")
-        ttk.Label(row, text=tr_ui("Перекладати на:")).pack(side="left")
         app = self.app
-        app._combo(row, app._var(tk.StringVar, ("languages", "target"), labels(LANG_NAMES), app._language_changed),
-                   labels(LANG_NAMES), 18).pack(side="left", padx=10)
+        self._text(f, tr_ui("Word Lookup читає англійський текст на екрані й показує переклад, "
+                            "визначення та приклади просто поверх гри."))
+        card = section(f)
+        app._build_language_choice(card)
+        app._combo(row(card, tr_ui("Перекладати на")), app._var(tk.StringVar, ("languages", "target"),
+                   labels(LANG_NAMES), app._language_changed), labels(LANG_NAMES), 14).pack()
         self._text(f, tr_ui("У грі вибери режим «Вікно без рамки» (Borderless): у повноекранному режимі "
-                            "картка може не з'явитися поверх зображення."), dim=True, pady=(16, 0))
+                            "картка може не з'явитися поверх зображення."), dim=True)
 
     def _keys(self, f):
         app = self.app
-        self._text(f, tr_ui("Наведи курсор на слово й натисни кнопку миші або комбінацію клавіш."), pady=(0, 14))
-        grid = ttk.Frame(f)
-        grid.pack(anchor="w")
-        for row, (label, key, names) in enumerate(((tr_ui("Кнопка миші:"), "button", labels(MOUSE_BTN_NAMES)),
-                                                   (tr_ui("Разом із клавішею:"), "modifier", labels(MOUSE_MOD_NAMES)))):
-            ttk.Label(grid, text=label).grid(row=row, column=0, sticky="w", pady=4)
-            app._combo(grid, app._var(tk.StringVar, ("mouse", key), names, app._refresh_hint), names
-                       ).grid(row=row, column=1, columnspan=2, sticky="w", padx=10)
-        ttk.Label(grid, text=tr_ui("Гаряча клавіша:")).grid(row=2, column=0, sticky="w", pady=4)
-        ttk.Label(grid, textvariable=app.key_vars["lookup_word"], width=22, anchor="center", relief="sunken"
-                  ).grid(row=2, column=1, sticky="w", padx=10)
-        ttk.Button(grid, text=tr_ui("Записати"), command=lambda: app.start_record("lookup_word")
-                   ).grid(row=2, column=2, sticky="w")
+        self._text(f, tr_ui("Наведи курсор на слово й натисни кнопку миші або комбінацію клавіш."))
+        card = section(f)
+        for label, key, names in ((tr_ui("Кнопка миші"), "button", labels(MOUSE_BTN_NAMES)),
+                                  (tr_ui("Разом із клавішею"), "modifier", labels(MOUSE_MOD_NAMES))):
+            app._combo(row(card, label), app._var(tk.StringVar, ("mouse", key), names, app._refresh_hint), names, 24).pack()
+        control = row(card, tr_ui("Гаряча клавіша"))
+        ttk.Label(control, textvariable=app.key_vars["lookup_word"], width=19, anchor="center", style="Key.TLabel"
+                  ).pack(side="left", padx=(0, 8))
+        ttk.Button(control, text=tr_ui("Записати"), command=lambda: app.start_record("lookup_word")).pack(side="left")
+        switch(card, tr_ui("Також показувати картку, щойно виділено текст у браузері чи PDF"),
+               app._var(tk.BooleanVar, ("auto", "enabled"), after=app._refresh_hint))
         self._text(f, tr_ui("Клік бачить і гра, тож вибери кнопку, яка в ній не потрібна. "
-                            "Інші комбінації — на вкладці «Клавіші та миша»."), dim=True, pady=(12, 0))
-        ttk.Checkbutton(f, text=tr_ui("Також показувати картку, щойно виділено текст у браузері чи PDF"),
-                        variable=app._var(tk.BooleanVar, ("auto", "enabled"), after=app._refresh_hint)
-                        ).pack(anchor="w", pady=(12, 0))
+                            "Інші комбінації — на вкладці «Клавіші та миша»."), dim=True)
 
     def _translation(self, f):
         app = self.app
         offline = app._var(tk.BooleanVar, ("network", "offline"))
         local = app._var(tk.BooleanVar, ("offline_translation", "enabled"),
                          after=lambda: app.providers.clear_provider_cooldown("Argos (локально)"))
-        ttk.Radiobutton(f, text=tr_ui("Онлайн — нічого не треба встановлювати"), variable=offline, value=False
+        card = section(f)
+        ttk.Radiobutton(card, text=tr_ui("Онлайн — нічого не треба встановлювати"), variable=offline, value=False
                         ).pack(anchor="w")
-        self._text(f, tr_ui("Слово, а для контексту й речення, отримують Google, MyMemory та словники. "
-                            "Знімки екрана не надсилаються. Зайві джерела можна вимкнути на вкладці "
-                            "«Словник і переклад», там само додається ключ DeepL."), dim=True, padx=(24, 0), pady=(2, 10))
-        ttk.Radiobutton(f, text=tr_ui("Лише на цьому комп'ютері — без інтернету"), variable=offline, value=True,
+        note(card, tr_ui("Слово, а для контексту й речення, отримують Google, MyMemory та словники. "
+                         "Знімки екрана не надсилаються. Зайві джерела можна вимкнути на вкладці "
+                         "«Словник і переклад», там само додається ключ DeepL."))
+        ttk.Radiobutton(card, text=tr_ui("Лише на цьому комп'ютері — без інтернету"), variable=offline, value=True,
                         command=lambda: local.set(True)).pack(anchor="w")
-        self._text(f, tr_ui("Потрібна модель перекладу. Без неї працюватимуть тільки кеш, бібліотека "
-                            "й локальний словник."), dim=True, padx=(24, 0), pady=(2, 12))
-        box = ttk.LabelFrame(f, text=tr_ui("Модель для перекладу без інтернету"), padding=10)
-        box.pack(fill="x", padx=(0, 12))
-        ttk.Checkbutton(box, text=tr_ui("Використовувати локальну модель"), variable=local).pack(anchor="w")
+        note(card, tr_ui("Потрібна модель перекладу. Без неї працюватимуть тільки кеш, бібліотека "
+                         "й локальний словник."))
+        card = section(f, tr_ui("Модель для перекладу без інтернету"))
+        switch(card, tr_ui("Використовувати локальну модель"), local)
         language = app.settings.data["languages"]["target"]
         name = next((name for name, code in labels(LANG_NAMES).items() if code == language), language)
-        self._text(box, tr_ui("1. Відкрий каталог і завантаж файл для пари:") + f" English → {name}\n"
-                   + tr_ui("2. Повернись сюди й вибери завантажений файл .argosmodel."), pady=(4, 8))
-        row = ttk.Frame(box)
-        row.pack(anchor="w")
-        ttk.Button(row, text=tr_ui("Каталог моделей (браузер)"), command=lambda: webbrowser.open(MODEL_CATALOG)
-                   ).pack(side="left")
-        ttk.Button(row, text=tr_ui("Імпортувати модель…"),
-                   command=lambda: app.translator_settings.import_model(self.win)).pack(side="left", padx=8)
-        ttk.Label(box, textvariable=app.translator_settings.status["argos"], wraplength=WRAP - 40,
-                  foreground=DIM).pack(anchor="w", pady=(8, 0))
+        note(card, tr_ui("1. Відкрий каталог і завантаж файл для пари:") + f" English → {name}\n"
+             + tr_ui("2. Повернись сюди й вибери завантажений файл .argosmodel."), style="TLabel")
+        actions(card, (tr_ui("Каталог моделей (браузер)"), lambda: webbrowser.open(MODEL_CATALOG), "download"),
+                (tr_ui("Імпортувати модель…"), lambda: app.translator_settings.import_model(self.win)))
+        note(card, variable=app.translator_settings.status["argos"])
 
     def _finish_step(self, f):
         app = self.app
-        self._text(f, tr_ui("Спробуй на цьому реченні:"))
-        ttk.Label(f, text="Beware of the wolves that roam the northern forest at night.",
-                  font=(FONT, 14)).pack(anchor="w", pady=(8, 6))
-        ttk.Label(f, textvariable=app.hint_var, wraplength=WRAP, justify="left", foreground=DIM).pack(anchor="w")
-        row = ttk.Frame(f)
-        row.pack(fill="x", pady=(12, 0), padx=(0, 12))
+        self._text(f, tr_ui("Спробуй на цьому реченні:"), pady=(0, 6))
+        card = section(f)
+        wrap(ttk.Label(card, text="Beware of the wolves that roam the northern forest at night.",
+                       font=(FONT, 14), justify="left")).pack(fill="x", pady=(4, 6))
+        note(card, variable=app.hint_var)
+        line_ = ttk.Frame(card)
+        line_.pack(fill="x", pady=(4, 4))
         word = tk.StringVar(master=self.win, value="wolves")
-        entry = ttk.Entry(row, textvariable=word)
+        entry = ttk.Entry(line_, textvariable=word)
+        ttk.Button(line_, text=tr_ui("Знайти"), style="Accent.TButton", command=lambda: app.test_lookup(word.get(), entry)
+                   ).pack(side="right", padx=(8, 0))
         entry.pack(side="left", fill="x", expand=True)
         entry.bind("<Return>", lambda _e: app.test_lookup(word.get(), entry))
-        ttk.Button(row, text=tr_ui("Знайти"), command=lambda: app.test_lookup(word.get(), entry)
-                   ).pack(side="left", padx=(8, 0))
-        box = ttk.LabelFrame(f, text=tr_ui("Програма"), padding=10)
-        box.pack(fill="x", pady=(18, 0), padx=(0, 12))
-        app._build_background_options(box)
+        app._build_background_options(section(f, tr_ui("Програма")))
         self._text(f, tr_ui("Головне вікно можна закрити: програма працюватиме далі у фоні. "
-                            "Усе це є й у звичайних налаштуваннях."), dim=True, pady=(12, 0))
+                            "Усе це є й у звичайних налаштуваннях."), dim=True)

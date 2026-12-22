@@ -7,6 +7,8 @@ import threading
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox
+from word_lookup_design import (ACCENT, BG, BORDER, DIM, HOVER, ON_ACCENT, SURFACE, TEXT, dark_title_bar,
+                                design, note)
 from word_lookup_theme import (APP_NAME, AUDIO_OK, FONT, STATUS_LABELS)
 import word_lookup_platform as platform
 from word_lookup_review import parse_time
@@ -17,35 +19,14 @@ from word_lookup_models import as_event
 
 
 class LibraryViewMixin:
-    def _apply_library_style(self):
-        """Explicit clam colours keep list controls dark on Windows and Linux."""
-        style = ttk.Style(self.root)
-        panel, field, fg, dim = "#1d2029", "#272b36", "#f1f1f5", "#a2a8b8"
-        style.configure("Library.Treeview", rowheight=48, fieldbackground=panel,
-                        background=panel, foreground=fg, borderwidth=0,
-                        font=(FONT, 11))
-        style.map("Library.Treeview", background=[("selected", "#303644")],
-                  foreground=[("selected", fg)])
-        style.configure("Library.Treeview.Heading", background=panel, foreground=dim,
-                        font=(FONT, 9), padding=8, relief="flat", borderwidth=0,
-                        lightcolor=panel, darkcolor=panel, bordercolor=panel)
-        style.map("Library.Treeview.Heading", background=[("active", field)])
-        for orientation in ("Vertical", "Horizontal"):
-            name = f"Library.{orientation}.TScrollbar"
-            style.configure(name, background=field, troughcolor=panel, arrowcolor=dim,
-                            bordercolor=panel, lightcolor=field, darkcolor=field,
-                            borderwidth=0, relief="flat", arrowsize=13)
-            style.map(name, background=[("pressed", "#515a70"), ("active", "#3b4354")],
-                      arrowcolor=[("disabled", "#73798a")])
-
     def _library_filter_control(self, parent, text, variable, value=None):
         """Use real button semantics without native light radio/check indicators."""
         options = dict(text=text, variable=variable, indicatoron=False,
-                       background="#1d2029", foreground="#a2a8b8",
-                       activebackground="#353a48", activeforeground="#ffd43b",
-                       selectcolor="#303644", relief="flat", offrelief="flat",
+                       background=SURFACE, foreground=DIM,
+                       activebackground=HOVER, activeforeground=ACCENT,
+                       selectcolor=HOVER, relief="flat", offrelief="flat",
                        borderwidth=0, highlightthickness=1,
-                       highlightbackground="#1d2029", highlightcolor="#ffd43b",
+                       highlightbackground=SURFACE, highlightcolor=ACCENT,
                        font=(FONT, 10), padx=9, pady=6, takefocus=True,
                        cursor="hand2")
         if value is None:
@@ -59,8 +40,8 @@ class LibraryViewMixin:
 
         def sync(*_):
             active = selected()
-            button.configure(foreground="#ffd43b" if active else "#a2a8b8",
-                             highlightbackground="#ffd43b" if active else "#1d2029")
+            button.configure(foreground=ACCENT if active else DIM,
+                             highlightbackground=ACCENT if active else SURFACE)
 
         variable.trace_add("write", sync)
         sync()
@@ -94,11 +75,14 @@ class LibraryViewMixin:
 
     def refresh_saved_count(self):
         n = len(self.library.load_saved_words())
-        if hasattr(self, "saved_btn"):
-            due = sum(map(self.library.review_due, self.library.load_saved_words()))
-            self.saved_btn.config(text=tr_ui("⭐ Збережені слова ({count})").format(count=n) + (tr_ui(" · час повторити: {due}").format(
-                                                                         due=due) if due else ""))
-        if getattr(self, "saved_win", None) is not None:
+        due = sum(map(self.library.review_due, self.library.load_saved_words()))
+        self.saved_total_var.set(str(n))
+        self.saved_due_var.set(str(due))
+        self.review_btn.configure(style="Accent.TButton" if due else "TButton", image=design(self.root).icon(
+            "refresh", ON_ACCENT if due else TEXT, 16))
+        self.library_nav.configure(text="  " + tr_ui("Бібліотека") + (f"  ·  {due}" if due else ""))
+        # A closed library is read again when it opens; drawing thousands of rows now would only delay a card.
+        if getattr(self, "saved_win", None) is not None and self.saved_win.state() != "withdrawn":
             self._render_saved_list()
 
     def open_saved_words(self):
@@ -107,13 +91,15 @@ class LibraryViewMixin:
                 return
             self.saved_win.deiconify()
             self.saved_win.lift()
+            self._render_saved_list()
             return
         self.library.reload_saved_words()
         win = self.saved_win = tk.Toplevel(self.root)
         win.title(tr_ui("Бібліотека — Word Lookup"))
-        win.configure(bg="#111318")
-        self._apply_library_style()
-        win.geometry("1200x740")
+        win.configure(bg=BG)
+        d = design(win)
+        dark_title_bar(win)
+        win.geometry(f"{min(d.px(1200), win.winfo_screenwidth() - 40)}x{min(d.px(760), win.winfo_screenheight() - 80)}")
         win.minsize(980, 540)
         win.protocol("WM_DELETE_WINDOW", self._hide_saved_window)
         self._editor_word = None
@@ -126,23 +112,23 @@ class LibraryViewMixin:
         # Classic Tk enforces per-pane minima even while dragging the sash.
         # ttk.Panedwindow permits a zero-width sidebar on Windows.
         panes = self.library_panes = tk.PanedWindow(win, orient="horizontal",
-            bg="#303644", bd=0, sashwidth=7, sashrelief="flat", sashcursor="sb_h_double_arrow")
+            bg=BG, bd=0, sashwidth=7, sashrelief="flat", sashcursor="sb_h_double_arrow")
         panes.pack(fill="both", expand=True)
-        left = self.library_sidebar = ttk.Frame(panes, style="Sidebar.TFrame", padding=(20, 22))
+        left = self.library_sidebar = ttk.Frame(panes, style="TFrame", padding=(20, 22))
         panes.add(left, minsize=320, stretch="always", sticky="nsew")
         self.library_title = tk.StringVar()
-        ttk.Label(left, textvariable=self.library_title, style="Sidebar.TLabel",
-                  foreground="#f1f1f5", font=(FONT, 18, "bold")).pack(anchor="w", pady=(0, 18))
-        recovery = self._library_recovery_controls = ttk.Frame(left, style="Sidebar.TFrame")
-        recovery.pack(fill="x", pady=(0, 10))
-        ttk.Button(recovery, text=tr_ui("Оновити"), command=self.reload_library).pack(side="left")
-        ttk.Button(recovery, text=tr_ui("Відновити з файлу…"), command=self.restore_library_file
-                           ).pack(side="left", padx=6)
+        ttk.Label(left, textvariable=self.library_title, style="Library.TLabel",
+                  foreground=TEXT, font=(FONT, 18, "bold")).pack(anchor="w", pady=(0, 14))
+        recovery = self._library_recovery_controls = ttk.Frame(left)
+        ttk.Button(recovery, text=" " + tr_ui("Оновити"), style="Ghost.TButton", image=d.icon("refresh", DIM, 15),
+                   compound="left", command=self.reload_library).pack(side="left")
+        ttk.Button(recovery, text=tr_ui("Відновити з файлу…"), style="Ghost.TButton", command=self.restore_library_file
+                   ).pack(side="left", padx=6)
         search = self.library_search = ttk.Entry(left, textvariable=self.saved_query, width=36)
         search.pack(fill="x", pady=(0, 5))
-        ttk.Label(left, text=tr_ui("Пошук за словом, перекладом, грою"), style="Sidebar.TLabel",
+        ttk.Label(left, text=tr_ui("Пошук за словом, перекладом, грою"), style="Dim.TLabel",
                   font=(FONT, 9)).pack(anchor="w", pady=(0, 12))
-        filters = ttk.Frame(left, style="Sidebar.TFrame")
+        filters = ttk.Frame(left, style="TFrame")
         filters.pack(fill="x", pady=(0, 4))
         self.saved_filter_buttons = {}
         for label in labels(STATUS_LABELS):
@@ -153,7 +139,7 @@ class LibraryViewMixin:
         filters.bind("<Configure>", self._layout_library_filters)
         self.saved_due_button = self._library_filter_control(left, tr_ui("Час повторити"), self.saved_due_only)
         self.saved_due_button.pack(anchor="w", pady=(3, 12))
-        list_area = ttk.Frame(left, style="Sidebar.TFrame")
+        list_area = ttk.Frame(left, style="TFrame")
         list_area.pack(fill="both", expand=True)
         list_area.rowconfigure(0, weight=1)
         list_area.columnconfigure(0, weight=1)
@@ -163,7 +149,7 @@ class LibraryViewMixin:
                                        style="Library.Treeview")
         column_specs = self._library_column_specs()
         for col, label, width in column_specs:
-            self.saved_tree.heading(col, text=label)
+            self.saved_tree.heading(col, text=label, anchor="center" if col == "check" else "w")
             self.saved_tree.column(col, width=width, minwidth=width, stretch=col == "source",
                                    anchor="center" if col == "check" else "w")
         self.saved_ybar = ttk.Scrollbar(list_area, orient="vertical",
@@ -181,43 +167,49 @@ class LibraryViewMixin:
         self.saved_tree.bind("<Return>", lambda _e: self._open_selected_popup())
         self.saved_source_preview = tk.StringVar()
         source_preview = ttk.Label(left, textvariable=self.saved_source_preview,
-                                          style="Sidebar.TLabel", wraplength=480)
+                                          style="Dim.TLabel", wraplength=480)
         source_preview.pack(fill="x", pady=(5, 0))
         left.bind("<Configure>", lambda event: source_preview.configure(
             wraplength=max(120, event.width - 40)))
-        selection = ttk.Frame(left, style="Sidebar.TFrame")
+        selection = ttk.Frame(left, style="TFrame")
         selection.pack(fill="x", pady=(12, 6))
         ttk.Button(selection, text=tr_ui("Вибрати знайдені"), command=lambda: self.select_all_saved(True)).pack(side="left")
         ttk.Button(selection, text=tr_ui("Зняти"), command=lambda: self.select_all_saved(False)).pack(side="left", padx=5)
         self.saved_selected_var = tk.StringVar()
-        ttk.Label(left, textvariable=self.saved_selected_var, style="Sidebar.TLabel").pack(anchor="w", pady=4)
+        ttk.Label(left, textvariable=self.saved_selected_var, style="Dim.TLabel").pack(anchor="w", pady=4)
         ttk.Combobox(left, state="readonly", textvariable=self.saved_order,
                      values=[tr_ui("Спочатку нові"), tr_ui("Спочатку старі"), tr_ui("За абеткою")]).pack(fill="x", pady=4)
+        recovery.pack(fill="x", pady=(8, 0))
         self.library_storage_info = tk.StringVar()
         storage_label = ttk.Label(left, textvariable=self.library_storage_info,
-                                          style="Sidebar.TLabel", wraplength=480, justify="left")
+                                          style="Dim.TLabel", wraplength=480, justify="left")
         storage_label.pack(fill="x", pady=(8, 0))
         left.bind("<Configure>", lambda event: storage_label.configure(
             wraplength=max(120, event.width - 40)), add="+")
-        right = self.library_editor = ttk.Frame(panes, padding=(24, 22))
+        right = self.library_editor = ttk.Frame(panes, style="Page.TFrame", padding=(24, 22))
         panes.add(right, minsize=360, stretch="always", sticky="nsew")
-        tools = self._library_editor_controls = ttk.Frame(right)
+        tools = self._library_editor_controls = ttk.Frame(right, style="Page.TFrame")
         tools.pack(fill="x", pady=(0, 14))
-        ttk.Button(tools, text=tr_ui("Повторити слова"), command=self.review_saved_words).pack(side="left")
-        self.anki_sync_btn = ttk.Button(tools, text=tr_ui("Передати в Anki"), style="Accent.TButton", command=self.sync_saved_to_anki)
+        ttk.Button(tools, text=" " + tr_ui("Повторити слова"), style="PageAccent.TButton",
+                   image=d.icon("refresh", ON_ACCENT, 16), compound="left", command=self.review_saved_words).pack(side="left")
+        self.anki_sync_btn = ttk.Button(tools, text=" " + tr_ui("Передати в Anki"), style="Page.TButton",
+                                        image=d.icon("send", TEXT, 16), compound="left", command=self.sync_saved_to_anki)
         self.anki_sync_btn.pack(side="right")
-        detail = self.library_detail = self.scrolled_panel(right, bg="#111318")
+        card = ttk.Frame(right, style="Card.TFrame", padding=(d.px(8), d.px(10), d.px(6), d.px(10)))
+        detail = self.library_detail = self.scrolled_panel(card, bg=SURFACE)
         detail.bar.configure(style="Library.Vertical.TScrollbar")
         detail.pack(fill="both", expand=True)
         self.saved_list_frame = detail.content
-        export = ttk.Frame(right)
-        export.pack(fill="x", pady=(14, 0))
-        ttk.Label(export, text=tr_ui("Колода")).pack(side="left")
-        ttk.Entry(export, width=18, textvariable=self._var(tk.StringVar, ("anki", "deck"))).pack(side="left", padx=6)
-        ttk.Button(export, text=tr_ui("Експорт .txt"), command=self.export_anki_selected).pack(side="right")
-        ttk.Button(export, text=tr_ui("Експорт .apkg"), command=self.export_anki_apkg_selected).pack(side="right", padx=5)
+        # Packed before the card, so a small window shortens the card and not these buttons.
         self.anki_sync_status = tk.StringVar(value=tr_ui("Для передавання відкрий Anki з AnkiConnect на цьому ПК."))
-        ttk.Label(right, textvariable=self.anki_sync_status, foreground="#a2a8b8", wraplength=540).pack(anchor="w", pady=(8, 0))
+        note(right, variable=self.anki_sync_status, style="PageDim.TLabel", pady=(8, 0)).pack(side="bottom")
+        export = ttk.Frame(right, style="Page.TFrame")
+        export.pack(side="bottom", fill="x", pady=(14, 0))
+        card.pack(fill="both", expand=True)
+        ttk.Label(export, style="Page.TLabel", text=tr_ui("Колода")).pack(side="left")
+        ttk.Entry(export, style="Page.TEntry", width=18, textvariable=self._var(tk.StringVar, ("anki", "deck"))).pack(side="left", padx=6)
+        ttk.Button(export, text=tr_ui("Експорт .txt"), style="Page.TButton", command=self.export_anki_selected).pack(side="right")
+        ttk.Button(export, text=tr_ui("Експорт .apkg"), style="Page.TButton", command=self.export_anki_apkg_selected).pack(side="right", padx=5)
         for var in (self.saved_query, self.saved_order, self.saved_state_filter, self.saved_due_only):
             var.trace_add("write", lambda *_: self._render_saved_list())
         win.bind("<Control-f>", lambda _e: search.focus_set())
@@ -407,12 +399,13 @@ class LibraryViewMixin:
                   ("context", tr_ui("Речення з гри / контекст")), ("context_tr", tr_ui("Переклад контексту")),
                   ("source", tr_ui("Джерело / гра")), ("notes", tr_ui("Власні нотатки")))
         for key, label in field_labels:
-            ttk.Label(frame, text=label.upper(), foreground="#a2a8b8", font=(FONT, 9)).pack(anchor="w", padx=12, pady=(14, 5))
+            ttk.Label(frame, text=label, foreground=DIM, font=(FONT, 9, "bold")).pack(anchor="w", padx=12, pady=(12, 4))
             text = tk.Text(frame, height=3 if key == "notes" else 2, width=48, wrap="word",
                            font=(FONT, 14 if key == "translation" else 11), undo=True,
-                           bg="#1d2029", fg="#f1f1f5", insertbackground="#ffd43b",
-                           selectbackground="#ffd43b", selectforeground="#111318",
-                           relief="flat", bd=0, padx=12, pady=10, highlightthickness=0)
+                           bg=BG, fg=TEXT, insertbackground=ACCENT,
+                           selectbackground=ACCENT, selectforeground=BG,
+                           relief="flat", bd=0, padx=12, pady=9, highlightthickness=1,
+                           highlightbackground=BORDER, highlightcolor=ACCENT)
             text.pack(fill="x", padx=12)
             text.insert("1.0", entry.get(key, ""))
             text.edit_modified(False)

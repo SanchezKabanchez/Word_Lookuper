@@ -7,6 +7,7 @@ from tkinter import messagebox, ttk
 import webbrowser
 
 from word_lookup_i18n import LANGUAGES, _ as tr_ui, set_language, ui_language
+from word_lookup_design import actions, design, line, row, section, switch, wrap
 from word_lookup_models import UpdateStatus
 from word_lookup_theme import APP_NAME
 from word_lookup_version import __version__
@@ -19,32 +20,28 @@ CHECK_EVERY_MS = 3_600_000  # At most one successful automatic check a day.
 
 class AppSettingsMixin:
     def _build_app_controls(self, f):
-        box = ttk.LabelFrame(f, text=tr_ui("Програма"), padding=10)
-        box.pack(fill="x", pady=(12, 0))
-        self._build_language_choice(box)
-        self._build_background_options(box)
-        row = ttk.Frame(box)
-        row.pack(fill="x", pady=(8, 0))
-        self.update_check_btn = ttk.Button(row, text=tr_ui("Перевірити оновлення"),
-                                           command=lambda: self.check_updates(manual=True))
-        self.update_check_btn.pack(side="left")
+        d = design(f)
+        card = section(f, tr_ui("Програма"))
+        self._build_language_choice(card)
+        line(card)
+        self._build_background_options(card)
+        line(card)
         self.update_var = tk.StringVar(value=tr_ui("Версія {version}").format(version=__version__))
-        ttk.Label(row, textvariable=self.update_var, wraplength=360, justify="left"
-                  ).pack(side="left", padx=(10, 0))
-        ttk.Button(box, text=tr_ui("Відкрити майстер налаштування"), command=self.open_onboarding
-                   ).pack(anchor="w", pady=(8, 0))
-        bottom = ttk.Frame(f)
-        bottom.pack(fill="x", side="bottom", pady=(14, 0))
-        ttk.Button(bottom, text=tr_ui("Згорнути"), command=self.hide_window).pack(side="left")
-        ttk.Button(bottom, text=tr_ui("Вийти з програми"), command=self.quit).pack(side="right")
+        control = ttk.Frame(card)
+        control.pack(fill="x", pady=d.px(4))
+        self.update_check_btn = ttk.Button(control, text=tr_ui("Перевірити оновлення"),
+                                           command=lambda: self.check_updates(manual=True))
+        self.update_check_btn.pack(side="right", padx=(d.px(16), 0))
+        wrap(ttk.Label(control, textvariable=self.update_var, wraplength=300, justify="left")
+             ).pack(side="left", fill="x", expand=True)
+        actions(card, (tr_ui("Відкрити майстер налаштування"), self.open_onboarding))
+        actions(f, (tr_ui("Згорнути"), self.hide_window), (tr_ui("Вийти з програми"), self.quit), style="Page.TButton")
 
     def _build_language_choice(self, parent):
         # Both languages in the label: it must be found from either one.
-        row = ttk.Frame(parent)
-        row.pack(anchor="w", pady=(0, 8))
-        ttk.Label(row, text="Мова інтерфейсу / Interface language:").pack(side="left")
-        box = self._combo(row, self._var(tk.StringVar, ("app", "language"), LANGUAGES), LANGUAGES, 14)
-        box.pack(side="left", padx=10)
+        box = self._combo(row(parent, "Мова інтерфейсу / Interface language"),
+                          self._var(tk.StringVar, ("app", "language"), LANGUAGES), LANGUAGES, 14)
+        box.pack()
         box.bind("<<ComboboxSelected>>", lambda _e: self.root.after_idle(self.change_ui_language))
 
     def change_ui_language(self):
@@ -89,15 +86,13 @@ class AppSettingsMixin:
         if autostart.supported():
             if not hasattr(self, "autostart_var"):
                 self.autostart_var = tk.BooleanVar(value=self._autostart_state())
-            ttk.Checkbutton(parent, text=tr_ui("Запускати разом із Windows (одразу у фоні)"),
-                            variable=self.autostart_var, command=self._toggle_autostart).pack(anchor="w")
-        ttk.Checkbutton(parent, text=tr_ui("Запускати згорнутою"),
-                        variable=self._var(tk.BooleanVar, ("app", "start_minimized"))).pack(anchor="w")
-        ttk.Checkbutton(parent, text=tr_ui("Раз на день перевіряти, чи є нова версія"),
-                        variable=self._var(tk.BooleanVar, ("app", "check_updates"))).pack(anchor="w")
-        ttk.Label(parent, text=tr_ui("Перевірка звертається лише до GitHub і не передає слів чи налаштувань. "
-                                     "Нову версію завантажуєш ти, програма нічого не встановлює сама."),
-                  foreground="#a2a8b8", wraplength=520, justify="left").pack(anchor="w", pady=(2, 0))
+            switch(parent, tr_ui("Запускати разом із Windows (одразу у фоні)"), self.autostart_var,
+                   command=self._toggle_autostart)
+        switch(parent, tr_ui("Запускати згорнутою"), self._var(tk.BooleanVar, ("app", "start_minimized")))
+        switch(parent, tr_ui("Раз на день перевіряти, чи є нова версія"),
+               self._var(tk.BooleanVar, ("app", "check_updates")),
+               tr_ui("Перевірка звертається лише до GitHub і не передає слів чи налаштувань. "
+                     "Нову версію завантажуєш ти, програма нічого не встановлює сама."))
 
     def _autostart_state(self):
         try:

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CYRILLIC = re.compile("[а-яіїєґА-ЯІЇЄҐ]")
 SOURCES = sorted([*ROOT.glob("word_lookup*.py"), *ROOT.glob("wordlookup/network/*.py")])
 # Values, not interface text: stored provider IDs, sample translations, the bilingual label.
-STORED = {"Argos (локально)", "Кеш", "Українська", "Мова інтерфейсу / Interface language:", "применшення",
+STORED = {"Argos (локально)", "Кеш", "Українська", "Мова інтерфейсу / Interface language", "применшення",
           "Сказати, що я в захваті, — це применшення.", "іменник", "стриманий вислів", "недомовка",
           "Опис чогось як меншого або менш важливого, ніж воно є насправді."}
 # The diagnostic log stays Ukrainian; the self-test has no interface.

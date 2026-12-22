@@ -1,4 +1,5 @@
 """Desktop views with explicit settings, library, cache and provider services."""
+from contextlib import contextmanager
 from word_lookup_i18n import _ as tr_ui, labels
 import logging
 import re
@@ -10,7 +11,9 @@ import tkinter.font as tkfont
 from tkinter import ttk
 import pyperclip
 from word_lookup_utils import clamp
-from word_lookup_theme import (ACTIONS, AUDIO_OK, CARD_CONTENT_OPTIONS, ENGINE_NAMES, FONT, KEY, LANG_EN, LANG_NAMES, MOUSE_BTN_NAMES, MOUSE_MOD_NAMES, THEMES, THEME_NAMES)
+from word_lookup_theme import (ACTIONS, AUDIO_OK, CARD_CONTENT_OPTIONS, ENGINE_NAMES, FONT, KEY, LANG_NAMES, MOUSE_BTN_NAMES, MOUSE_MOD_NAMES, THEMES, THEME_NAMES)
+from word_lookup_design import (ACCENT, BG, BORDER, DIM, FAINT, GREEN, ON_ACCENT, ORANGE, SURFACE, TEXT,
+                                Tooltip, actions, app_icon_png, dark_title_bar, design, details, line, note, row, section, switch, wrap)
 from word_lookup_input import pretty
 from word_lookup_review import AGAIN, EASY, GOOD, GRADES, HARD, in_session, interval_text
 from wordlookup.network.providers import DeeplError
@@ -30,8 +33,9 @@ from word_lookup_selection import _cancel_view_timers
 class ScrolledPanel(tk.Frame):
     """Scroll the visible content under the pointer, including child controls."""
 
-    def __init__(self, parent, width=560, height=500, bg=None):
+    def __init__(self, parent, width=560, height=500, bg=None, limit=None):
         bg = bg or parent.cget("background")
+        self.limit = limit  # Settings stay readable in a maximized window.
         super().__init__(parent, bg=bg, width=width, height=height)
         self.pack_propagate(False)
         self.canvas = tk.Canvas(self, highlightthickness=0, bd=0, bg=bg, yscrollincrement=18)
@@ -40,7 +44,8 @@ class ScrolledPanel(tk.Frame):
         self.bar.pack(side="right", fill="y")
         self.canvas.pack(side="left", fill="both", expand=True)
         self.content = tk.Frame(self.canvas, bg=bg)
-        self.item = self.canvas.create_window(0, 0, anchor="nw", window=self.content)
+        # Without a width a page not shown yet asks its texts for one, while they wrap to the page: an endless loop.
+        self.item = self.canvas.create_window(0, 0, anchor="nw", window=self.content, width=width)
         self.canvas.configure(yscrollcommand=self.bar.set)
         self.content.bind("<Configure>", self._sync)
         self.canvas.bind("<Configure>", self._resize)
@@ -51,7 +56,7 @@ class ScrolledPanel(tk.Frame):
         self.canvas.configure(scrollregion=self.canvas.bbox("all"))
 
     def _resize(self, event):
-        self.canvas.itemconfigure(self.item, width=max(1, event.width))
+        self.canvas.itemconfigure(self.item, width=max(1, min(event.width, self.limit or event.width)))
 
     def _wheel(self, event):
         return self._wheel_router.route(event)
@@ -171,15 +176,10 @@ class Popup:
         self.canvas = tk.Canvas(w, bg=base_bg, highlightthickness=0, bd=0)
         self.canvas.pack()
         self.viewport = ScrolledPanel(self.canvas, width=self.cw + 18, bg=th["bg"])
-        scrollbar_style = f"Popup{P['theme']}.Vertical.TScrollbar"
-        style = ttk.Style(w)
-        style.configure(scrollbar_style, background=th["line"], troughcolor=th["bg"],
-                        arrowcolor=th["dim"], bordercolor=th["bg"], lightcolor=th["line"],
-                        darkcolor=th["line"], borderwidth=0, relief="flat")
-        style.map(scrollbar_style, background=[("pressed", th["head"]), ("active", th["border"])],
-                  arrowcolor=[("active", th["fg"]), ("pressed", th["fg"])])
-        self.viewport.bar.configure(style=scrollbar_style)
-        self.content = self.viewport.content
+        design(w).popup(P["theme"], th)
+        self.viewport.bar.configure(style=f"Popup{P['theme']}.Vertical.TScrollbar")
+        self.content = self.target = self.viewport.content
+        self.margin = 0
         tk.Frame(self.content, width=self.cw, height=0, bg=th["bg"]).pack()  # мін. ширина
 
         if not toast:
@@ -205,41 +205,45 @@ class Popup:
 
     def _toolbar(self):
         # Actions get their own row: a long headword must never compete with
-        # buttons for horizontal space. Narrow/high-DPI cards use two rows.
-        self.toolbar = row = tk.Frame(self.content, bg=self.th["bg"])
-        row.pack(fill="x", pady=(0, 6))
-        self.pin_btn = self._tool_button(row, tr_ui("Відкріпити") if self.pinned else tr_ui("Закріпити"),
-                                         self.toggle_pin)
-        copy_btn = self._tool_button(row, tr_ui("Копіювати"), self.copy_translation)
-        self.options_btn = self._tool_button(row, tr_ui("Вигляд ▾"), self._show_options)
-        close_btn = self._tool_button(row, "✕", self.app.dismiss_lookup)
+        # buttons for horizontal space.
+        self.toolbar = bar = tk.Frame(self.content, bg=self.th["bg"])
+        bar.pack(fill="x", pady=(0, 2))
+        self.pin_btn = self._icon_button(bar, "pin", tr_ui("Закріпити"), self.toggle_pin)
+        copy_btn = self._icon_button(bar, "copy", tr_ui("Копіювати"), self.copy_translation)
+        self.options_btn = self._icon_button(bar, "more", tr_ui("Вигляд"), self._show_options)
+        close_btn = self._icon_button(bar, "close", tr_ui("Закрити картку"), self.app.dismiss_lookup)
         self.toolbar_buttons = (self.pin_btn, copy_btn, self.options_btn, close_btn)
-        self._toolbar_columns = None
-        self._arrange_toolbar(self.cw)
-        row.bind("<Configure>", lambda event: self._arrange_toolbar(event.width))
+        bar.columnconfigure(0, weight=1)
+        for column, button in enumerate(self.toolbar_buttons, start=1):
+            button.grid(row=0, column=column, padx=(2, 0))
+        self._show_pin()
         self.win.bind("<Escape>", lambda _e: self.app.dismiss_lookup())
         self.win.bind("<Control-Return>", lambda _e: self.save_current())
 
-    def _arrange_toolbar(self, width):
-        sizes = [button.winfo_reqwidth() + 8 for button in self.toolbar_buttons]
-        columns = 4 if sum(sizes) <= width else 2
-        if columns == 2 and max(sum(sizes[:2]), sum(sizes[2:])) > width:
-            columns = 1
-        if columns == self._toolbar_columns:
-            return
-        self._toolbar_columns = columns
-        for col in range(4):
-            self.toolbar.columnconfigure(col, weight=1 if col < columns else 0)
-        for index, button in enumerate(self.toolbar_buttons):
-            button.grid(row=index // columns, column=index % columns,
-                        sticky="e" if index == 3 else "w", padx=4, pady=1)
+    def _icon_button(self, parent, icon_name, text, command, size=17):
+        button = self._tool_button(parent, text, command, icon_name=icon_name, size=size)
+        button.configure(compound="none", padx=5, pady=5)
+        Tooltip(button, text)
+        return button
 
-    def _tool_button(self, parent, text, command):
-        return tk.Button(parent, text=text, command=command, font=(FONT, 9),
-                         bg=self.th["bg"], fg=self.th["link"], relief="flat", bd=0, highlightthickness=1,
-                         highlightbackground=self.th["bg"], highlightcolor=self.th["link"],
-                         activebackground=self.th["line"], activeforeground=self.th["fg"],
-                         padx=5, pady=3, cursor="hand2", takefocus=True)
+    def _show_pin(self):
+        color = self.th["link"] if self.pinned else self.th["dim"]
+        self.pin_btn.configure(text=tr_ui("Відкріпити") if self.pinned else tr_ui("Закріпити"),
+                               image=design(self.win).icon("pin", color, 17),
+                               bg=self.th["line"] if self.pinned else self.th["bg"])
+
+    def _tool_button(self, parent, text, command, icon_name=None, size=15):
+        options = {"image": design(self.win).icon(icon_name, self.th["dim"], size), "compound": "left"} if icon_name else {}
+        button = tk.Button(parent, text=text, command=command, font=(FONT, 9),
+                           bg=self.th["bg"], fg=self.th["dim"], relief="flat", bd=0, highlightthickness=1,
+                           highlightbackground=self.th["bg"], highlightcolor=self.th["link"],
+                           activebackground=self.th["line"], activeforeground=self.th["fg"],
+                           padx=5, pady=3, cursor="hand2", takefocus=True, **options)
+        # Tk highlights a button under the pointer only on some systems.
+        button.bind("<Enter>", lambda _e: button.configure(bg=self.th["line"]), add="+")
+        button.bind("<Leave>", lambda _e: button.configure(
+            bg=self.th["line"] if self.pinned and button is self.pin_btn else self.th["bg"]), add="+")
+        return button
 
     def _show_options(self):
         # Під час налаштування картка залишається відкритою, зокрема при кліку в меню.
@@ -269,17 +273,24 @@ class Popup:
                 self.app.toast(tr_ui("Буфер обміну недоступний: {error}").format(error=e))
 
     def save_current(self):
-        if self.card.get("kind") in ("word", "text") and self.app.library._entry_complete({
-                "translation": self.app.library._card_primary_translation(self.card),
-                "definition": self.app.library._card_definition(self.card)}):
-            self.app.library.add_saved_word(self.card)
+        library = self.app.library
+        if self.card.get("kind") not in ("word", "text"):
+            return
+        if library._entry_complete({"translation": library._card_primary_translation(self.card),
+                                    "definition": library._card_definition(self.card)}):
+            library.add_saved_word(self.card)
             self.app.refresh_saved_count()
             self.app.rerender(self)
+        elif self.card.get("dict_pending"):
+            self.app.toast(tr_ui("Переклад ще не завантажився — зачекай і спробуй ще раз"))
+        else:
+            self.app.toast(tr_ui("Не вдалося зберегти «{word}»: {reason}").format(
+                word=self.card.get("word", ""), reason=self.card.get("note") or self.card.get("dict_note")
+                or tr_ui("ні переклад, ні визначення не знайдені")))
 
     def toggle_pin(self):
         self.pinned = not self.pinned
-        self.pin_btn.configure(text=tr_ui("Відкріпити") if self.pinned else tr_ui("Закріпити"))
-        self._arrange_toolbar(self.toolbar.winfo_width())
+        self._show_pin()
         self._arm_timeout()
 
     def _arm_timeout(self):
@@ -290,16 +301,30 @@ class Popup:
             self._timer = self.win.after(self._timeout_ms, self._on_timeout)
 
     # ---------- допоміжні віджети ----------
+    @contextmanager
+    def quote(self):
+        """The game's sentence: labels made inside stand behind a coloured bar."""
+        box = tk.Frame(self.content, bg=self.th["bg"])
+        box.pack(fill="x", padx=6, pady=(10, 0))
+        tk.Frame(box, bg=self.th["border"], width=3).pack(side="left", fill="y", padx=(0, 10))
+        self.target = tk.Frame(box, bg=self.th["bg"])
+        self.target.pack(side="left", fill="x", expand=True)
+        self.margin = 26
+        try:
+            yield
+        finally:
+            self.target, self.margin = self.content, 0
+
     def lbl(self, text, size=0, bold=False, italic=False, color=None, indent=0, pady=(0, 0)):
         style = " ".join(s for s, f in (("bold", bold), ("italic", italic)) if f)
         font = (FONT, self.fs + size) + ((style,) if style else ())
-        lb = tk.Label(self.content, text=text, font=font, fg=color or self.th["fg"],
+        lb = tk.Label(self.target, text=text, font=font, fg=color or self.th["fg"],
                       bg=self.th["bg"], justify="left", anchor="w",
-                      wraplength=self.cw - indent)
+                      wraplength=max(1, self.cw - indent - self.margin))
         lb.pack(anchor="w", padx=(indent, 0), pady=pady)
         return lb
 
-    def rich_text(self, parts, color=None, bold=False, size=0, indent=6, pady=(0, 0)):
+    def rich_text(self, parts, color=None, bold=False, size=0, indent=0, pady=(0, 0)):
         """Абзац із підсвіченими фрагментами (слово в реченні, його переклад).
         parts: [(текст, виділити?), ...]."""
         th = self.th
@@ -308,10 +333,15 @@ class Popup:
             return
         font = tkfont.Font(family=FONT, size=self.fs + size, weight="bold" if bold else "normal")
         char_px = max(1, font.measure("0"))
-        chars = max(10, (self.cw - indent) // char_px)
-        total_px = font.measure("".join(t for t, _ in parts))
-        lines = max(1, int(total_px * 1.15 / (chars * char_px)) + 1)
-        w = tk.Text(self.content, wrap="word", width=chars, height=lines, bd=0,
+        chars = max(10, (self.cw - indent - self.margin) // char_px)
+        lines, used, space, limit = 1, 0, font.measure(" "), chars * char_px
+        for word in "".join(t for t, _ in parts).split():
+            width = font.measure(word)
+            if used and used + space + width > limit:
+                lines, used = lines + 1, 0
+            lines += max(0, (width - 1) // limit)  # A word longer than the line is broken by Tk.
+            used += width + (space if used else 0)
+        w = tk.Text(self.target, wrap="word", width=chars, height=lines, bd=0,
                     highlightthickness=0, padx=0, pady=0, bg=th["bg"], fg=color or th["fg"],
                     font=font, cursor="arrow", takefocus=0)
         w.tag_configure("hl", background=self.app.settings.data["popup"]["highlight_color"], foreground="#000000")
@@ -321,16 +351,12 @@ class Popup:
         w.pack(anchor="w", padx=(indent, 0), pady=pady)
 
     def section(self, title, first):
-        th = self.th
-        row = tk.Frame(self.content, bg=th["bg"])
-        row.pack(fill="x", pady=(0 if first else 9, 3))
-        tk.Label(row, text=title.upper(), font=(FONT, max(9, self.fs - 2)), fg=th["head"],
-                 bg=th["bg"]).pack(side="left")
+        self.lbl(title, size=-1, bold=True, color=self.th["head"], indent=6, pady=(0 if first else 14, 2))
 
     def definition_text(self, text, translated=False):
         """Give the original and translated explanation distinct, readable roles."""
         row = tk.Frame(self.content, bg=self.th["bg"])
-        row.pack(fill="x", padx=6, pady=(3 if translated else 1, 0))
+        row.pack(fill="x", padx=6, pady=(5 if translated else 3, 0))
         language = self.app.settings.data["languages"]["target"].upper() if translated else "EN"
         tag = tk.Label(row, text=language, font=(FONT, max(8, self.fs - 2), "bold"),
                                fg=self.th["link"] if translated else self.th["dim"],
@@ -351,10 +377,9 @@ class Popup:
         self.lbl(title, size=-1, color=self.th["head"], indent=6, pady=(6, 2))
         flow = tk.Frame(self.content, bg=self.th["bg"], width=max(1, self.cw - 12), height=1)
         flow.pack(fill="x", padx=6)
-        labels = [tk.Label(flow, text=term, bg=self.th["line"],
-                                    fg=self.th["dim"] if muted else self.th["link"],
-                                    font=(FONT, max(9, self.fs - 1)), bd=0,
-                                    padx=7, pady=3, justify="left", anchor="w") for term in terms]
+        style = f"{'ChipMuted' if muted else 'Chip'}{self.app.settings.data['popup']['theme']}.TLabel"
+        labels = [ttk.Label(flow, text=term, style=style, font=(FONT, max(9, self.fs - 1)),
+                            justify="left", anchor="w") for term in terms]
         group = getattr(self, "antonym_chips" if muted else "synonym_chips", [])
         group.extend(labels)
         setattr(self, "antonym_chips" if muted else "synonym_chips", group)
@@ -368,7 +393,7 @@ class Popup:
             previous_width = width
             x = y = row_height = 0
             for chip in labels:
-                chip.configure(wraplength=max(1, width - 14))
+                chip.configure(wraplength=max(1, width - 24))
                 chip_width, chip_height = min(width, chip.winfo_reqwidth()), chip.winfo_reqheight()
                 if x and x + chip_width > width:
                     x, y, row_height = 0, y + row_height + 5, 0
@@ -380,42 +405,57 @@ class Popup:
         flow.bind("<Configure>", arrange)
         arrange()
 
-    def headword(self, word, with_audio, show_phonetic=True, with_save=False):
-        th = self.th
+    def headword(self, word):
+        th, d = self.th, design(self.win)
         self._toolbar()
-        row = tk.Frame(self.content, bg=th["bg"])
-        row.pack(fill="x", padx=(6, 0), pady=(0, 3))
-        self.word_title = tk.Label(row, text=word, font=(FONT, self.fs + 8, "bold"),
-                                   fg=th["fg"], bg=th["bg"], cursor="hand2", anchor="w",
-                                   justify="left", wraplength=max(1, self.cw - 6), bd=0,
-                                   padx=0, takefocus=True, highlightthickness=1,
-                                   highlightbackground=th["bg"], highlightcolor=th["link"])
-        self.word_title.pack(fill="x")
-        self.word_title.bind("<Button-1>", self.edit_word)
-        self.word_title.bind("<Return>", self.edit_word)
-        self.word_title.bind("<space>", self.edit_word)
         metadata = word_metadata(word)
         if metadata.get("frequency_label"):
-            self.frequency_badge = tk.Label(row, text=metadata["frequency_label"],
-                font=(FONT, max(9, self.fs - 1)), fg=th["link"], bg=th["line"], padx=7, pady=2)
-            self.frequency_badge.pack(anchor="w", pady=(3, 0))
+            self.frequency_badge = tk.Label(self.toolbar, text=metadata["frequency_label"],
+                                            font=(FONT, max(8, self.fs - 2)), fg=th["dim"], bg=th["bg"])
+            self.frequency_badge.grid(row=0, column=0, sticky="w", padx=(4, 0))
+        box = tk.Frame(self.content, bg=th["bg"])
+        box.pack(fill="x", padx=(6, 0))
+        icon_width = d.px(17) + 14
+        self.word_title = tk.Label(box, text=word, font=(FONT, self.fs + 10, "bold"),
+                                   fg=th["fg"], bg=th["bg"], cursor="hand2", anchor="w",
+                                   justify="left", wraplength=max(1, self.cw - 6 - icon_width), bd=0,
+                                   padx=0, takefocus=True, highlightthickness=1,
+                                   highlightbackground=th["bg"], highlightcolor=th["link"])
+        self.word_title.pack(side="left")
+        for event in ("<Button-1>", "<Return>", "<space>"):
+            self.word_title.bind(event, self.edit_word)
+        self._icon_button(box, "edit", tr_ui("Виправити слово"), self.edit_word).pack(side="left", padx=(4, 0))
         self.correction_row = tk.Frame(self.content, bg=th["bg"])
         self.word_var = tk.StringVar(master=self.win, value=word)
         self.word_editor = tk.Entry(self.correction_row, textvariable=self.word_var,
                                     font=(FONT, self.fs + 1), bg=th["line"], fg=th["fg"],
                                     insertbackground=th["link"], relief="flat", bd=6)
+        find = self._tool_button(self.correction_row, tr_ui("Знайти"), self.submit_word, "search")
+        find.pack(side="right", padx=(5, 0))
         self.word_editor.pack(side="left", fill="x", expand=True)
-        self._tool_button(self.correction_row, tr_ui("Знайти →"), self.submit_word).pack(side="left", padx=5)
         self.word_editor.bind("<Return>", lambda _e: self.submit_word())
         self.word_editor.bind("<Escape>", self.cancel_word_edit)
-        helper = tk.Frame(self.content, bg=th["bg"])
-        helper.pack(fill="x", padx=6, pady=(0, 3))
-        self._tool_button(helper, tr_ui("Виправити слово"), self.edit_word).pack(side="left")
-        if with_audio and AUDIO_OK and self.app.settings.data["popup"]["btn_speak"]:
-            for label, url in self.card.get("audios", []):
-                self._tool_button(helper, f"🔊 {label}", lambda u=url: self.app.providers.play_audio(u)).pack(side="right")
-        if show_phonetic and self.card.get("phonetic"):
-            self.lbl(f"/{self.card['phonetic']}/", size=-1, color=th["dim"], indent=6)
+
+    def _pronunciation(self, text):
+        """Transcription and part of speech with the audio buttons on the same line when they fit."""
+        buttons = []
+        box = tk.Frame(self.content, bg=self.th["bg"])
+        if AUDIO_OK and self.app.settings.data["popup"]["btn_speak"]:
+            buttons = [self._tool_button(box, f" {label}", lambda u=url: self.app.providers.play_audio(u), "speaker")
+                       for label, url in self.card.get("audios", [])]
+        if not text and not buttons:
+            box.destroy()
+            return
+        box.pack(fill="x", padx=(6, 0))
+        free = self.cw - 12 - sum(button.winfo_reqwidth() + 4 for button in buttons)
+        label = tk.Label(box, text=text, font=(FONT, self.fs - 1), fg=self.th["dim"], bg=self.th["bg"],
+                         justify="left", anchor="w")
+        beside = label.winfo_reqwidth() <= free
+        label.configure(wraplength=self.cw - 12)
+        if text:
+            label.pack(**({"side": "left"} if beside else {"anchor": "w"}))
+        for button in buttons:
+            button.pack(side="left", padx=(8 if beside and button is buttons[0] and text else 0, 4))
 
     def edit_word(self, _event=None):
         if not self.pinned:
@@ -444,34 +484,22 @@ class Popup:
         self.app.retry_word(word, self.card, self.anchor)
         return "break"
 
-    def save_button(self, row):
-        """Кнопка ⭐ Зберегти / ✓ Збережено — праворуч у рядку слова."""
-        word = self.card["word"]
+    def _save_footer(self, word):
+        """The game on the left; one save button that keeps showing the saved state."""
+        th, d = self.th, design(self.win)
+        theme = self.app.settings.data["popup"]["theme"]
         entry = self.app.library.saved_entry(word)
         saved = entry is not None and self.app.library._entry_complete(entry)
-        btn = tk.Label(row, text=(tr_ui("✓ Збережено") if saved else tr_ui("⭐ Зберегти")),
-                       font=(FONT, self.fs - 2),
-                       fg=(self.th["dim"] if saved else self.th["link"]),
-                       bg=self.th["bg"], cursor=("arrow" if saved else "hand2"))
-        btn.pack(side="right", padx=(6, 0))
-        if not saved:
-            def on_click(_e):
-                if not (self.app.library._card_primary_translation(self.card) or self.app.library._card_definition(self.card)):
-                    if self.card.get("dict_pending"):
-                        self.app.toast(tr_ui("Переклад ще не завантажився — зачекай і спробуй ще раз"))
-                    else:
-                        reason = self.card.get("note") or self.card.get("dict_note") or \
-                                 tr_ui("ні переклад, ні визначення не знайдені")
-                        self.app.toast(tr_ui("Не вдалося зберегти «{word}»: {reason}").format(
-                                           word=self.card['word'], reason=reason))
-                    return
-                if self.app.library.add_saved_word(self.card):
-                    btn.config(text=tr_ui("✓ Збережено"), fg=self.th["dim"], cursor="arrow")
-                    btn.unbind("<Button-1>")
-                    app = self.app
-                    if hasattr(app, "refresh_saved_count"):
-                        app.refresh_saved_count()
-            btn.bind("<Button-1>", on_click)
+        footer = tk.Frame(self.content, bg=th["bg"])
+        footer.pack(fill="x", padx=6, pady=(14, 2))
+        self.save_btn = ttk.Button(footer, text=" " + (tr_ui("Збережено") if saved else tr_ui("Зберегти слово")
+                                               if self.card.get("kind") == "word" else tr_ui("Зберегти")),
+                                   image=d.icon("check" if saved else "library", th["dim"] if saved else ON_ACCENT, 16),
+                                   compound="left", command=self.save_current, cursor="arrow" if saved else "hand2",
+                                   style=f"{'PopupSaved' if saved else 'Popup'}{theme}.TButton")
+        self.save_btn.pack(side="right")
+        tk.Label(footer, text=self.card.get("source", ""), font=(FONT, max(8, self.fs - 2)), fg=th["dim"], bg=th["bg"],
+                 wraplength=max(80, self.cw - self.save_btn.winfo_reqwidth() - 24), justify="left").pack(side="left")
 
     def more(self, key):
         b = tk.Label(self.content, text=tr_ui("Показати ще"), font=(FONT, self.fs - 1, "bold"),
@@ -485,21 +513,12 @@ class Popup:
 
     # ---------- вміст ----------
     def _build_text(self):
-        tl = self.app.settings.data["languages"]["target"]
-        self.section(f"English – {LANG_EN.get(tl, tl)}", True)
-        row = tk.Frame(self.content, bg=self.th["bg"])
-        row.pack(fill="x", pady=4)
-        self.save_button(row)
-        if self.app.settings.data["popup"]["sentence"]:
-            self.lbl(self.card["original"], size=-1, color=self.th["dim"], indent=6)
-        self.lbl(self.card["translation"], bold=True, indent=6, pady=(4, 0))
-        if self.card.get("translator"):
-            self.lbl(tr_ui("Перекладач: ") + tr_ui(self.card["translator"]), size=-1, color=self.th["dim"], indent=6, pady=(6, 0))
-        self.context_photo = (self.app.library.context_photo(self.card.get("image_file", ""), self.win,
-                                            size=(max(1, self.cw - 12), 220))
-                              if self.app.settings.data["popup"]["context_image"] else None)
-        if self.context_photo:
-            tk.Label(self.content, image=self.context_photo, bg=self.th["bg"]).pack(anchor="w", padx=6)
+        show = self.app.settings.data["popup"]
+        self.lbl(self.card["translation"], size=2, bold=True, indent=6, pady=(2, 0))
+        if show["sentence"]:
+            with self.quote():
+                self.lbl(self.card["original"], size=-1, color=self.th["dim"])
+        self._build_word_footer()
 
     def _build_word(self):
         """Render the card in reading order; each section owns its preferences."""
@@ -517,15 +536,10 @@ class Popup:
 
     def _build_word_heading(self, meanings):
         c, th = self.card, self.th
-        # 1) Слово, озвучення, ⭐ Зберегти
-        self.headword(c["word"], with_audio=True, show_phonetic=False, with_save=False)
-
-        # 3) Вимова і частина мови
+        self.headword(c["word"])
         pos0 = tr_ui(meanings[0].get("pos", "")) if meanings else ""
-        bits = [b for b in ((f"/{c['phonetic']}/" if c.get("phonetic") and self.app.settings.data["popup"]["phonetic"] else ""), pos0) if b]
-        if bits:
-            self.lbl("  ·  ".join(bits), size=-1, color=th["dim"], indent=6, pady=(1, 0))
-
+        phonetic = f"/{c['phonetic']}/" if c.get("phonetic") and self.app.settings.data["popup"]["phonetic"] else ""
+        self._pronunciation("  ·  ".join(filter(None, (phonetic, pos0))))
 
         if c.get("corrected_from"):
             self.lbl(tr_ui("Схоже, гра показала «{corrected_from}» — знайдено найближче слово «{base}»").format(
@@ -538,21 +552,20 @@ class Popup:
     def _build_word_context(self):
         c, th = self.card, self.th
         # речення з гри + його переклад (слово підсвічене в обох) — як у Translator
-        sentence = c.get("sentence") or ""
-        if sentence:
-            if self.app.settings.data["popup"]["sentence"] or self.app.settings.data["popup"]["sentence_translation"]:
-                self.section(tr_ui("Речення"), False)
-            if self.app.settings.data["popup"]["sentence"]:
-                self.rich_text(self.app.library.split_around_word(sentence, c["word"]), color=th["dim"], size=-1,
-                               pady=(6, 0))
+        sentence, show = c.get("sentence") or "", self.app.settings.data["popup"]
+        if not sentence or not (show["sentence"] or show["sentence_translation"]):
+            return
+        with self.quote():
+            if show["sentence"]:
+                self.rich_text(self.app.library.split_around_word(sentence, c["word"]), color=th["dim"], size=-1)
             stl = c.get("sentence_tr") or ""
-            if stl and self.app.settings.data["popup"]["sentence_translation"]:
+            if stl and show["sentence_translation"]:
                 span = self.app.library.align_word_span(stl, self.app.library.primary_translations(c))
                 parts = ([(stl[:span[0]], False), (stl[span[0]:span[1]], True), (stl[span[1]:], False)]
                          if span else [(stl, False)])
-                self.rich_text(parts, pady=(2, 0))
-            elif c.get("sentence_pending") and self.app.settings.data["popup"]["sentence_translation"]:
-                self.lbl(tr_ui("Перекладаю речення…"), size=-1, color=th["dim"], indent=6, pady=(2, 0))
+                self.rich_text(parts, pady=(3, 0))
+            elif c.get("sentence_pending") and show["sentence_translation"]:
+                self.lbl(tr_ui("Перекладаю речення…"), size=-1, color=th["dim"], pady=(2, 0))
 
     def _build_word_translation(self):
         c, S = self.card, self.app.settings.data["sections"]
@@ -560,9 +573,10 @@ class Popup:
         # section keeps every additional sense available without crowding it.
         primary = self.app.library._card_primary_translation(c)
         if S["bilingual"] and primary:
-            self.primary_translation = self.lbl(primary, size=3, bold=True, indent=6, pady=(8, 2))
+            self.primary_translation = self.lbl(primary, size=5, bold=True, color=self.th["link"],
+                                                indent=6, pady=(8, 2))
         elif S["bilingual"] and c.get("note"):
-            self.lbl("⚠ " + c["note"], color="#c2410c", indent=6, pady=(2, 0))
+            self.lbl("⚠ " + c["note"], color=self.th["warn"], indent=6, pady=(6, 0))
 
     def _build_word_definitions(self, meanings, max_def):
         c, S, th = self.card, self.app.settings.data["sections"], self.th
@@ -573,7 +587,7 @@ class Popup:
             shown = meanings if exp else meanings[:max_def]
             first_def = True
             for m in shown:
-                self.lbl(tr_ui(m["pos"]), size=-1, bold=True, color=th["head"], indent=6, pady=(8, 0))
+                self.lbl(tr_ui(m["pos"]), size=-1, bold=True, color=th["head"], indent=6, pady=(4, 0))
                 for d in (m["defs"][:3] if exp else m["defs"][:1]):
                     self.definition_text(d["d"])
                     if first_def:  # переклад першого визначення — одразу під ним
@@ -587,7 +601,7 @@ class Popup:
             if not exp and (len(meanings) > max_def or any(len(m["defs"]) > 1 for m in shown)):
                 self.more("def")
         elif (S["definitions"] or S["thesaurus"]) and c.get("dict_note"):
-            self.lbl("⚠ " + c["dict_note"], color="#c2410c", indent=6, pady=(8, 0))
+            self.lbl("⚠ " + c["dict_note"], color=th["warn"], indent=6, pady=(8, 0))
             self.lbl(tr_ui('Спробуй кнопку «Діагностика словника» на вкладці «Додатково».'),
                      size=-1, color=th["dim"], indent=6, pady=(2, 0))
         elif (S["definitions"] or S["thesaurus"]) and c.get("dict_pending"):
@@ -625,29 +639,19 @@ class Popup:
 
     def _build_word_footer(self):
         c, th = self.card, self.th
-        if (c.get("dictionary_source") == "wordnet" and c.get("meanings")
-                and self.app.settings.data["sections"]["definitions"]):
-            self.lbl(tr_ui("Визначення: Open English WordNet (локально)"), size=-1, color=th["dim"], indent=6, pady=(6, 0))
-        if c.get("translator"):
-            self.lbl(tr_ui("Перекладач: ") + tr_ui(c["translator"]), size=-1, color=th["dim"], indent=6, pady=(6, 0))
         self.context_photo = (self.app.library.context_photo(c.get("image_file", ""), self.win,
                                             size=(max(1, self.cw - 12), 220))
                               if self.app.settings.data["popup"]["context_image"] else None)
         if self.context_photo:
-            self.lbl(tr_ui("Контекст із гри"), size=-1, color=th["dim"], indent=6, pady=(8, 2))
+            self.lbl(tr_ui("Контекст із гри"), size=-1, bold=True, color=th["head"], indent=6, pady=(12, 3))
             tk.Label(self.content, image=self.context_photo, bg=th["bg"]).pack(anchor="w", padx=6)
-
-        footer = tk.Frame(self.content, bg=th["bg"])
-        footer.pack(fill="x", padx=6, pady=(12, 2))
-        tk.Label(footer, text=c.get("source", ""), font=(FONT, max(9, self.fs - 1)),
-                 fg=th["dim"], bg=th["bg"], wraplength=max(100, self.cw - 185),
-                 justify="left").pack(side="left")
-        saved = self.app.library.saved_entry(c["word"])
-        tk.Button(footer, text=tr_ui("✓ Збережено") if saved and self.app.library._entry_complete(saved) else tr_ui("Зберегти слово"),
-                  command=self.save_current, bg="#ffd43b", fg="#17191e", activebackground="#ffe37a",
-                  relief="flat", bd=0, highlightthickness=1, highlightbackground=self.th["bg"],
-                  highlightcolor=self.th["link"], takefocus=True, padx=14, pady=7, cursor="hand2",
-                  font=(FONT, self.fs, "bold")).pack(side="right")
+        sources = [tr_ui("Перекладач: ") + tr_ui(c["translator"])] if c.get("translator") else []
+        if (c.get("dictionary_source") == "wordnet" and c.get("meanings")
+                and self.app.settings.data["sections"]["definitions"]):
+            sources.append(tr_ui("Визначення: Open English WordNet (локально)"))
+        if sources:
+            self.lbl("  ·  ".join(sources), size=-2, color=th["dim"], indent=6, pady=(12, 0))
+        self._save_footer(c["word"])
 
     # ---------- розмітка й позиціювання ----------
     def _layout(self):
@@ -880,43 +884,50 @@ class ReviewWindow:
     def __init__(self, app, entries):
         self.app, self.pending = app, list(entries)
         self.total, self.completed, self.revealed = len(entries), 0, False
+        d = design(app.root)
         self.win = tk.Toplevel(app.root)
         self.win.title(tr_ui("Повторення слів — Word Lookup"))
-        self.win.configure(bg="#111318")
-        self.win.geometry("680x660")
+        self.win.configure(bg=BG)
+        self.win.geometry(f"{d.px(720)}x{min(d.px(680), self.win.winfo_screenheight() - 80)}")
         self.win.minsize(540, 380)
-        self.progress = tk.StringVar()
-        ttk.Label(self.win, textvariable=self.progress, padding=12).pack(fill="x")
+        dark_title_bar(self.win)
+        head = ttk.Frame(self.win, style="Page.TFrame", padding=(d.px(24), d.px(16), d.px(24), d.px(10)))
+        head.pack(fill="x")
         self.mode = tk.StringVar(value=tr_ui("Англійська → Переклад"))
-        mode_row = ttk.Frame(self.win, padding=(12, 0, 12, 8))
-        mode_row.pack(fill="x")
-        mode_box = ttk.Combobox(mode_row, textvariable=self.mode, state="readonly", width=32,
-                                values=[tr_ui("Англійська → Переклад"), tr_ui("Переклад → Англійська"), tr_ui("Пропуск у реченні")])
-        mode_box.pack(side="left")
+        modes = [tr_ui("Англійська → Переклад"), tr_ui("Переклад → Англійська"), tr_ui("Пропуск у реченні")]
+        mode_box = ttk.Combobox(head, style="Page.TCombobox", textvariable=self.mode, state="readonly", width=24, values=modes)
+        mode_box.pack(side="right")
         mode_box.bind("<<ComboboxSelected>>", lambda _e: self.next_card())
-        buttons = ttk.Frame(self.win, padding=12)
+        self.progress = tk.StringVar()
+        ttk.Label(head, textvariable=self.progress, style="PageDim.TLabel").pack(side="left")
+        self.bar = ttk.Progressbar(self.win, maximum=max(1, self.total))
+        self.bar.pack(fill="x", padx=d.px(24))
+        buttons = ttk.Frame(self.win, style="Page.TFrame", padding=(d.px(24), d.px(12), d.px(24), d.px(20)))
         buttons.pack(side="bottom", fill="x")  # Before the panel, so a long answer cannot push them out.
-        self.panel = ScrolledPanel(self.win)
-        self.panel.pack(fill="both", expand=True, padx=12)
+        card = ttk.Frame(self.win, style="Card.TFrame", padding=(d.px(18), d.px(14), d.px(8), d.px(14)))
+        card.pack(fill="both", expand=True, padx=d.px(24), pady=(d.px(14), 0))
+        self.panel = ScrolledPanel(card, bg=SURFACE)
+        self.panel.bar.configure(style="Card.Vertical.TScrollbar")
+        self.panel.pack(fill="both", expand=True)
         self.body = self.panel.content
-        self.reveal_btn = ttk.Button(buttons, text=tr_ui("Показати відповідь (Пробіл)"), style="Accent.TButton", command=self.reveal)
-        self.reveal_btn.grid(row=0, column=0, columnspan=4, sticky="ew", pady=(0, 8))
+        self.reveal_btn = ttk.Button(buttons, text=tr_ui("Показати відповідь (Пробіл)"), style="PageAccent.TButton", command=self.reveal)
+        self.reveal_btn.grid(row=0, column=0, columnspan=4, sticky="ew")
         self.grade_labels = {AGAIN: tr_ui("Ще раз"), HARD: tr_ui("Важко"), GOOD: tr_ui("Добре"), EASY: tr_ui("Легко")}
         self.grade_btns = {}
         for column, grade in enumerate(GRADES):
             buttons.columnconfigure(column, weight=1, uniform="grade")
-            button = ttk.Button(buttons, command=lambda g=grade: self.grade(g))
-            button.grid(row=1, column=column, sticky="ew", padx=(0 if column == 0 else 8, 0))
+            button = ttk.Button(buttons, style=f"Grade{grade}.Page.TButton", command=lambda g=grade: self.grade(g))
+            button.grid(row=0, column=column, sticky="ew", padx=(0 if column == 0 else 8, 0))
             self.grade_btns[grade] = button
             self.win.bind(f"<Key-{grade}>", lambda _e, g=grade: self.grade(g))
         self.win.bind("<space>", lambda _e: self.reveal())
         self.win.bind("<Escape>", lambda _e: self.win.destroy())
         self.next_card()
 
-    def _label(self, text, font=None):
-        font = font or (FONT, 12)
-        ttk.Label(self.body, text=text, font=font, wraplength=550, justify="left"
-                  ).pack(anchor="w", padx=12, pady=8)
+    def _label(self, text, font=None, color=TEXT):
+        wrap(ttk.Label(self.body, text=text, font=font or (FONT, 11), foreground=color, wraplength=550,
+                       justify="center", anchor="center")
+             ).pack(fill="x", padx=4, pady=6)
 
     def next_card(self):
         for child in self.body.winfo_children():
@@ -926,9 +937,12 @@ class ReviewWindow:
         for grade, button in self.grade_btns.items():
             button.config(text=f"{grade} · {self.grade_labels[grade]}")
             button.state(["disabled"])
+            button.grid_remove()
         self.reveal_btn.state(["!disabled"] if self.pending else ["disabled"])
+        (self.reveal_btn.grid if self.pending else self.reveal_btn.grid_remove)()
         self.progress.set(tr_ui("Згадано: {completed} / {total} · Залишилось: {count}").format(
                               completed=self.completed, total=self.total, count=len(self.pending)))
+        self.bar.configure(value=self.completed)
         if not self.pending:
             self._label(tr_ui("Повторення завершено!"), font=(FONT, 22, "bold"))
             self._label(tr_ui("Усі слова цього набору пройдено. Можна повернутися до гри."))
@@ -944,8 +958,8 @@ class ReviewWindow:
             prompt, count = re.subn(pattern, "______", sentence, flags=re.I)
             if not count:
                 prompt = entry["word"]
-        self._label(prompt, font=(FONT, 22, "bold"))
-        self._label(tr_ui("Згадай переклад, потім відкрий відповідь."))
+        self._label(prompt, font=(FONT, 24, "bold"))
+        self._label(tr_ui("Згадай переклад, потім відкрий відповідь."), color=DIM)
 
     def reveal(self):
         if not self.pending or self.revealed:
@@ -954,10 +968,10 @@ class ReviewWindow:
         e = self.pending[0]
         if self.mode.get() != tr_ui("Англійська → Переклад"):
             self._label(e["word"], font=(FONT, 20, "bold"))
-        self._label(e.get("translation", "") or tr_ui("Переклад не збережено"), font=(FONT, 18, "bold"))
+        self._label(e.get("translation", "") or tr_ui("Переклад не збережено"), font=(FONT, 18, "bold"), color=ACCENT)
         for key in ("definition", "definition_tr", "example", "context", "context_tr"):
             if e.get(key):
-                self._label(e[key])
+                self._label(e[key], color=TEXT if key.endswith("_tr") else DIM)
         self.photo = self.app.library.context_photo(e.get("image_file", ""), self.win)
         if self.photo:
             ttk.Label(self.body, image=self.photo).pack(padx=12, pady=8)
@@ -965,7 +979,9 @@ class ReviewWindow:
         for grade, button in self.grade_btns.items():
             button.config(text=f"{grade} · {self.grade_labels[grade]} · {interval_text(intervals[grade])}")
             button.state(["!disabled"])
+            button.grid()
         self.reveal_btn.state(["disabled"])
+        self.reveal_btn.grid_remove()
         return "break"
 
     def grade(self, grade):
@@ -999,6 +1015,17 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         if self._config_save_timer is not None:
             self.root.after_cancel(self._config_save_timer)
         self._config_save_timer = self.root.after(300, self._flush_config_save)
+
+    def start_review(self):
+        """Review the due words at once; without any, the library explains what to do."""
+        if not self._commit_or_discard_editor():
+            return
+        due = sorted(filter(self.library.review_due, self.library.load_saved_words()), key=self._due_order)
+        if due:
+            self.active_review = self.review_window(self, due)
+        else:
+            self.open_saved_words()
+            self.review_saved_words()
 
     def _flush_config_save(self):
         if self._config_save_timer is not None:
@@ -1039,101 +1066,96 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                             state="readonly", width=width)
 
     def _apply_style(self):
-        bg, panel, field, fg, dim, accent = "#111318", "#1d2029", "#272b36", "#f1f1f5", "#a2a8b8", "#ffd43b"
-        self.root.configure(bg=bg)
-        self.root.option_add("*TCombobox*Listbox.background", field)
-        self.root.option_add("*TCombobox*Listbox.foreground", fg)
-        self.root.option_add("*TCombobox*Listbox.selectBackground", accent)
-        self.root.option_add("*TCombobox*Listbox.selectForeground", bg)
-        style = ttk.Style(self.root)
-        style.theme_use("clam")
-        style.configure(".", font=(FONT, 10), background=bg, foreground=fg,
-                        troughcolor=panel, bordercolor=field, lightcolor=field, darkcolor=field)
-        style.configure("TButton", background=field, bordercolor=field, relief="flat",
-                        padding=(12, 8), focusthickness=1, focuscolor=accent)
-        style.map("TButton", background=[("active", "#353a48"), ("pressed", "#41485a")],
-                  foreground=[("disabled", "#73798a")])
-        style.configure("Accent.TButton", foreground=bg, background=accent, font=(FONT, 10, "bold"))
-        style.map("Accent.TButton", background=[("active", "#ffe37a"), ("pressed", "#e8bb26")],
-                  foreground=[("disabled", "#73798a")])
-        style.configure("Sidebar.TFrame", background=panel)
-        style.configure("Sidebar.TLabel", background=panel, foreground=dim)
-        style.configure("Sidebar.TButton", background=panel, foreground=fg, anchor="w", padding=(14, 12))
-        style.map("Sidebar.TButton", background=[("active", field), ("pressed", field)])
-        style.configure("Sidebar.TNotebook", borderwidth=0, background=bg)
-        style.layout("Sidebar.TNotebook.Tab", [])
-        style.configure("TNotebook", borderwidth=0, background=bg)
-        style.configure("TNotebook.Tab", padding=(15, 8), background=panel)
-        style.map("TNotebook.Tab", background=[("selected", field)], foreground=[("selected", accent)])
-        style.configure("TLabelframe", bordercolor=field, relief="solid")
-        style.configure("TLabelframe.Label", font=(FONT, 10, "bold"), foreground=dim)
-        style.configure("TEntry", fieldbackground=field, foreground=fg, insertcolor=accent, padding=7)
-        style.configure("TCombobox", fieldbackground=field, foreground=fg, arrowcolor=dim, padding=5)
-        style.map("TCombobox", fieldbackground=[("readonly", field)], foreground=[("readonly", fg)])
-        style.configure("TSpinbox", fieldbackground=field, foreground=fg, arrowcolor=dim, padding=5)
-        style.configure("TCheckbutton", background=bg, foreground=fg, padding=3)
-        style.map("TCheckbutton", background=[("active", bg)], indicatorcolor=[("selected", accent)])
-        style.configure("Filter.TRadiobutton", background=panel, foreground=dim, padding=(9, 6))
-        style.map("Filter.TRadiobutton", foreground=[("selected", accent)], background=[("active", field)])
-        style.configure("Treeview", rowheight=48, fieldbackground=panel, background=panel,
-                        foreground=fg, borderwidth=0, font=(FONT, 11))
-        style.configure("Treeview.Heading", font=(FONT, 9), foreground=dim, background=panel, padding=8)
-        style.map("Treeview", background=[("selected", "#303644")], foreground=[("selected", fg)])
-        style.configure("Vertical.TScrollbar", background=field, troughcolor=bg, arrowcolor=dim, borderwidth=0)
-        # Clam draws a bright bar when the whole page fits.
-        style.map("Vertical.TScrollbar", background=[("disabled", bg)], arrowcolor=[("disabled", bg)],
-                  bordercolor=[("disabled", bg)], lightcolor=[("disabled", bg)], darkcolor=[("disabled", bg)])
+        theme = self.settings.data["popup"]["theme"]
+        design(self.root).popup(theme, THEMES[theme])
 
     def _build_ui(self):
-        self.root.geometry(f"1060x{min(790, self.root.winfo_screenheight() - 60)}")
-        self.root.minsize(860, 540)
-        shell = ttk.Frame(self.root)
+        d = design(self.root)
+        dark_title_bar(self.root)
+        self.root.iconphoto(True, *(d.image(app_icon_png(size)) for size in (16, 32, 48)))
+        self.root.geometry(f"{min(d.px(1080), self.root.winfo_screenwidth() - 40)}x{min(d.px(800), self.root.winfo_screenheight() - 60)}")
+        self.root.minsize(min(d.px(860), self.root.winfo_screenwidth()), 540)
+        shell = ttk.Frame(self.root, style="Page.TFrame")
         shell.pack(fill="both", expand=True)
-        sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=225, padding=(18, 24))
+        sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=d.px(236), padding=(d.px(14), d.px(20)))
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
-        ttk.Label(sidebar, text="Word Lookup", font=(FONT, 16, "bold"),
-                  style="Sidebar.TLabel", foreground="#f1f1f5").pack(anchor="w")
-        ttk.Label(sidebar, text=tr_ui("Слова з твоїх світів"), style="Sidebar.TLabel").pack(anchor="w", pady=(5, 24))
-        ttk.Button(sidebar, text=tr_ui("Бібліотека →"), style="Accent.TButton",
-                   command=self.open_saved_words).pack(fill="x", pady=(0, 22))
-        ttk.Label(sidebar, text=tr_ui("НАЛАШТУВАННЯ"), style="Sidebar.TLabel", font=(FONT, 9)).pack(anchor="w", pady=(0, 8))
-        body = ttk.Frame(shell, padding=(26, 22, 20, 16))
+        ttk.Label(sidebar, text=" Word Lookup", image=d.icon("search", ACCENT, 20), compound="left",
+                  font=(FONT, 14, "bold"), style="Sidebar.TLabel", foreground=TEXT
+                  ).pack(anchor="w", padx=d.px(8), pady=(0, d.px(20)))
+        body = ttk.Frame(shell, style="Page.TFrame", padding=(d.px(28), d.px(20), d.px(8), 0))
         body.pack(side="left", fill="both", expand=True)
-        heading = ttk.Frame(body)
-        heading.pack(fill="x", pady=(0, 14))
+        heading = ttk.Frame(body, style="Page.TFrame")
+        heading.pack(fill="x", pady=(0, d.px(14)), padx=(0, d.px(20)))
         self.page_title = tk.StringVar(value=tr_ui("Головна"))
-        ttk.Label(heading, textvariable=self.page_title, font=(FONT, 22, "bold")).pack(side="left")
-        ttk.Button(heading, text=tr_ui("Показати картку"), command=self.show_preview).pack(side="right")
-        self.notebook = nb = ttk.Notebook(body, style="Sidebar.TNotebook")
+        ttk.Label(heading, textvariable=self.page_title, style="Page.TLabel", font=(FONT, 20, "bold")).pack(side="left")
+        self.header_preview = ttk.Button(heading, text=" " + tr_ui("Показати картку"), style="Page.TButton",
+                                         image=d.icon("eye", TEXT, 16), compound="left", command=self.show_preview)
+        self.notebook = nb = ttk.Notebook(body, style="Pages.TNotebook")
         nb.pack(fill="both", expand=True)
-        tabs = {}
-        for key, title in (("main", tr_ui("Головна")), ("keys", tr_ui("Клавіші та миша")),
-                           ("look", tr_ui("Картка перекладу")), ("dict", tr_ui("Словник і переклад")),
-                           ("games", tr_ui("Ігри")), ("extra", tr_ui("Додатково"))):
-            panel = ScrolledPanel(nb, bg=self.root.cget("background"))
-            f = ttk.Frame(panel.content, padding=(0, 0, 14, 20))
+        tabs, self.nav_buttons = {}, {}
+        for key, icon_name, title in (("main", "home", tr_ui("Головна")), ("keys", "keyboard", tr_ui("Клавіші та миша")),
+                                      ("look", "card", tr_ui("Картка перекладу")),
+                                      ("dict", "book", tr_ui("Словник і переклад")), ("games", "game", tr_ui("Ігри")),
+                                      ("extra", "sliders", tr_ui("Додатково"))):
+            panel = ScrolledPanel(nb, bg=BG, limit=d.px(860))
+            f = ttk.Frame(panel.content, style="Page.TFrame", padding=(0, 0, d.px(18), d.px(8)))
             f.pack(fill="both", expand=True)
             nb.add(panel, text=title)
             tabs[key] = f
-            ttk.Button(sidebar, text=title, style="Sidebar.TButton",
-                       command=lambda p=panel: nb.select(p)).pack(fill="x", pady=2)
-            if key == "look":
+            self.nav_buttons[str(panel)] = self._nav_button(sidebar, icon_name, title, lambda p=panel: nb.select(p))
+            if key == "main":
+                self.library_nav = self._nav_button(sidebar, "library", tr_ui("Бібліотека"), self.open_saved_words,
+                                                    "SidebarLibrary.TButton")
+                ttk.Label(sidebar, text=tr_ui("Налаштування"), style="Sidebar.TLabel", foreground=FAINT,
+                          font=(FONT, 9, "bold")).pack(anchor="w", padx=d.px(11), pady=(d.px(18), d.px(6)))
+            elif key == "look":
                 self.look_panel = panel
-        nb.bind("<<NotebookTabChanged>>", lambda _e: self.page_title.set(nb.tab(nb.select(), "text")))
-        ttk.Label(sidebar, text=tr_ui("Перекладай. Зберігай.\nПовертайся до слів."),
-                  style="Sidebar.TLabel", justify="left").pack(side="bottom", anchor="w", pady=(20, 0))
-        self.update_btn = ttk.Button(sidebar, style="Accent.TButton", command=self.open_release_page)
+        self._preview_pages = {str(self.look_panel), str(tabs["dict"].master.master.master)}
+        nb.bind("<<NotebookTabChanged>>", self._page_changed)
+        self._build_status(sidebar)
+        self.update_btn = ttk.Button(sidebar, style="SidebarAccent.TButton", command=self.open_release_page)
         self._tab_main(tabs["main"])
         self._tab_keys(tabs["keys"])
         self._tab_look(tabs["look"])
         self._tab_dict(tabs["dict"])
         self._tab_games(tabs["games"])
         self._tab_extra(tabs["extra"])
+        self._page_changed()
+
+    def _nav_button(self, sidebar, icon_name, title, command, style="Sidebar.TButton"):
+        d = design(self.root)
+        button = ttk.Button(sidebar, text=f"  {title}", style=style, command=command, compound="left",
+                            image=(d.icon(icon_name, DIM), "selected", d.icon(icon_name, ACCENT)))
+        button.pack(fill="x", pady=1)
+        return button
+
+    def _page_changed(self, _event=None):
+        page = self.notebook.select()
+        self.page_title.set(self.notebook.tab(page, "text"))
+        for path, button in self.nav_buttons.items():
+            button.state(["selected" if path == page else "!selected"])
+        if page in self._preview_pages:
+            self.header_preview.pack(side="right")
+        else:
+            self.header_preview.pack_forget()
+
+    def _build_status(self, sidebar):
+        """Always visible: whether lookups are active, and the switch for it."""
+        d = design(self.root)
+        box = ttk.Frame(sidebar, style="Sidebar.TFrame", padding=(d.px(11), d.px(8), 0, 0))
+        box.pack(side="bottom", fill="x")
+        self.status_var = tk.StringVar()
+        self.status_label = ttk.Label(box, textvariable=self.status_var, style="Sidebar.TLabel", compound="left")
+        self.status_label.pack(side="left")
+        self.pause_btn = ttk.Button(box, style="SidebarLibrary.TButton", command=self.toggle_pause)
+        self.pause_btn.pack(side="right")
+        Tooltip(self.pause_btn, tr_ui("Пауза / Продовжити"))
 
     def _tab_main(self, f):
         self._build_main_status(f)
         self._build_test_controls(f)
+        self._build_shortcuts(f)
         self._build_library_controls(f)
         self._build_app_controls(f)
 
@@ -1154,286 +1176,251 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         self._build_log_controls(f)
 
     def _build_main_status(self, f):
-        top = ttk.Frame(f)
-        top.pack(fill="x")
-        self.status_var = tk.StringVar()
-        ttk.Label(top, textvariable=self.status_var, font=(FONT, 11, "bold")).pack(side="left")
-        ttk.Button(top, text=tr_ui("Пауза / Продовжити"), command=self.toggle_pause).pack(side="right")
-
         self.hint_var = tk.StringVar()
-        hint = ttk.Label(f, textvariable=self.hint_var, wraplength=560, justify="left")
-        hint.pack(anchor="w", pady=(12, 0))
         self.ocr_problem_var = tk.StringVar()
-        problem = ttk.Label(f, textvariable=self.ocr_problem_var, wraplength=560, justify="left",
-                            foreground="#ffb86b")
+        holder = ttk.Frame(f, style="Page.TFrame", height=1)
+        holder.pack(fill="x")
+        problem = note(holder, variable=self.ocr_problem_var, style="Page.TLabel", pady=(0, 14))
+        problem.configure(foreground=ORANGE)
+        problem.pack_forget()
         # Shown only when no engine works; otherwise the engine list stays on the last tab.
-        self.ocr_problem_var.trace_add("write", lambda *_: problem.pack(anchor="w", pady=(10, 0), after=hint)
+        self.ocr_problem_var.trace_add("write", lambda *_: problem.pack(fill="x", pady=(0, 14))
                                        if self.ocr_problem_var.get() else problem.pack_forget())
 
-    def _build_ocr_controls(self, f):
-        ocr = ttk.LabelFrame(f, text=tr_ui("Розпізнавання тексту (OCR)"), padding=10)
-        ocr.pack(fill="x")
-        self.ocr_var = tk.StringVar()
-        ttk.Label(ocr, textvariable=self.ocr_var, wraplength=540, justify="left").pack(anchor="w")
-        brow = ttk.Frame(ocr)
-        brow.pack(anchor="w", pady=(6, 0))
-        ttk.Button(brow, text=tr_ui("Перевірити ще раз"), command=self._check_ocr).pack(side="left")
-        ttk.Button(brow, text=tr_ui("Діагностика OCR (3 с)"), command=self.diagnose_ocr
-                   ).pack(side="left", padx=(8, 0))
-        ttk.Label(ocr, text=tr_ui("Діагностика: натисни, наведи курсор на текст — за 3 секунди буде "
-                            "знімок і звіт, що саме бачить OCR."), foreground="#a2a8b8",
-                  wraplength=540).pack(anchor="w", pady=(4, 0))
-
-    def _build_log_controls(self, f):
-        lg = ttk.LabelFrame(f, text=tr_ui("Журнал (щоб розібратись, що пішло не так)"), padding=10)
-        lg.pack(fill="x", pady=(12, 0))
-        lrow = ttk.Frame(lg)
-        lrow.pack(anchor="w")
-        ttk.Button(lrow, text=tr_ui("📋 Скопіювати журнал"), command=self.copy_log).pack(side="left")
-        ttk.Button(lrow, text=tr_ui("Відкрити файл журналу"), command=self.open_log
-                   ).pack(side="left", padx=(8, 0))
-        ttk.Button(lrow, text=tr_ui("Очистити журнал"), command=self.clear_log).pack(side="left", padx=(8, 0))
-        ttk.Label(lg, text=tr_ui("Журнал містить шукані слова й частини тексту. Переглянь звіт перед "
-                           "надсиланням. Ключ DeepL приховано; файл обмежений ~600 КБ."),
-                  foreground="#a2a8b8", wraplength=540).pack(anchor="w", pady=(4, 0))
-        ttk.Checkbutton(lg, text=tr_ui("Записувати часову шкалу OCR, паузи та ресурсів для діагностики"),
-            variable=self._var(tk.BooleanVar, ("diagnostics", "enabled"))).pack(anchor="w", pady=(8, 0))
-        ttk.Checkbutton(lg, text=tr_ui("Додати останній OCR-фрагмент екрана з рамками слів (може містити приватний текст)"),
-            variable=self._var(tk.BooleanVar, ("diagnostics", "include_ocr_image"),
-                after=lambda: self.diagnostics.discard_image()
-                    if not self.settings.data["diagnostics"]["include_ocr_image"] else None)).pack(anchor="w", pady=4)
-        ttk.Button(lg, text=tr_ui("Зберегти діагностичний пакет…"), command=self.save_diagnostic_package
-                           ).pack(anchor="w", pady=4)
-
-    def _build_dictionary_diagnostics(self, f):
-        dic = ttk.LabelFrame(f, text=tr_ui("Переклад і словник (English – визначення, синоніми)"),
-                             padding=10)
-        dic.pack(fill="x", pady=(12, 0))
-        self.dict_var = tk.StringVar(value=tr_ui("Ще не перевірялось."))
-        ttk.Label(dic, textvariable=self.dict_var, wraplength=540, justify="left").pack(anchor="w")
-        ttk.Button(dic, text=tr_ui("Діагностика словника"), command=self.diagnose_dict).pack(
-            anchor="w", pady=(6, 0))
-        ttk.Label(dic, text=tr_ui("Якщо в грі показується лише переклад без визначень і синонімів "
-                            "(секцій English / English Thesaurus), ця перевірка покаже, чи "
-                            "доступний dictionaryapi.dev з твоєї мережі."), foreground="#a2a8b8",
-                  wraplength=540).pack(anchor="w", pady=(4, 0))
-
     def _build_test_controls(self, f):
-        test = ttk.LabelFrame(f, text=tr_ui("Спробувати"), padding=10)
-        test.pack(fill="x", pady=(12, 0))
+        d = design(f)
+        card = section(f)
+        ttk.Label(card, text=tr_ui("Що перекласти?"), font=(FONT, 13, "bold")).pack(anchor="w", pady=(d.px(2), d.px(8)))
+        line_ = ttk.Frame(card)
+        line_.pack(fill="x", pady=(0, d.px(4)))
         self.test_var = tk.StringVar(value="understatement")
-        self.test_entry = ttk.Entry(test, textvariable=self.test_var)
+        find = ttk.Button(line_, text=" " + tr_ui("Знайти"), style="Accent.TButton", command=self.test_lookup,
+                          image=d.icon("search", ON_ACCENT, 16), compound="left")
+        find.pack(side="right", padx=(d.px(8), 0))
+        self.test_entry = ttk.Entry(line_, textvariable=self.test_var, font=(FONT, 12))
         self.test_entry.pack(side="left", fill="x", expand=True)
         self.test_entry.bind("<Return>", lambda _e: self.test_lookup())
-        ttk.Button(test, text=tr_ui("Знайти"), command=self.test_lookup).pack(side="left", padx=(8, 0))
-        self.preview_btn = ttk.Button(test, text=tr_ui("Показати приклад"), command=self.show_preview)
-        self.preview_btn.pack(side="left", padx=(8, 0))
+        self.preview_btn = ttk.Button(card, text=tr_ui("Показати приклад"), style="Ghost.TButton", command=self.show_preview)
+        self.preview_btn.pack(anchor="w")
 
-    def _build_freeze_controls(self, f):
-        ttk.Button(f, text=tr_ui("✂  Виділити область на екрані (як скріншот)"),
-                   command=self.start_region_select).pack(anchor="w", pady=(12, 0))
-        ttk.Label(f, text=tr_ui("Екран одразу заморожується на місці — тому підказка (тултіп), яка "
-                        "в грі зникає при русі миші, залишиться на скріншоті, поки ти спокійно "
-                        "виділяєш потрібне слово."), foreground="#a2a8b8", wraplength=520
-                  ).pack(anchor="w", pady=(2, 0))
-        ttk.Checkbutton(f, text=tr_ui("Підсвічувати слово під курсором на застиглому екрані (клік — шукати)"),
-                        variable=self._var(tk.BooleanVar, ("freeze", "hover_highlight"))
-                        ).pack(anchor="w", pady=(6, 0))
-        mode_row = ttk.Frame(f)
-        mode_row.pack(fill="x", pady=(8, 0))
-        ttk.Label(mode_row, text=tr_ui("Вибір на стоп-кадрі:")).pack(side="left")
-        modes = {tr_ui("Клавіатура"): "keyboard", tr_ui("Наведення мишею"): "hover"}
-        self._combo(mode_row, self._var(tk.StringVar, ("freeze", "selection_mode"), modes), modes, 22).pack(side="left", padx=8)
-        ttk.Label(f, text=tr_ui("Ctrl+Alt+R → ←/→ слова, ↑/↓ рядки, Enter — картка, Esc — закрити."),
-                          wraplength=520).pack(anchor="w", pady=(4, 0))
+    def _build_shortcuts(self, f):
+        self.shortcuts_box = section(f, tr_ui("Як шукати в грі"))
 
-    def _build_pause_controls(self, f):
-        pause_box = ttk.LabelFrame(f, text=tr_ui("Пауза гри під час пошуку (Windows)"), padding=10)
-        pause_box.pack(fill="x", pady=(10, 0))
-        ttk.Checkbutton(pause_box, text=tr_ui("Призупиняти активну гру при OCR-пошуку"),
-                        variable=self._var(tk.BooleanVar, ("freeze", "pause_game"),
-                                           after=self._pause_option_changed)).pack(anchor="w")
-        mode_row = ttk.Frame(pause_box)
-        mode_row.pack(fill="x", pady=(6, 0))
-        ttk.Label(mode_row, text=tr_ui("Тривалість:")).pack(side="left")
-        pause_modes = {tr_ui("До закриття картки / Esc (з лімітом)"): "lookup",
-                       tr_ui("Лише для захоплення кадру"): "snapshot"}
-        self._combo(mode_row, self._var(tk.StringVar, ("freeze", "pause_mode"), pause_modes),
-                    pause_modes, 37).pack(side="left", padx=8)
-        ttk.Checkbutton(pause_box, text=tr_ui("Автоматично визначати активну гру"),
-                        variable=self._var(tk.BooleanVar, ("freeze", "auto_game"),
-                                           after=self._game_mode_changed)).pack(anchor="w", pady=(4, 0))
-        process_row = ttk.Frame(pause_box)
-        process_row.pack(fill="x", pady=6)
-        ttk.Label(process_row, text=tr_ui("Вручну (.exe):")).pack(side="left")
-        self.game_exe_entry = ttk.Entry(process_row,
-            textvariable=self._var(tk.StringVar, ("freeze", "game_exe")), width=28)
-        self.game_exe_entry.pack(side="left", padx=6)
-        self.game_detection_var = tk.StringVar(value=tr_ui("Гра визначається при натисканні гарячої клавіші у її вікні."))
-        ttk.Label(pause_box, textvariable=self.game_detection_var, wraplength=520).pack(anchor="w", pady=4)
-        ttk.Button(pause_box, text=tr_ui("Перевірити визначення через 3 с"),
-                   command=self.schedule_game_detection).pack(anchor="w", pady=(0, 6))
-        self._game_mode_changed()
-        limit_row = ttk.Frame(pause_box)
-        limit_row.pack(fill="x")
-        ttk.Label(limit_row, text=tr_ui("Відновити автоматично через, с:")).pack(side="left")
-        ttk.Spinbox(limit_row, from_=5, to=300, width=6,
-                    textvariable=self._var(tk.IntVar, ("freeze", "pause_seconds"))).pack(side="left", padx=6)
-        ttk.Button(pause_box, text=tr_ui("Відновити гру зараз"),
-                   command=lambda: self.do_action("resume_game")).pack(anchor="w", pady=(6, 0))
-        ttk.Label(pause_box, text=tr_ui("Пауза діє для пошуку слова/рядка, Ctrl+Alt+R та Ctrl+Alt+G. "
-                                  "Режим до закриття картки тримає гру до Esc, закриття або ліміту часу. "
-                                  "Профіль гри має пріоритет над загальним перемикачем паузи. Це заморозка процесу, "
-                                  "не внутрішня пауза гри. Спершу тестуй на несуттєвій одиночній грі; "
-                                  "не вмикай в онлайні."),
-                  wraplength=520, foreground="#a2a8b8").pack(anchor="w", pady=(6, 0))
-
-    def _build_free_cursor_controls(self, f):
-        fc = ttk.LabelFrame(f, text=tr_ui("Гра з захопленою мишею (наприклад, Cyberpunk 2077)"), padding=10)
-        fc.pack(fill="x", pady=(10, 0))
-        ttk.Button(fc, text=tr_ui("🎯  Керований курсор (миша + клавіатура)"),
-                   command=self.start_free_cursor).pack(anchor="w")
-        ttk.Label(fc, text=tr_ui("Якщо миша прив'язана до камери в грі й наведення курсора не працює: "
-                          "натисни цю кнопку (або гарячу клавішу) — з'явиться приціл, який можна "
-                          "рухати фізичною мишею або стрілками/WASD (Shift — швидше), Enter/Пробіл — "
-                          "знайти слово, Esc — скасувати. Працює незалежно від того, чи гра тримає "
-                          "фокус вікна, і незалежно від системного курсора миші."),
-                  foreground="#a2a8b8", wraplength=520
-                  ).pack(anchor="w", pady=(4, 0))
+    def _refresh_shortcuts(self):
+        """The lookup keys drawn as keys; an unset action is not listed."""
+        d = design(self.root)
+        for child in self.shortcuts_box.winfo_children():
+            child.destroy()
+        data, rows = self.settings.data, []
+        button, modifier = data["mouse"]["button"], data["mouse"]["modifier"]
+        if button != "none":
+            names = {value: key for key, value in labels(MOUSE_BTN_NAMES).items()}
+            rows.append(("target", tr_ui("Слово під курсором"),
+                         ([] if modifier == "none" else [modifier.capitalize()]) + [names[button]], []))
+        for action, icon_name, title in (("lookup_word", "target", tr_ui("Слово під курсором")),
+                                         ("translate_line", "card", tr_ui("Увесь рядок")),
+                                         ("select_region", "crop", tr_ui("Слово на стоп-кадрі")),
+                                         ("translate_selection", "copy", tr_ui("Виділений текст"))):
+            if data["hotkeys"][action]:
+                keys = pretty(data["hotkeys"][action]).split(" + ")
+                if rows and rows[0][1] == title:
+                    rows[0] = (*rows[0][:3], keys)
+                else:
+                    rows.append((icon_name, title, keys, []))
+        for icon_name, title, keys, other in rows:
+            box = ttk.Frame(self.shortcuts_box)
+            box.pack(fill="x", pady=d.px(3))
+            ttk.Label(box, text=f"  {title}", image=d.icon(icon_name, DIM), compound="left").pack(side="left")
+            for key in reversed([*keys, *([None] if other else []), *other]):
+                ttk.Label(box, text=key or tr_ui("або"), style="Key.TLabel" if key else "Dim.TLabel"
+                          ).pack(side="right", padx=(d.px(4 if key else 8), 0 if key else d.px(4)))
+        if not rows or data["auto"]["enabled"]:
+            note(self.shortcuts_box, variable=self.hint_var) if not rows else note(self.shortcuts_box, tr_ui(
+                "Виділи текст мишею (або двічі клацни по слову) — картка з'явиться сама."))
+        ttk.Button(self.shortcuts_box, text=tr_ui("Змінити клавіші"), style="Ghost.TButton",
+                   command=lambda: self.notebook.select(1)).pack(anchor="w", pady=(d.px(2), 0))
 
     def _build_library_controls(self, f):
-        self.saved_btn = ttk.Button(f, command=self.open_saved_words)
-        self.saved_btn.pack(anchor="w", pady=(8, 0))
-        ttk.Checkbutton(f, text=tr_ui("Зберігати скриншот контексту зі словом (локально, для повторення)"),
-                        variable=self._var(tk.BooleanVar, ("learning", "capture_context"))
-                        ).pack(anchor="w", pady=(6, 0))
+        d = design(f)
+        card = section(f, tr_ui("Твої слова"))
+        tiles = ttk.Frame(card)
+        tiles.pack(fill="x", pady=(d.px(4), d.px(4)))
+        self.saved_total_var, self.saved_due_var = tk.StringVar(), tk.StringVar()
+        for column, (variable, caption) in enumerate(((self.saved_total_var, tr_ui("збережено")),
+                                                      (self.saved_due_var, tr_ui("час повторити")))):
+            tiles.columnconfigure(column, weight=1, uniform="tile")
+            tile = ttk.Frame(tiles, style="Tile.TFrame", padding=(d.px(14), d.px(8)))
+            tile.grid(row=0, column=column, sticky="ew", padx=(d.px(8) if column else 0, 0))
+            ttk.Label(tile, textvariable=variable, style="Tile.TLabel", font=(FONT, 18, "bold")).pack(anchor="w")
+            ttk.Label(tile, text=caption, style="TileDim.TLabel").pack(anchor="w")
+        self.review_btn, self.saved_btn = actions(card, (tr_ui("Повторити слова"), self.start_review, "refresh"),
+                                                  (tr_ui("Відкрити бібліотеку"), self.open_saved_words, "library"))
+        line(card)
+        switch(card, tr_ui("Зберігати скриншот контексту зі словом"),
+               self._var(tk.BooleanVar, ("learning", "capture_context")), tr_ui("Лише на цьому ПК, щоб згадати сцену під час повторення."))
+
+    def _build_ocr_controls(self, f):
+        card = section(f, tr_ui("Розпізнавання тексту (OCR)"))
+        self.ocr_var = tk.StringVar()
+        note(card, variable=self.ocr_var, style="TLabel")
+        actions(card, (tr_ui("Перевірити ще раз"), self._check_ocr, "refresh"),
+                (tr_ui("Діагностика OCR (3 с)"), self.diagnose_ocr, "target"))
+        note(card, tr_ui("Діагностика: натисни, наведи курсор на текст — за 3 секунди буде "
+                         "знімок і звіт, що саме бачить OCR."))
+
+    def _build_log_controls(self, f):
+        card = section(f, tr_ui("Журнал (щоб розібратись, що пішло не так)"))
+        actions(card, (tr_ui("Скопіювати журнал"), self.copy_log, "copy"), (tr_ui("Відкрити файл журналу"), self.open_log),
+                (tr_ui("Очистити журнал"), self.clear_log))
+        note(card, tr_ui("Журнал містить шукані слова й частини тексту. Переглянь звіт перед "
+                         "надсиланням. Ключ DeepL приховано; файл обмежений ~600 КБ."))
+        line(card)
+        switch(card, tr_ui("Записувати часову шкалу OCR, паузи та ресурсів для діагностики"),
+               self._var(tk.BooleanVar, ("diagnostics", "enabled")))
+        switch(card, tr_ui("Додати останній OCR-фрагмент екрана з рамками слів (може містити приватний текст)"),
+               self._var(tk.BooleanVar, ("diagnostics", "include_ocr_image"),
+                         after=lambda: self.diagnostics.discard_image()
+                         if not self.settings.data["diagnostics"]["include_ocr_image"] else None))
+        actions(card, (tr_ui("Зберегти діагностичний пакет…"), self.save_diagnostic_package, "download"))
+
+    def _build_dictionary_diagnostics(self, f):
+        card = section(f, tr_ui("Перевірка словника"))
+        self.dict_var = tk.StringVar(value=tr_ui("Ще не перевірялось."))
+        note(card, variable=self.dict_var, style="TLabel")
+        actions(card, (tr_ui("Діагностика словника"), self.diagnose_dict, "refresh"))
+        note(card, tr_ui("Якщо в картці є лише переклад без визначень, ця перевірка покаже, які джерела "
+                         "доступні з твоєї мережі."))
+
+    def _build_freeze_controls(self, f):
+        card = section(f, tr_ui("Вибір слова на стоп-кадрі"))
+        actions(card, (tr_ui("Виділити область на екрані"), self.start_region_select, "crop"))
+        note(card, tr_ui("Екран одразу заморожується, тому підказка, яка в грі зникає при русі миші, "
+                         "лишається на знімку, поки ти вибираєш слово."))
+        line(card)
+        modes = {tr_ui("Клавіатура"): "keyboard", tr_ui("Наведення мишею"): "hover"}
+        self._combo(row(card, tr_ui("Чим вибирати"), tr_ui("Ctrl+Alt+R → ←/→ слова, ↑/↓ рядки, Enter — картка, Esc — закрити.")),
+                    self._var(tk.StringVar, ("freeze", "selection_mode"), modes), modes, 20).pack()
+        switch(card, tr_ui("Підсвічувати слово під курсором на застиглому екрані (клік — шукати)"),
+               self._var(tk.BooleanVar, ("freeze", "hover_highlight")))
+
+    def _build_pause_controls(self, f):
+        card = section(f, tr_ui("Пауза гри під час пошуку (Windows)"))
+        switch(card, tr_ui("Призупиняти активну гру при OCR-пошуку"),
+               self._var(tk.BooleanVar, ("freeze", "pause_game"), after=self._pause_option_changed),
+               tr_ui("Це заморозка процесу, а не внутрішня пауза гри. Не вмикай в онлайн-іграх; "
+                     "спершу перевір на несуттєвій одиночній грі."))
+        pause_modes = {tr_ui("До закриття картки / Esc (з лімітом)"): "lookup",
+                       tr_ui("Лише для захоплення кадру"): "snapshot"}
+        self._combo(row(card, tr_ui("Тривалість")), self._var(tk.StringVar, ("freeze", "pause_mode"), pause_modes),
+                    pause_modes, 34).pack()
+        ttk.Spinbox(row(card, tr_ui("Відновити автоматично через, с")), from_=5, to=300, width=6,
+                    textvariable=self._var(tk.IntVar, ("freeze", "pause_seconds"))).pack()
+        line(card)
+        switch(card, tr_ui("Автоматично визначати активну гру"),
+               self._var(tk.BooleanVar, ("freeze", "auto_game"), after=self._game_mode_changed))
+        self.game_exe_entry = ttk.Entry(row(card, tr_ui("Процес гри вручну (.exe)")),
+                                        textvariable=self._var(tk.StringVar, ("freeze", "game_exe")), width=26)
+        self.game_exe_entry.pack()
+        self.game_detection_var = tk.StringVar(value=tr_ui("Гра визначається при натисканні гарячої клавіші у її вікні."))
+        note(card, variable=self.game_detection_var)
+        actions(card, (tr_ui("Перевірити визначення через 3 с"), self.schedule_game_detection, "target"),
+                (tr_ui("Відновити гру зараз"), lambda: self.do_action("resume_game"), "play"))
+        self._game_mode_changed()
+        details(card, tr_ui("Докладніше про паузу"),
+                tr_ui("Пауза діє для пошуку слова/рядка, Ctrl+Alt+R та Ctrl+Alt+G. "
+                      "Режим до закриття картки тримає гру до Esc, закриття або ліміту часу. "
+                      "Профіль гри має пріоритет над загальним перемикачем паузи."))
+
+    def _build_free_cursor_controls(self, f):
+        card = section(f, tr_ui("Гра з захопленою мишею (наприклад, Cyberpunk 2077)"))
+        actions(card, (tr_ui("Керований курсор"), self.start_free_cursor, "target"))
+        note(card, tr_ui("Коли миша в грі керує камерою, з'являється приціл: рухай його мишею або "
+                         "стрілками/WASD (Shift — швидше), Enter/Пробіл — знайти слово, Esc — скасувати."))
 
     def _build_review_settings(self, f):
-        box = ttk.LabelFrame(f, text=tr_ui("Повторення слів"), padding=10)
-        box.pack(fill="x", pady=(12, 0))
-        row = ttk.Frame(box)
-        row.pack(anchor="w")
-        ttk.Label(row, text=tr_ui("Скільки слів пам'ятати, %")).pack(side="left")
-        ttk.Spinbox(row, from_=80, to=95, width=5,
-                    textvariable=self._var(tk.IntVar, ("learning", "retention"))).pack(side="left", padx=8)
-        ttk.Label(box, text=tr_ui("Розклад FSRS підбирає день повторення для кожного слова за твоїми відповідями. "
-                                  "Більший відсоток — частіші повторення. Діє з наступної відповіді."),
-                  foreground="#a2a8b8", wraplength=520, justify="left").pack(anchor="w", pady=(4, 0))
+        card = section(f, tr_ui("Повторення слів"))
+        ttk.Spinbox(row(card, tr_ui("Скільки слів пам'ятати, %"),
+                        tr_ui("Розклад FSRS підбирає день повторення для кожного слова за твоїми відповідями. "
+                              "Більший відсоток — частіші повторення. Діє з наступної відповіді.")),
+                    from_=80, to=95, width=5, textvariable=self._var(tk.IntVar, ("learning", "retention"))).pack()
 
     def _build_cache_controls(self, f):
-        cache = ttk.LabelFrame(f, text=tr_ui("Кеш на диску"), padding=10)
-        cache.pack(fill="x", pady=(12, 0))
+        card = section(f, tr_ui("Кеш на диску"))
         self.cache_var = tk.StringVar()
-        ttk.Label(cache, textvariable=self.cache_var).grid(row=0, column=0, columnspan=3, sticky="w")
-        ttk.Label(cache, text=tr_ui("Зберігати до")).grid(row=1, column=0, sticky="w", pady=(6, 0))
-        ttk.Spinbox(cache, from_=0, to=5000, increment=100, width=6,
-                    textvariable=self._var(tk.IntVar, ("cache", "max_entries"))
-                    ).grid(row=1, column=1, sticky="w", padx=6, pady=(6, 0))
-        ttk.Label(cache, text=tr_ui("слів (0 — не кешувати)")).grid(row=1, column=2, sticky="w", pady=(6, 0))
-        ttk.Button(cache, text=tr_ui("Очистити кеш зараз"), command=self.clear_cache
-                   ).grid(row=2, column=0, columnspan=3, sticky="w", pady=(8, 0))
-        ttk.Label(cache, text=tr_ui("Кожне вже знайдене слово зберігається на диску, щоб наступного "
-                             "разу відкриватись миттєво й без інтернету. Розмір обмежений і "
-                             "зазвичай не перевищує кілька мегабайтів."), foreground="#a2a8b8",
-                  wraplength=520).grid(row=3, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        ttk.Spinbox(row(card, tr_ui("Скільки слів зберігати (0 — не кешувати)"),
+                        tr_ui("Знайдене слово наступного разу відкривається миттєво й без інтернету.")),
+                    from_=0, to=5000, increment=100, width=6,
+                    textvariable=self._var(tk.IntVar, ("cache", "max_entries"))).pack()
+        note(card, variable=self.cache_var)
+        actions(card, (tr_ui("Очистити кеш зараз"), self.clear_cache, "trash"))
 
     def _tab_keys(self, f):
-        abox = ttk.LabelFrame(f, text=tr_ui("Автоматичний словник при виділенні тексту"), padding=10)
-        abox.pack(fill="x")
-        ttk.Checkbutton(abox, text=tr_ui("Показувати переклад/словник одразу, щойно виділено текст "
-                                   "(без гарячої клавіші)"),
-                        variable=self._var(tk.BooleanVar, ("auto", "enabled"),
-                                           after=self._refresh_hint)
-                        ).grid(row=0, column=0, columnspan=2, sticky="w")
-        ttk.Label(abox, text=tr_ui("Виділи слово чи фразу мишею (перетягуванням) або клацни двічі по "
-                            "слову — і картка з'явиться сама. Працює там, де текст можна "
-                            "виділити насправді: у браузері, PDF, Word тощо. Для гри, де текст "
-                            "не виділити, лишається пошук по наведенню курсора вище."),
-                  foreground="#a2a8b8", wraplength=540).grid(
-            row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        d = design(f)
+        card = section(f, tr_ui("Кнопка миші для пошуку слова"),
+                       tr_ui("Клік передається і грі/програмі — вибери кнопку, яка там не потрібна."))
+        for title, key, names in ((tr_ui("Кнопка"), "button", labels(MOUSE_BTN_NAMES)),
+                                  (tr_ui("Разом із клавішею"), "modifier", labels(MOUSE_MOD_NAMES))):
+            self._combo(row(card, title), self._var(tk.StringVar, ("mouse", key), names, self._refresh_hint), names, 24
+                        ).pack()
 
-        mbox = ttk.LabelFrame(f, text=tr_ui("Кнопка миші для пошуку слова (наведення, як в іграх)"), padding=10)
-        mbox.pack(fill="x", pady=(12, 0))
-        ttk.Label(mbox, text=tr_ui("Кнопка:")).grid(row=0, column=0, sticky="w")
-        self._combo(mbox, self._var(tk.StringVar, ("mouse", "button"), labels(MOUSE_BTN_NAMES),
-                                    self._refresh_hint), labels(MOUSE_BTN_NAMES)
-                    ).grid(row=0, column=1, padx=8, pady=3, sticky="w")
-        ttk.Label(mbox, text=tr_ui("Разом із клавішею:")).grid(row=1, column=0, sticky="w")
-        self._combo(mbox, self._var(tk.StringVar, ("mouse", "modifier"), labels(MOUSE_MOD_NAMES),
-                                    self._refresh_hint), labels(MOUSE_MOD_NAMES)
-                    ).grid(row=1, column=1, padx=8, pady=3, sticky="w")
-        ttk.Label(mbox, text=tr_ui("Клік передається і грі/програмі — вибери кнопку, яка там не потрібна."),
-                  foreground="#a2a8b8").grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
-
-        kbox = ttk.LabelFrame(f, text=tr_ui("Гарячі клавіші"), padding=10)
-        kbox.pack(fill="x", pady=(12, 0))
-        ttk.Label(kbox, text=tr_ui("Натисни «Записати», потім комбінацію. Esc — скасувати."),
-                  foreground="#a2a8b8").grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 6))
-        self.key_vars, self.key_btns = {}, {}
-        for i, (action, label) in enumerate(ACTIONS, start=1):
-            ttk.Label(kbox, text=tr_ui(label), wraplength=270).grid(row=i, column=0, sticky="w", pady=3)
+        card = section(f, tr_ui("Гарячі клавіші"), tr_ui("Натисни «Записати», потім комбінацію. Esc — скасувати."))
+        self.key_vars, self.key_btns, self.key_clear_btns = {}, {}, {}
+        for action, label in ACTIONS:
+            control = row(card, tr_ui(label))
             v = tk.StringVar(value=pretty(self.settings.data["hotkeys"][action]))
             self.key_vars[action] = v
-            ttk.Label(kbox, textvariable=v, width=20, anchor="center",
-                      relief="sunken").grid(row=i, column=1, padx=8)
-            b = ttk.Button(kbox, text=tr_ui("Записати"), command=lambda a=action: self.start_record(a))
-            b.grid(row=i, column=2)
+            clear = ttk.Button(control, image=d.icon("close", DIM, 14), style="Ghost.TButton",
+                               command=lambda a=action: self.set_hotkey(a, ""))
+            clear.pack(side="right", padx=(d.px(2), 0))
+            Tooltip(clear, tr_ui("Очистити"))
+            self.key_clear_btns[action] = clear
+            b = ttk.Button(control, text=tr_ui("Записати"), command=lambda a=action: self.start_record(a))
+            b.pack(side="right")
             self.key_btns[action] = b
-            ttk.Button(kbox, text=tr_ui("Очистити"),
-                       command=lambda a=action: self.set_hotkey(a, "")).grid(row=i, column=3, padx=(6, 0))
-        ttk.Button(f, text=tr_ui("Скинути гарячі клавіші до стандартних"),
-                   command=self.reset_hotkeys).pack(anchor="w", pady=(12, 0))
+            ttk.Label(control, textvariable=v, style="Key.TLabel", width=19, anchor="center"
+                      ).pack(side="right", padx=(0, d.px(8)))
+        actions(card, (tr_ui("Скинути гарячі клавіші до стандартних"), self.reset_hotkeys, "refresh"))
+
+        card = section(f, tr_ui("Переклад виділеного тексту"))
+        switch(card, tr_ui("Показувати картку одразу, щойно виділено текст"),
+               self._var(tk.BooleanVar, ("auto", "enabled"), after=self._refresh_hint),
+               tr_ui("Працює там, де текст справді можна виділити: у браузері, PDF, Word. "
+                     "У грі користуйся пошуком під курсором."))
 
     def _tab_look(self, f):
         after = self._refresh_preview
-        ttk.Label(f, text=tr_ui("Збери зручну картку"), font=(FONT, 13, "bold")).pack(anchor="w")
-        ttk.Label(f, text=tr_ui("Зміни одразу видно у відкритій картці. Власні переклади залишаються збереженими."),
-                  foreground="#a2a8b8", wraplength=570).pack(anchor="w", pady=(4, 10))
-        presets = ttk.Frame(f)
-        presets.pack(fill="x", pady=(0, 12))
-        for key, label in (("compact", tr_ui("Компактна")), ("balanced", tr_ui("Збалансована")),
-                           ("detailed", tr_ui("Докладна"))):
-            ttk.Button(presets, text=label, command=lambda k=key: self.apply_card_preset(k)
-                       ).pack(side="left", padx=(0, 6))
-        g = ttk.LabelFrame(f, text=tr_ui("Розмір і оформлення"), padding=10)
-        g.pack(fill="x")
-        rows = [
-            (tr_ui("Тема"), lambda p: self._combo(p, self._var(tk.StringVar, ("popup", "theme"),
-                                                        labels(THEME_NAMES), after), labels(THEME_NAMES), 18)),
-            (tr_ui("Розмір шрифту"), lambda p: ttk.Spinbox(p, from_=9, to=24, width=6,
-                                                   textvariable=self._var(tk.IntVar, ("popup", "font_size"), after=after))),
-            (tr_ui("Ширина картки (px)"), lambda p: ttk.Spinbox(p, from_=300, to=900, increment=20, width=6,
-                                                         textvariable=self._var(tk.IntVar, ("popup", "width"), after=after))),
-            (tr_ui("Прозорість"), lambda p: ttk.Scale(p, from_=0.5, to=1.0, length=160,
-                                               variable=self._var(tk.DoubleVar, ("popup", "opacity"), after=after))),
-            (tr_ui("Закривати через (с, 0 — ні)"), lambda p: ttk.Spinbox(p, from_=0, to=300, width=6,
-                                                                  textvariable=self._var(tk.IntVar, ("popup", "timeout")))),
-        ]
-        for i, (text, make) in enumerate(rows):
-            ttk.Label(g, text=text).grid(row=i, column=0, sticky="w", pady=4)
-            make(g).grid(row=i, column=1, sticky="w", padx=10)
-        r = len(rows)
-        ttk.Label(g, text=tr_ui("Колір підсвічування")).grid(row=r, column=0, sticky="w", pady=4)
-        self.color_btn = tk.Button(g, width=8, bg=self.settings.data["popup"]["highlight_color"],
-                                   command=self.pick_color)
-        self.color_btn.grid(row=r, column=1, sticky="w", padx=10)
-        content = ttk.LabelFrame(f, text=tr_ui("Що показувати в картці"), padding=10)
-        content.pack(fill="x", pady=(12, 0))
-        content.columnconfigure(0, weight=1)
-        content.columnconfigure(1, weight=1)
+        d = design(f)
+        note(f, tr_ui("Зміни одразу видно у відкритій картці. Власні переклади залишаються збереженими."),
+             style="PageDim.TLabel", pady=(0, d.px(10)))
+        actions(f, *((label, lambda k=key: self.apply_card_preset(k)) for key, label in (
+            ("compact", tr_ui("Компактна")), ("balanced", tr_ui("Збалансована")), ("detailed", tr_ui("Докладна")))),
+            style="Page.TButton")
+        ttk.Frame(f, style="Page.TFrame", height=d.px(10)).pack()
+        card = section(f, tr_ui("Розмір і оформлення"))
+        self._combo(row(card, tr_ui("Тема")), self._var(tk.StringVar, ("popup", "theme"), labels(THEME_NAMES), after),
+                    labels(THEME_NAMES), 16).pack()
+        for title, key, low, high, step in ((tr_ui("Розмір шрифту"), "font_size", 9, 24, 1),
+                                            (tr_ui("Ширина картки (px)"), "width", 300, 900, 20)):
+            ttk.Spinbox(row(card, title), from_=low, to=high, increment=step, width=6,
+                        textvariable=self._var(tk.IntVar, ("popup", key), after=after)).pack()
+        ttk.Scale(row(card, tr_ui("Прозорість")), from_=0.5, to=1.0, length=d.px(170),
+                  variable=self._var(tk.DoubleVar, ("popup", "opacity"), after=after)).pack()
+        ttk.Spinbox(row(card, tr_ui("Закривати через (с, 0 — ні)")), from_=0, to=300, width=6,
+                    textvariable=self._var(tk.IntVar, ("popup", "timeout"))).pack()
+        self.color_btn = tk.Button(row(card, tr_ui("Колір підсвічування")), width=8, relief="flat", bd=0, cursor="hand2",
+                                   bg=self.settings.data["popup"]["highlight_color"], highlightthickness=1,
+                                   highlightbackground=BORDER, highlightcolor=ACCENT, command=self.pick_color)
+        self.color_btn.pack()
+        switch(card, tr_ui("Підсвічувати знайдене слово на екрані"), self._var(tk.BooleanVar, ("ocr", "highlight")))
+
+        card = section(f, tr_ui("Що показувати в картці"))
+        grid = ttk.Frame(card)
+        grid.pack(fill="x")
         for i, (path, label) in enumerate(CARD_CONTENT_OPTIONS):
-            ttk.Checkbutton(content, text=tr_ui(label),
-                            variable=self._var(tk.BooleanVar, path, after=after)
-                            ).grid(row=i // 2, column=i % 2, sticky="w", padx=(0, 10), pady=4)
-        ttk.Label(content, text=tr_ui("Приклади й переклад визначення видно, коли увімкнені визначення."),
-                  foreground="#a2a8b8", wraplength=540).grid(
-                      row=6, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        ttk.Checkbutton(f, text=tr_ui("Підсвічувати знайдене слово на екрані"),
-                        variable=self._var(tk.BooleanVar, ("ocr", "highlight"))
-                        ).pack(anchor="w", pady=(10, 0))
-        ttk.Button(f, text=tr_ui("Показати приклад картки"), style="Accent.TButton",
-                   command=self.show_preview).pack(
-            anchor="w", pady=(14, 0))
+            grid.columnconfigure(i % 2, weight=1, uniform="option")
+            ttk.Checkbutton(grid, text=tr_ui(label), variable=self._var(tk.BooleanVar, path, after=after)
+                            ).grid(row=i // 2, column=i % 2, sticky="w")
+        note(card, tr_ui("Приклади й переклад визначення видно, коли увімкнені визначення."), pady=(6, 2))
 
     def open_card_settings(self):
         self.show_window()
@@ -1457,68 +1444,54 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
             {"compact": 360, "balanced": 400, "detailed": 460}[name])
 
     def _tab_dict(self, f):
-        box = ttk.LabelFrame(f, text=tr_ui("Словник"), padding=10)
-        box.pack(fill="x")
-        ttk.Label(box, text=tr_ui("Переклад на:")).grid(row=0, column=0, sticky="w")
-        self._combo(box, self._var(tk.StringVar, ("languages", "target"), labels(LANG_NAMES),
-                                   self._language_changed), labels(LANG_NAMES), 18
-                    ).grid(row=0, column=1, sticky="w", padx=10, pady=3)
-        ttk.Button(box, text=tr_ui("Налаштувати вміст картки…"), command=self.open_card_settings
-                   ).grid(row=1, column=0, columnspan=2, sticky="w", pady=6)
-        for i, (key, text) in enumerate((("max_translations", tr_ui("Варіантів перекладу на частину мови")),
-                                         ("max_definitions", tr_ui("Визначень у згорнутому вигляді")),
-                                         ("max_synonyms", tr_ui("Синонімів у згорнутому вигляді"))), start=2):
-            ttk.Label(box, text=text).grid(row=i, column=0, sticky="w", pady=3)
-            ttk.Spinbox(box, from_=1, to=20, width=5,
-                        textvariable=self._var(tk.IntVar, ("dictionary", key),
-                                               after=self.cache.cards.clear)
-                        ).grid(row=i, column=1, sticky="w", padx=10)
-        ttk.Checkbutton(box, text=tr_ui("Брати визначення з локального словника, коли онлайн-словник не відповів"),
-                        variable=self._var(tk.BooleanVar, ("dictionary", "offline_definitions"))
-                        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        ttk.Label(box, text=tr_ui("Open English WordNet: визначення, синоніми й транскрипція без інтернету.")
-                  if self.providers.wordnet.available() else
-                  tr_ui("Локальний словник не встановлено: запусти install.bat ще раз."),
-                  foreground="#a2a8b8", wraplength=520).grid(row=6, column=0, columnspan=2, sticky="w")
+        d = design(f)
+        card = section(f, tr_ui("Переклад"))
+        self._combo(row(card, tr_ui("Перекладати на")), self._var(tk.StringVar, ("languages", "target"), labels(LANG_NAMES),
+                    self._language_changed), labels(LANG_NAMES), 18).pack()
+        for key, text in (("max_translations", tr_ui("Варіантів перекладу на частину мови")),
+                          ("max_definitions", tr_ui("Визначень у згорнутому вигляді")),
+                          ("max_synonyms", tr_ui("Синонімів у згорнутому вигляді"))):
+            ttk.Spinbox(row(card, text), from_=1, to=20, width=5,
+                        textvariable=self._var(tk.IntVar, ("dictionary", key), after=self.cache.cards.clear)).pack()
+        actions(card, (tr_ui("Налаштувати вміст картки…"), self.open_card_settings, "card"))
+        line(card)
+        switch(card, tr_ui("Брати визначення з локального словника, коли онлайн-словник не відповів"),
+               self._var(tk.BooleanVar, ("dictionary", "offline_definitions")),
+               tr_ui("Open English WordNet: визначення, синоніми й транскрипція без інтернету.")
+               if self.providers.wordnet.available() else
+               tr_ui("Локальний словник не встановлено: запусти install.bat ще раз."))
 
         self._build_network_settings(f)
-        dl = ttk.LabelFrame(f, text=tr_ui("DeepL — переклад з урахуванням контексту (необов'язково)"),
-                            padding=10)
-        dl.pack(fill="x", pady=(12, 0))
-        ttk.Checkbutton(dl, text=tr_ui("Використовувати DeepL, коли ключ вказано"),
-                        variable=self._var(tk.BooleanVar, ("deepl", "enabled"),
-                                           after=self._on_deepl_changed)
-                        ).grid(row=0, column=0, columnspan=3, sticky="w")
-        ttk.Label(dl, text=tr_ui("API-ключ:")).grid(row=1, column=0, sticky="w", pady=(6, 0))
-        self.deepl_entry = ttk.Entry(dl, width=42, show="•",
-                                     textvariable=self._var(tk.StringVar, ("deepl", "key"),
-                                                            after=self._on_deepl_changed))
-        self.deepl_entry.grid(row=1, column=1, sticky="w", padx=8, pady=(6, 0))
-        show_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(dl, text=tr_ui("показати"), variable=show_var,
-                        command=lambda: self.deepl_entry.config(show="" if show_var.get() else "•")
-                        ).grid(row=1, column=2, sticky="w", pady=(6, 0))
-        ttk.Button(dl, text=tr_ui("Перевірити ключ"), command=self.check_deepl
-                   ).grid(row=2, column=0, sticky="w", pady=(8, 0))
-        ttk.Button(dl, text=tr_ui("Зберегти ключ"), command=self.retry_deepl_key_storage
-                   ).grid(row=4, column=0, sticky="w", pady=(8, 0))
+        card = section(f, tr_ui("DeepL — переклад з урахуванням контексту (необов'язково)"))
+        switch(card, tr_ui("Використовувати DeepL, коли ключ вказано"),
+               self._var(tk.BooleanVar, ("deepl", "enabled"), after=self._on_deepl_changed),
+               tr_ui("DeepL отримує весь рядок, тож «chest» у Minecraft стане скринею, а не частиною тіла. "
+                     "Потрібен безкоштовний ключ «DeepL API Free» (deepl.com → API)."))
+        ttk.Label(card, text=tr_ui("API-ключ")).pack(anchor="w", pady=(d.px(4), d.px(4)))
+        key_row = ttk.Frame(card)
+        key_row.pack(fill="x")
+        shown = tk.BooleanVar(value=False)
+        self.deepl_entry = ttk.Entry(key_row, show="•", textvariable=self._var(
+            tk.StringVar, ("deepl", "key"), after=self._on_deepl_changed))
+
+        def toggle_key():
+            shown.set(not shown.get())
+            self.deepl_entry.config(show="" if shown.get() else "•")
+        eye = ttk.Button(key_row, image=d.icon("eye", DIM), style="Ghost.TButton", command=toggle_key)
+        eye.pack(side="right", padx=(d.px(4), 0))
+        Tooltip(eye, tr_ui("Показати ключ"))
+        self.deepl_entry.pack(side="left", fill="x", expand=True)
+        actions(card, (tr_ui("Зберегти ключ"), self.retry_deepl_key_storage), (tr_ui("Перевірити ключ"), self.check_deepl))
         self.deepl_var = tk.StringVar(value=tr_ui(self.settings.credential_status))
-        ttk.Label(dl, textvariable=self.deepl_var, wraplength=380, justify="left"
-                  ).grid(row=2, column=1, columnspan=2, sticky="w", padx=8, pady=(8, 0))
-        ttk.Label(dl, text=tr_ui("DeepL часто краще розуміє контекст: при пошуку слова по OCR "
-                          "програма передає йому весь рядок навколо слова, тож «chest» у "
-                          "Minecraft має перекладатися як «скриня». Потрібен безкоштовний ключ "
-                          "«DeepL API Free» (deepl.com → API; до 500 000 символів на місяць, "
-                          "при реєстрації можуть попросити картку для верифікації). Текст "
-                          "надсилається на сервери DeepL. Windows: ключ зберігається у Credential Manager "
-                          "або в локальному файлі, зашифрованому Windows DPAPI для твого облікового запису. "
-                          "macOS використовує Keychain, Linux — Secret Service за наявності "
-                          "розблокованого сховища сеансу. Ключ підхоплюється після запуску. "
-                          "Без захищеного сховища — лише цей сеанс, без запису у config.json. "
-                          "Якщо DeepL недоступний або ліміт вичерпано, "
-                          "резервні джерела працюють лише коли їх дозволено вище."),
-                  foreground="#a2a8b8", wraplength=520, justify="left"
-                  ).grid(row=3, column=0, columnspan=3, sticky="w", pady=(8, 0))
+        note(card, variable=self.deepl_var, style="TLabel", pady=0)
+        details(card, tr_ui("Ліміт і зберігання ключа"),
+                tr_ui("До 500 000 символів на місяць; при реєстрації можуть попросити картку для верифікації. "
+                      "Текст надсилається на сервери DeepL. Windows: ключ зберігається у Credential Manager "
+                      "або в локальному файлі, зашифрованому Windows DPAPI для твого облікового запису. "
+                      "macOS використовує Keychain, Linux — Secret Service за наявності розблокованого сховища "
+                      "сеансу. Без захищеного сховища ключ діє лише цей сеанс і не записується у config.json. "
+                      "Якщо DeepL недоступний або ліміт вичерпано, резервні джерела працюють лише коли їх "
+                      "дозволено вище."))
 
         self.translator_settings = TranslatorSettingsView(f, root=self.root, settings=lambda: self.settings.data,
             variable=self._var, credentials=self.settings.credentials, save_key=self.save_provider_key,
@@ -1527,54 +1500,34 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
             reset_cooldown=self.providers.clear_provider_cooldown)
 
     def _build_ocr_settings(self, f):
-        ob = ttk.LabelFrame(f, text=tr_ui("Налаштування OCR"), padding=10)
-        ob.pack(fill="x", pady=(12, 0))
-        ttk.Label(ob, text=tr_ui("Рушій:")).grid(row=0, column=0, sticky="w")
-        self._combo(ob, self._var(tk.StringVar, ("ocr", "engine"), labels(ENGINE_NAMES), self._check_ocr),
-                    labels(ENGINE_NAMES), 14).grid(row=0, column=1, sticky="w", padx=10, pady=3)
-        ttk.Label(ob, text=tr_ui("Шлях до tesseract:")).grid(row=1, column=0, sticky="w")
-        row = ttk.Frame(ob)
-        row.grid(row=1, column=1, sticky="w", padx=10)
-        ttk.Entry(row, width=34, textvariable=self._var(tk.StringVar, ("ocr", "tesseract_cmd"))
-                  ).pack(side="left")
-        ttk.Button(row, text="…", width=3, command=self.browse_tesseract).pack(side="left", padx=4)
-        for i, (key, text, lo, hi, inc) in enumerate((
+        d = design(f)
+        card = section(f, tr_ui("Налаштування OCR"))
+        self._combo(row(card, tr_ui("Рушій")), self._var(tk.StringVar, ("ocr", "engine"), labels(ENGINE_NAMES),
+                    self._check_ocr), labels(ENGINE_NAMES), 14).pack()
+        for key, text, low, high, step in (
                 ("region_w", tr_ui("Ширина області пошуку слова (px)"), 200, 2000, 50),
-                ("region_h", tr_ui("Висота області пошуку слова (px)"), 40, 600, 10)), start=2):
-            ttk.Label(ob, text=text).grid(row=i, column=0, sticky="w", pady=3)
-            ttk.Spinbox(ob, from_=lo, to=hi, increment=inc, width=7,
-                        textvariable=self._var(tk.IntVar, ("ocr", key))
-                        ).grid(row=i, column=1, sticky="w", padx=10)
-        ttk.Label(ob, text=tr_ui("Збільшення знімка (1–4, лише Tesseract)")).grid(row=4, column=0, sticky="w", pady=3)
-        ttk.Spinbox(ob, from_=1.0, to=4.0, increment=0.5, width=7,
-                    textvariable=self._var(tk.DoubleVar, ("ocr", "upscale"))
-                    ).grid(row=4, column=1, sticky="w", padx=10)
-        ttk.Label(ob, text=tr_ui("RapidOCR масштабує знімок сам; збільшення потрібне лише для Tesseract."),
-                  foreground="#a2a8b8").grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        ttk.Checkbutton(ob, text=tr_ui("Розпізнавати злиті слова без пробілу (напр. «Nexttime» → «Next»)"),
-                        variable=self._var(tk.BooleanVar, ("ocr", "split_merged_words"))
-                        ).grid(row=6, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        ttk.Label(ob, text=tr_ui("Іноді OCR губить пробіл між двома сусідніми словами. Ця перевірка "
-                          "шукає видиму прогалину на зображенні й уточнює лише те слово, де "
-                          "курсор. Вимкни, якщо вона починає помилятись на звичайних словах."),
-                  foreground="#a2a8b8", wraplength=520).grid(
-            row=7, column=0, columnspan=2, sticky="w", pady=(2, 0))
+                ("region_h", tr_ui("Висота області пошуку слова (px)"), 40, 600, 10)):
+            ttk.Spinbox(row(card, text), from_=low, to=high, increment=step, width=7,
+                        textvariable=self._var(tk.IntVar, ("ocr", key))).pack()
+        switch(card, tr_ui("Розпізнавати злиті слова без пробілу (напр. «Nexttime» → «Next»)"),
+               self._var(tk.BooleanVar, ("ocr", "split_merged_words")),
+               tr_ui("Вимкни, якщо програма починає помилятись на звичайних словах."))
+        line(card)
+        box = row(card, tr_ui("Шлях до tesseract"))
+        ttk.Entry(box, width=26, textvariable=self._var(tk.StringVar, ("ocr", "tesseract_cmd"))).pack(side="left")
+        ttk.Button(box, text="…", width=3, command=self.browse_tesseract).pack(side="left", padx=(d.px(6), 0))
+        ttk.Spinbox(row(card, tr_ui("Збільшення знімка (1–4, лише Tesseract)"),
+                        tr_ui("RapidOCR масштабує знімок сам; збільшення потрібне лише для Tesseract.")),
+                    from_=1.0, to=4.0, increment=0.5, width=7,
+                    textvariable=self._var(tk.DoubleVar, ("ocr", "upscale"))).pack()
 
     def _build_anki_tag_settings(self, f):
-        ak = ttk.LabelFrame(f, text=tr_ui("Anki — тег гри для карток"), padding=10)
-        ak.pack(fill="x", pady=(12, 0))
-        ttk.Label(ak, text=tr_ui("Назва гри:")).grid(row=0, column=0, sticky="w")
-        ttk.Entry(ak, width=28, textvariable=self._var(tk.StringVar, ("anki", "game"))
-                  ).grid(row=0, column=1, sticky="w", padx=8)
-        ttk.Checkbutton(ak, text=tr_ui("Якщо порожньо — брати назву з заголовка вікна гри (лише Windows)"),
-                        variable=self._var(tk.BooleanVar, ("anki", "auto_game_tag"))
-                        ).grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        ttk.Label(ak, text=tr_ui("Тег додається до карток .apkg: в Anki за ним можна відфільтрувати "
-                          "слова з конкретної гри. Назва, вписана тут, ставиться всім "
-                          "експортованим карткам. На картці також буде блок «From the game» "
-                          "з реченням, у якому ти знайшов слово."),
-                  foreground="#a2a8b8", wraplength=520, justify="left"
-                  ).grid(row=2, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        card = section(f, tr_ui("Anki — тег гри для карток"))
+        ttk.Entry(row(card, tr_ui("Назва гри"), tr_ui("Ставиться всім експортованим карткам, щоб в Anki "
+                                                       "відфільтрувати слова з конкретної гри.")),
+                  width=26, textvariable=self._var(tk.StringVar, ("anki", "game"))).pack()
+        switch(card, tr_ui("Якщо порожньо — брати назву з заголовка вікна гри (лише Windows)"),
+               self._var(tk.BooleanVar, ("anki", "auto_game_tag")))
 
     def _on_deepl_changed(self):
         self.diagnostics.record("deepl.settings_changed", configured=bool(self.settings.data["deepl"]["key"]),
@@ -1617,7 +1570,10 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         threading.Thread(target=work, daemon=True).start()
 
     def _refresh_status(self):
-        self.status_var.set(tr_ui("⏸ На паузі") if self.paused else tr_ui("● Працює"))
+        d = design(self.root)
+        self.status_var.set("  " + (tr_ui("На паузі") if self.paused else tr_ui("Працює")))
+        self.status_label.configure(image=d.dot(ORANGE if self.paused else GREEN))
+        self.pause_btn.configure(image=d.icon("play" if self.paused else "pause", TEXT, 16))
 
     def _refresh_hint(self):
         parts = []
@@ -1643,6 +1599,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         if not parts:
             parts.append(tr_ui("Кнопки пошуку не задано — налаштуй їх на вкладці «Клавіші та миша»."))
         self.hint_var.set(" ".join(parts))
+        self._refresh_shortcuts()
 
     def _refresh_cache_label(self):
         kb = self.cache.cache_disk_kb()

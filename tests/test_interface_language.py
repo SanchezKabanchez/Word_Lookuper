@@ -13,7 +13,7 @@ import word_lookup_i18n as i18n
 from scripts.compile_translations import compile_catalog
 
 CYRILLIC = re.compile("[а-яіїєґА-ЯІЇЄҐ]")
-OWN = {"Мова інтерфейсу / Interface language:", "Українська"}
+OWN = {"Мова інтерфейсу / Interface language", "Українська"}
 CARD = {"kind": "word", "word": "wolves", "base": "wolf", "phonetic": "wʊlvz", "audios": [],
         "translation": "TRANSLATION", "groups": [("іменник", ["TRANSLATION", "SECOND"])], "translator": "Argos (локально)",
         "sentence": "The wolves ran.", "sentence_tr": "SENTENCE", "definition_tr": "DEFINITION",
@@ -94,9 +94,11 @@ def test_navigation_and_hotkey_buttons_fit_the_window(app, code):
     app.root.geometry("1060x790")
     app.notebook.select(1)
     app.root.update()
-    for button in app.key_btns.values():
-        clear = button.master.grid_slaves(row=button.grid_info()["row"], column=3)[0]
-        assert clear.winfo_rootx() + clear.winfo_width() <= clear.master.winfo_rootx() + clear.master.winfo_width()
+    panel = app.root.nametowidget(app.notebook.select()).canvas
+    edge = panel.winfo_rootx() + panel.winfo_width()
+    for clear in app.key_clear_btns.values():
+        assert clear.winfo_width() >= clear.winfo_reqwidth()
+        assert clear.winfo_rootx() + clear.winfo_width() <= edge
     def sidebar(widget):
         for child in widget.winfo_children():
             if child.winfo_class() == "TButton" and str(child.cget("style")) == "Sidebar.TButton":
@@ -115,7 +117,7 @@ def test_card_library_and_review_are_english(english, monkeypatch):
     english.show_lookup(copy.deepcopy(CARD), None, (10, 10, 20, 20))
     shown = texts(english.popup.win)
     assert {"noun", "Synonyms"} <= set(shown)
-    assert "Translator: Argos (local)" in shown and "noun: SECOND" in shown
+    assert any("Translator: Argos (local)" in text for text in shown) and "noun: SECOND" in shown
     assert not ukrainian(english.popup.win)
     english.popup._show_options()
     assert not ukrainian(english.popup.win)

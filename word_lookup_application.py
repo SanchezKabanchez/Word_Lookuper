@@ -6,6 +6,7 @@ import tkinter.font as tkfont
 from tkinter import filedialog, colorchooser
 from pynput import keyboard, mouse
 from word_lookup_i18n import _ as tr_ui
+import word_lookup_lexicon
 from word_lookup_theme import (APP_NAME, FONT, TRAY_OK)
 from word_lookup_input import HotkeyManager, stop_input_listener
 from word_lookup_models import (as_event)
@@ -92,6 +93,19 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         elif first_run:
             self.root.after(300, self.open_onboarding)
         self._start_update_schedule()
+        self.root.after(1500, self._warm_up)
+
+
+    def _warm_up(self):
+        """Read what the first card needs outside the interface thread, after the window is ready."""
+        def work():
+            try:
+                word_lookup_lexicon.lookup("word")
+                if self.settings.data["performance"]["warm_up"]:
+                    self.ocr.warm_up()
+            except Exception:
+                self.logger.exception("Підготовка до першого пошуку")
+        threading.Thread(target=work, name="warm-up", daemon=True).start()
 
 
     def _refresh_interface(self):
