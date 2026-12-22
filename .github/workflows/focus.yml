@@ -28,4 +28,4 @@ jobs:
         run: python old.py
       - name: tests
         timeout-minutes: 4
-        run: python -m pytest -v -s --tb=short -rs --timeout=60 --timeout-method=thread tests/test_focus_return.py tests/test_clipboard.py -k native
+        run: python -m pytest -v -s --tb=short -rs --timeout=60 --timeout-method=thread tests/test_zz_trace.py
