@@ -570,10 +570,9 @@ class RegionSelector:
                 self.app.logger.exception('word_lookup.finish')
         try:
             _cancel_view_timers(self.win)
-            self.win.destroy()
+            platform.close_window_over(self.win, self._prev_hwnd)
         except Exception:
             self.app.logger.exception('word_lookup.finish')
-        platform._restore_foreground(self._prev_hwnd)
         self.on_done(result, frozen)
 
 

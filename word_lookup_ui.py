@@ -146,6 +146,7 @@ class Popup:
         self.expanded = set(expanded)
         self.pinned = pinned
         self._timer = None
+        self._prev_hwnd = platform._foreground_window()  # The card takes the focus only when clicked.
         P = self.app.settings.data["popup"]
         self.th = th = THEMES.get(P["theme"], THEMES["light"])
         self.fs = int(clamp(P["font_size"], 9, 24))
@@ -726,7 +727,11 @@ class Popup:
         except Exception:
             self.app.logger.exception('word_lookup.close')
         try:
-            self.win.destroy()
+            active = platform._foreground_window()
+            if active and active == int(self.win.wm_frame(), 16):
+                platform.close_window_over(self.win, self._prev_hwnd)
+            else:
+                self.win.destroy()
         except Exception:
             self.app.logger.exception('word_lookup.close')
 
@@ -872,10 +877,9 @@ class FreeCursorOverlay:
         self.done = True
         try:
             _cancel_view_timers(self.win)
-            self.win.destroy()
+            platform.close_window_over(self.win, self._prev_hwnd)
         except Exception:
             self.app.logger.exception('word_lookup.finish')
-        platform._restore_foreground(self._prev_hwnd)
         self.on_done(result, self.frozen)
 
 

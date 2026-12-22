@@ -1,4 +1,4 @@
-# Word Lookup 8.9.2
+# Word Lookup 8.9.3
 
 [Українською](README.md)
 

@@ -54,13 +54,24 @@ def _foreground_window():
     except Exception:
         return None
 
+def _is_minimized(hwnd) -> bool:
+    import ctypes
+    from ctypes import wintypes
+    ctypes.windll.user32.IsIconic.argtypes = [wintypes.HWND]
+    return bool(ctypes.windll.user32.IsIconic(hwnd))
+
+
 def _restore_foreground(hwnd) -> bool:
     if not hwnd or not sys.platform.startswith("win"):
         return False
     try:
         import ctypes
         from ctypes import wintypes
-        fn = ctypes.windll.user32.SetForegroundWindow
+        user = ctypes.windll.user32
+        if _is_minimized(hwnd):  # A full-screen game may minimize itself when it loses the focus.
+            user.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+            user.ShowWindowAsync(hwnd, 9)  # SW_RESTORE; does not wait for a paused game.
+        fn = user.SetForegroundWindow
         fn.argtypes = [wintypes.HWND]
         fn.restype = wintypes.BOOL
         restored = bool(fn(hwnd))
@@ -72,6 +83,19 @@ def _restore_foreground(hwnd) -> bool:
     except Exception:
         log_exc('word_lookup._restore_foreground')
         return False
+
+
+def close_window_over(window, hwnd):
+    """Destroy our Tk window and leave `hwnd` active.
+
+    The focus is handed over first. If the active window simply disappears, Windows activates
+    another open one (a messenger behind the game), may then refuse to switch, and the game
+    keeps running as a background program with a low frame rate.
+    """
+    _restore_foreground(hwnd)
+    window.destroy()
+    if hwnd and _foreground_window() != hwnd:
+        _restore_foreground(hwnd)
 
 def release_cursor_clip() -> bool:
     """Знімає обмеження руху курсора (ClipCursor), яким гра тримає мишу в центрі екрана —
