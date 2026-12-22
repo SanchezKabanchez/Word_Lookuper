@@ -1,9 +1,11 @@
 """English interface: every window, live switching and values that must not change."""
 import copy
+import gc
 import os
 from pathlib import Path
 import re
 from types import SimpleNamespace
+import weakref
 
 import pytest
 import word_lookup as w
@@ -163,6 +165,16 @@ def test_switching_keeps_page_guide_settings_and_updates_tray(app):
     assert app._var(w.tk.StringVar, ("languages", "target")).get() == "Чеська"
     assert app.page_title.get() == "Словник і переклад"
     app.tray = None
+
+
+def test_old_tk_variables_are_freed_in_the_interface_thread(app):
+    old = weakref.ref(app.hint_var)
+    gc.disable()
+    try:
+        switch(app, "en")
+        assert old() is None
+    finally:
+        gc.enable()
 
 
 def test_choice_is_saved_and_used_at_the_next_start(app):

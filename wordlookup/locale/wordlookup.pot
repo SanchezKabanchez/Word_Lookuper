@@ -374,19 +374,19 @@ msgstr ""
 msgid "Введи одне англійське слово"
 msgstr ""
 
-#: word_lookup_app_settings.py:30 word_lookup_app_settings.py:156
+#: word_lookup_app_settings.py:31 word_lookup_app_settings.py:159
 msgid "Версія {version}"
 msgstr ""
 
-#: word_lookup_app_settings.py:173
+#: word_lookup_app_settings.py:176
 msgid "Версія {version} — найновіша."
 msgstr ""
 
-#: word_lookup_app_settings.py:179
+#: word_lookup_app_settings.py:182
 msgid "Версія {version}. Доступна {found}."
 msgstr ""
 
-#: word_lookup_app_settings.py:170
+#: word_lookup_app_settings.py:173
 msgid "Версія {version}. Опублікованих випусків ще немає."
 msgstr ""
 
@@ -486,7 +486,7 @@ msgstr ""
 msgid "Вийти"
 msgstr ""
 
-#: word_lookup_app_settings.py:38
+#: word_lookup_app_settings.py:39
 msgid "Вийти з програми"
 msgstr ""
 
@@ -550,7 +550,7 @@ msgstr ""
 msgid "Відкрити зображення"
 msgstr ""
 
-#: word_lookup_app_settings.py:33
+#: word_lookup_app_settings.py:34
 msgid "Відкрити майстер налаштування"
 msgstr ""
 
@@ -726,7 +726,7 @@ msgstr ""
 msgid "Докладна"
 msgstr ""
 
-#: word_lookup_app_settings.py:166
+#: word_lookup_app_settings.py:169
 msgid "Доступна нова версія {version}. Відкрий налаштування, щоб завантажити."
 msgstr ""
 
@@ -810,7 +810,7 @@ msgstr ""
 msgid "Завантаження…"
 msgstr ""
 
-#: word_lookup_app_settings.py:181
+#: word_lookup_app_settings.py:184
 msgid "Завантажити {version}"
 msgstr ""
 
@@ -866,11 +866,11 @@ msgstr ""
 msgid "Запит до невідомого джерела або перенаправлення між джерелами заблоковано."
 msgstr ""
 
-#: word_lookup_app_settings.py:91
+#: word_lookup_app_settings.py:94
 msgid "Запускати згорнутою"
 msgstr ""
 
-#: word_lookup_app_settings.py:89
+#: word_lookup_app_settings.py:92
 msgid "Запускати разом із Windows (одразу у фоні)"
 msgstr ""
 
@@ -962,7 +962,7 @@ msgstr ""
 msgid "Згадано: {completed} / {total} · Залишилось: {count}"
 msgstr ""
 
-#: word_lookup_app_settings.py:37
+#: word_lookup_app_settings.py:38
 msgid "Згорнути"
 msgstr ""
 
@@ -1362,7 +1362,7 @@ msgstr ""
 msgid "Не вдалося зв'язатися з GitHub. Перевір інтернет."
 msgstr ""
 
-#: word_lookup_app_settings.py:112
+#: word_lookup_app_settings.py:115
 msgid "Не вдалося змінити автозапуск: {error}"
 msgstr ""
 
@@ -1630,7 +1630,7 @@ msgstr ""
 msgid "Перевірити ключ"
 msgstr ""
 
-#: word_lookup_app_settings.py:27
+#: word_lookup_app_settings.py:28
 msgid "Перевірити оновлення"
 msgstr ""
 
@@ -1638,7 +1638,7 @@ msgstr ""
 msgid "Перевірити ще раз"
 msgstr ""
 
-#: word_lookup_app_settings.py:95
+#: word_lookup_app_settings.py:98
 msgid "Перевірка звертається лише до GitHub і не передає слів чи налаштувань. Нову версію завантажуєш ти, програма нічого не встановлює сама."
 msgstr ""
 
@@ -1646,11 +1646,11 @@ msgstr ""
 msgid "Перевірка й запуск"
 msgstr ""
 
-#: word_lookup_app_settings.py:146
+#: word_lookup_app_settings.py:149
 msgid "Перевірка не вдалася. Дивись журнал."
 msgstr ""
 
-#: word_lookup_app_settings.py:133 word_lookup_search_controller.py:33 word_lookup_search_controller.py:107 word_lookup_translator_settings.py:84 word_lookup_ui.py:1603
+#: word_lookup_app_settings.py:136 word_lookup_search_controller.py:33 word_lookup_search_controller.py:107 word_lookup_translator_settings.py:84 word_lookup_ui.py:1603
 msgid "Перевіряю…"
 msgstr ""
 
@@ -1894,7 +1894,7 @@ msgstr ""
 msgid "Приклади й переклад визначення видно, коли увімкнені визначення."
 msgstr ""
 
-#: word_lookup_app_settings.py:21 word_lookup_onboarding.py:169
+#: word_lookup_app_settings.py:22 word_lookup_onboarding.py:169
 msgid "Програма"
 msgstr ""
 
@@ -1950,7 +1950,7 @@ msgstr ""
 msgid "Підтягую переклад і пояснення для {need} слів — зачекай…"
 msgstr ""
 
-#: word_lookup_app_settings.py:93
+#: word_lookup_app_settings.py:96
 msgid "Раз на день перевіряти, чи є нова версія"
 msgstr ""
 

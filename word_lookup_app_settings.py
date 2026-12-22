@@ -1,5 +1,6 @@
 """Startup, background and update settings shared by the main tab and first-run guide."""
 from datetime import date
+import gc
 import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -72,6 +73,8 @@ class AppSettingsMixin:
         self.saved_win = self.onboarding = None
         self.__dict__.pop("autostart_var", None)
         self._build_ui()
+        # Tk variables of the old windows sit in reference cycles; free them in this thread.
+        gc.collect()
         self._refresh_interface()
         self.notebook.select(page)
         self._show_available_update(self.settings.data["app"]["update_found"])
