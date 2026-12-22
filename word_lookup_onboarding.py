@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 import webbrowser
 
-from word_lookup_i18n import _ as tr_ui
+from word_lookup_i18n import _ as tr_ui, labels
 from word_lookup_theme import FONT, LANG_NAMES, MOUSE_BTN_NAMES, MOUSE_MOD_NAMES
 from word_lookup_translator_settings import MODEL_CATALOG
 
@@ -12,9 +12,9 @@ WRAP = 560
 
 
 class OnboardingWindow:
-    def __init__(self, app):
-        self.app, self.index = app, 0
-        self.steps = ((tr_ui("Мова перекладу"), self._language), (tr_ui("Як шукати слово"), self._keys),
+    def __init__(self, app, step=0):
+        self.app, self.index = app, step
+        self.steps = ((tr_ui("Мова"), self._language), (tr_ui("Як шукати слово"), self._keys),
                       (tr_ui("Звідки брати переклад"), self._translation),
                       (tr_ui("Перевірка й запуск"), self._finish_step))
         self.win = win = tk.Toplevel(app.root)
@@ -55,7 +55,8 @@ class OnboardingWindow:
         self.body = ttk.Frame(self.panel.content)
         self.body.pack(fill="both", expand=True)
         title, build = self.steps[self.index]
-        self.progress.set(f"Крок {self.index + 1} з {len(self.steps)}")
+        self.progress.set(tr_ui("Крок {index} з {count}").format(
+                              index=self.index + 1, count=len(self.steps)))
         self.title.set(title)
         build(self.body)
         last = self.index == len(self.steps) - 1
@@ -88,14 +89,15 @@ class OnboardingWindow:
                   ).pack(anchor="w", **pack)
 
     def _language(self, f):
+        self.app._build_language_choice(f)
         self._text(f, tr_ui("Word Lookup читає англійський текст на екрані й показує переклад, "
                             "визначення та приклади просто поверх гри."), pady=(0, 14))
         row = ttk.Frame(f)
         row.pack(anchor="w")
         ttk.Label(row, text=tr_ui("Перекладати на:")).pack(side="left")
         app = self.app
-        app._combo(row, app._var(tk.StringVar, ("languages", "target"), LANG_NAMES, app._language_changed),
-                   LANG_NAMES, 18).pack(side="left", padx=10)
+        app._combo(row, app._var(tk.StringVar, ("languages", "target"), labels(LANG_NAMES), app._language_changed),
+                   labels(LANG_NAMES), 18).pack(side="left", padx=10)
         self._text(f, tr_ui("У грі вибери режим «Вікно без рамки» (Borderless): у повноекранному режимі "
                             "картка може не з'явитися поверх зображення."), dim=True, pady=(16, 0))
 
@@ -104,8 +106,8 @@ class OnboardingWindow:
         self._text(f, tr_ui("Наведи курсор на слово й натисни кнопку миші або комбінацію клавіш."), pady=(0, 14))
         grid = ttk.Frame(f)
         grid.pack(anchor="w")
-        for row, (label, key, names) in enumerate(((tr_ui("Кнопка миші:"), "button", MOUSE_BTN_NAMES),
-                                                   (tr_ui("Разом із клавішею:"), "modifier", MOUSE_MOD_NAMES))):
+        for row, (label, key, names) in enumerate(((tr_ui("Кнопка миші:"), "button", labels(MOUSE_BTN_NAMES)),
+                                                   (tr_ui("Разом із клавішею:"), "modifier", labels(MOUSE_MOD_NAMES)))):
             ttk.Label(grid, text=label).grid(row=row, column=0, sticky="w", pady=4)
             app._combo(grid, app._var(tk.StringVar, ("mouse", key), names, app._refresh_hint), names
                        ).grid(row=row, column=1, columnspan=2, sticky="w", padx=10)
@@ -138,7 +140,7 @@ class OnboardingWindow:
         box.pack(fill="x", padx=(0, 12))
         ttk.Checkbutton(box, text=tr_ui("Використовувати локальну модель"), variable=local).pack(anchor="w")
         language = app.settings.data["languages"]["target"]
-        name = next((name for name, code in LANG_NAMES.items() if code == language), language)
+        name = next((name for name, code in labels(LANG_NAMES).items() if code == language), language)
         self._text(box, tr_ui("1. Відкрий каталог і завантаж файл для пари:") + f" English → {name}\n"
                    + tr_ui("2. Повернись сюди й вибери завантажений файл .argosmodel."), pady=(4, 8))
         row = ttk.Frame(box)

@@ -1,6 +1,7 @@
 """Explicit application settings and protected credential preferences."""
 import hashlib
 import os
+from word_lookup_i18n import N_, set_language
 from word_lookup_config import DEFAULT_CONFIG, atomic_json_write, load_settings
 from word_lookup_credentials import CredentialPreferences, safe_settings
 
@@ -21,6 +22,7 @@ class Settings:
     def load_config(self) -> dict:
         loaded = load_settings(self.path(), self.defaults)
         cfg = loaded.values
+        set_language(cfg["app"]["language"])
         self.file_state.clear()
         self.file_state.update(path=os.path.abspath(self.path()), writable=loaded.writable)
         self.notice = loaded.notice
@@ -36,7 +38,7 @@ class Settings:
             # Backend messages can include credentials. Report only a safe diagnosis.
             self.logger.write("Захищене сховище недоступне; ключ не прочитано.")
             secure_key = ""
-            key_status = "Не вдалося прочитати збережений ключ. Введи його й натисни «Зберегти ключ»."
+            key_status = N_("Не вдалося прочитати збережений ключ. Введи його й натисни «Зберегти ключ».")
         # Seed the session baseline from protected storage. An empty key is not an implicit
         # request to delete an unreadable/missing entry. Only a legacy plaintext key
         # without a vault value needs one migration attempt at startup.
@@ -69,11 +71,11 @@ class Settings:
                 # Backend exceptions can echo credentials; never print their text.
                 secure = False
             if key:
-                status = ((storage_message() or "Ключ збережено у захищеному сховищі Windows.") if secure else
-                          "Ключ працює лише в цьому сеансі: захищене збереження недоступне.")
+                status = ((storage_message() or N_("Ключ збережено у захищеному сховищі Windows.")) if secure else
+                          N_("Ключ працює лише в цьому сеансі: захищене збереження недоступне."))
             else:
-                status = ((storage_message() or "Ключ видалено зі сховища.") if secure else
-                          "Не вдалося видалити ключ зі сховища. Попередній ключ може повернутися після перезапуску.")
+                status = ((storage_message() or N_("Ключ видалено зі сховища.")) if secure else
+                          N_("Не вдалося видалити ключ зі сховища. Попередній ключ може повернутися після перезапуску."))
             # A failed attempt is also consumed: ordinary preference saves must not
             # retry the OS operation. Explicit retry or a changed key may try again.
             self.credential_state.update(digest=digest, secure=secure, status=status)
@@ -81,7 +83,7 @@ class Settings:
                 self.logger.write(status)
         self.credential_status = self.credential_state.get("status", "")
         if key and self.credential_state.get("secure") and not self.credential_status:
-            self.credential_status = "Ключ збережено у захищеному сховищі Windows."
+            self.credential_status = N_("Ключ збережено у захищеному сховищі Windows.")
         if (self.file_state.get("path") == path and not self.file_state.get("writable", True)):
             self.logger.write("Конфіг не записано: попередній файл недоступний або має новішу схему.")
             return False

@@ -7,6 +7,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import math
+from word_lookup_i18n import _ as tr_ui, ui_language
 
 AGAIN, HARD, GOOD, EASY = 1, 2, 3, 4
 GRADES = (AGAIN, HARD, GOOD, EASY)
@@ -104,12 +105,13 @@ def previews(review, now: datetime, retention: int = 90) -> dict[int, timedelta]
 def interval_text(value: timedelta) -> str:
     minutes = max(1, round(value / timedelta(minutes=1)))
     if minutes < 60:
-        return f"{minutes} хв"
+        return tr_ui("{minutes} хв").format(minutes=minutes)
     days = round(value / timedelta(days=1))
     if days < 1:
-        return f"{round(minutes / 60)} год"
+        return tr_ui("{hours} год").format(hours=round(minutes / 60))
     if days < 60:
-        return f"{days} дн"
+        return tr_ui("{days} дн").format(days=days)
     if days < 365:
-        return f"{days / 30.4:.0f} міс"
-    return f"{days / 365:.1f} р".replace(".0", "").replace(".", ",")
+        return tr_ui("{months} міс").format(months=round(days / 30.4))
+    years = f"{days / 365:.1f}".removesuffix(".0")
+    return tr_ui("{years} р").format(years=years if ui_language() == "en" else years.replace(".", ","))

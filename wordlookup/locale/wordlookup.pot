@@ -2,91 +2,431 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: word_lookup_onboarding.py:142
+#: word_lookup_event_controller.py:148
+msgid "\n\nЗнімок із рамками слів: {path}"
+msgstr ""
+
+#: word_lookup_search_controller.py:42
+msgid "\nПотрібен хоча б один рушій. {hint}"
+msgstr ""
+
+#: word_lookup_library.py:702
+msgid "\nФайл: "
+msgstr ""
+
+#: word_lookup_translator_settings.py:34
+msgid " (локальний сервер може працювати без ключа)"
+msgstr ""
+
+#: word_lookup_library.py:99
+msgid " · час повторити: {due}"
+msgstr ""
+
+#: word_lookup_library.py:701
+msgid " Натисни «Оновити», щоб скинути фільтри."
+msgstr ""
+
+#: providers.py:545
+msgid " Резервне джерело (Datamuse) теж не знайшло визначень."
+msgstr ""
+
+#: word_lookup_anki.py:61 word_lookup_anki.py:184
+msgid "(переклад відсутній — видали це слово зі списку й збережи ще раз)"
+msgstr ""
+
+#: word_lookup_search_controller.py:116
+msgid ", {count} груп"
+msgstr ""
+
+#: word_lookup_onboarding.py:144
 msgid "1. Відкрий каталог і завантаж файл для пари:"
 msgstr ""
 
-#: word_lookup_onboarding.py:143
+#: word_lookup_onboarding.py:145
 msgid "2. Повернись сюди й вибери завантажений файл .argosmodel."
 msgstr ""
 
-#: word_lookup_ui.py:1490
+#: word_lookup_translator_settings.py:89
+msgid "API відповідає: "
+msgstr ""
+
+#: official.py:65
+msgid "API не повернув переклад."
+msgstr ""
+
+#: word_lookup_translator_settings.py:34
+msgid "API-ключ"
+msgstr ""
+
+#: word_lookup_ui.py:1492
 msgid "API-ключ:"
 msgstr ""
 
-#: word_lookup_ui.py:1562
+#: word_lookup_anki.py:314
+msgid "Anki не додала нотатку"
+msgstr ""
+
+#: word_lookup_anki.py:230
+msgid "Anki недоступна. Запусти Anki з доповненням AnkiConnect на цьому ж комп'ютері (порт 8765)."
+msgstr ""
+
+#: word_lookup_ui.py:1564
 msgid "Anki — тег гри для карток"
 msgstr ""
 
-#: word_lookup_ui.py:1245
+#: word_lookup_anki.py:302
+msgid "AnkiConnect не підтвердив запис зображення"
+msgstr ""
+
+#: word_lookup_anki.py:233
+msgid "AnkiConnect повернув некоректну відповідь"
+msgstr ""
+
+#: word_lookup_anki.py:226
+msgid "AnkiConnect повернув перенаправлення; його відхилено"
+msgstr ""
+
+#: word_lookup_theme.py:69
+msgid "Argos (локально)"
+msgstr ""
+
+#: word_lookup_ui.py:1247
 msgid "Ctrl+Alt+R → ←/→ слова, ↑/↓ рядки, Enter — картка, Esc — закрити."
 msgstr ""
 
-#: word_lookup_ui.py:1506
-msgid "DeepL часто краще розуміє контекст: при пошуку слова по OCR програма передає йому весь рядок навколо слова, тож «chest» у Minecraft має перекладатися як «сундук». Потрібен безкоштовний ключ «DeepL API Free» (deepl.com → API; до 500 000 символів на місяць, при реєстрації можуть попросити картку для верифікації). Текст надсилається на сервери DeepL. Windows: ключ зберігається у Credential Manager або в локальному файлі, зашифрованому Windows DPAPI для твого облікового запису. macOS використовує Keychain, Linux — Secret Service за наявності розблокованого сховища сеансу. Ключ підхоплюється після запуску. Без захищеного сховища — лише цей сеанс, без запису у config.json. Якщо DeepL недоступний або ліміт вичерпано, резервні джерела працюють лише коли їх дозволено вище."
+#: word_lookup_settings.py:47
+msgid "Datamuse (слова й синоніми)"
 msgstr ""
 
-#: word_lookup_ui.py:1483
+#: word_lookup_settings.py:49
+msgid "DeepL (потрібен увімкнений ключ нижче)"
+msgstr ""
+
+#: word_lookup_ui.py:1508
+msgid "DeepL часто краще розуміє контекст: при пошуку слова по OCR програма передає йому весь рядок навколо слова, тож «chest» у Minecraft має перекладатися як «скриня». Потрібен безкоштовний ключ «DeepL API Free» (deepl.com → API; до 500 000 символів на місяць, при реєстрації можуть попросити картку для верифікації). Текст надсилається на сервери DeepL. Windows: ключ зберігається у Credential Manager або в локальному файлі, зашифрованому Windows DPAPI для твого облікового запису. macOS використовує Keychain, Linux — Secret Service за наявності розблокованого сховища сеансу. Ключ підхоплюється після запуску. Без захищеного сховища — лише цей сеанс, без запису у config.json. Якщо DeepL недоступний або ліміт вичерпано, резервні джерела працюють лише коли їх дозволено вище."
+msgstr ""
+
+#: word_lookup_ui.py:1485
 msgid "DeepL — переклад з урахуванням контексту (необов'язково)"
+msgstr ""
+
+#: word_lookup_updates.py:42
+msgid "GitHub повернув незрозумілий номер версії."
+msgstr ""
+
+#: word_lookup_updates.py:35
+msgid "GitHub тимчасово обмежив запити. Спробуй пізніше."
+msgstr ""
+
+#: word_lookup_settings.py:46
+msgid "Google (неофіційні адреси, доступність може змінюватися)"
+msgstr ""
+
+#: word_lookup_translator_settings.py:21
+msgid "Google Cloud Translation — офіційний API"
+msgstr ""
+
+#: official.py:60
+msgid "Google Cloud не повернув переклад."
+msgstr ""
+
+#: providers.py:112
+msgid "Google GTX: несумісний формат відповіді"
+msgstr ""
+
+#: providers.py:115
+msgid "Google GTX: несумісний формат сегментів"
+msgstr ""
+
+#: providers.py:118
+msgid "Google GTX: порожня відповідь"
 msgstr ""
 
 #: word_lookup_translator_settings.py:31
 msgid "HTTPS або локальний HTTP, наприклад http://127.0.0.1:5000"
 msgstr ""
 
-#: word_lookup_ui.py:1477
+#: official.py:21
+msgid "LibreTranslate потребує HTTPS або локального HTTP-сервера."
+msgstr ""
+
+#: word_lookup_translator_settings.py:22
+msgid "LibreTranslate — власний сервер або API"
+msgstr ""
+
+#: providers.py:195
+msgid "MyMemory: ліміт"
+msgstr ""
+
+#: word_lookup_search_controller.py:262
+msgid "OCR не бачить тексту тут — спробуй «Діагностика OCR»"
+msgstr ""
+
+#: word_lookup_debug.py:32
+msgid "OCR нічого не розпізнав. Відкрий знімок: якщо він чорний — гра в повноекранному режимі (потрібен borderless); якщо текст видно — збільш «Збільшення знімка» до 3 або спробуй Tesseract."
+msgstr ""
+
+#: word_lookup_ui.py:1479
 msgid "Open English WordNet: визначення, синоніми й транскрипція без інтернету."
 msgstr ""
 
-#: word_lookup_ui.py:1550
+#: word_lookup_ui.py:1552
 msgid "RapidOCR масштабує знімок сам; збільшення потрібне лише для Tesseract."
 msgstr ""
 
-#: word_lookup_onboarding.py:91
+#: word_lookup_ocr.py:130
+msgid "Tesseract перевищив тайм-аут {timeout:g} с"
+msgstr ""
+
+#: word_lookup_onboarding.py:93
 msgid "Word Lookup читає англійський текст на екрані й показує переклад, визначення та приклади просто поверх гри."
 msgstr ""
 
-#: word_lookup_onboarding.py:148 word_lookup_translator_settings.py:70
+#: word_lookup_support.py:50
+msgid "Word Lookup — звіт {date:%Y-%m-%d %H:%M:%S}"
+msgstr ""
+
+#: word_lookup_settings.py:48
+msgid "dictionaryapi.dev (визначення й аудіо)"
+msgstr ""
+
+#: word_lookup_ocr.py:110
+msgid "pytesseract не встановлено"
+msgstr ""
+
+#: word_lookup_review.py:113
+msgid "{days} дн"
+msgstr ""
+
+#: word_lookup_review.py:111
+msgid "{hours} год"
+msgstr ""
+
+#: word_lookup_ui.py:1649
+msgid "{kb:.0f} КБ"
+msgstr ""
+
+#: word_lookup_profiles.py:35
+msgid "{key}: допустимо {low}–{high} px"
+msgstr ""
+
+#: word_lookup_review.py:108
+msgid "{minutes} хв"
+msgstr ""
+
+#: word_lookup_review.py:115
+msgid "{months} міс"
+msgstr ""
+
+#: word_lookup_debug.py:21
+msgid "{name}: розпізнано слів — {count}{sample}"
+msgstr ""
+
+#: word_lookup_ui.py:1649
+msgid "{value:.1f} МБ"
+msgstr ""
+
+#: word_lookup_review.py:117
+msgid "{years} р"
+msgstr ""
+
+#: word_lookup_input_controller.py:42
+msgid "«{keys}» вже призначено для дії:\n{label}"
+msgstr ""
+
+#: word_lookup_library.py:336 word_lookup_library.py:447
+msgid "Є незбережені зміни."
+msgstr ""
+
+#: word_lookup_ui.py:1113
+msgid "Ігри"
+msgstr ""
+
+#: word_lookup_onboarding.py:150 word_lookup_translator_settings.py:70
 msgid "Імпортувати модель…"
 msgstr ""
 
-#: word_lookup_ui.py:1555
+#: word_lookup_ui.py:1557
 msgid "Іноді OCR губить пробіл між двома сусідніми словами. Ця перевірка шукає видиму прогалину на зображенні й уточнює лише те слово, де курсор. Вимкни, якщо вона починає помилятись на звичайних словах."
 msgstr ""
 
-#: word_lookup_ui.py:1339
+#: word_lookup_ui.py:620
+msgid "Інші варіанти перекладу"
+msgstr ""
+
+#: word_lookup_theme.py:52
+msgid "Іспанська"
+msgstr ""
+
+#: word_lookup_theme.py:52
+msgid "Італійська"
+msgstr ""
+
+#: word_lookup_ui.py:1635
+msgid "Або гаряча клавіша: {keys}."
+msgstr ""
+
+#: word_lookup_theme.py:62
+msgid "Авто"
+msgstr ""
+
+#: word_lookup_ui.py:1341
 msgid "Автоматичний словник при виділенні тексту"
 msgstr ""
 
-#: word_lookup_ui.py:1261
+#: word_lookup_ui.py:1263
 msgid "Автоматично визначати активну гру"
 msgstr ""
 
-#: word_lookup_ui.py:1474
+#: word_lookup_platform.py:237
+msgid "Активне вікно змінилось. Повернись у гру й повтори гарячу клавішу."
+msgstr ""
+
+#: word_lookup_pause_controller.py:115
+msgid "Активне вікно змінилося — паузу попередньої гри завершено. Повтори пошук у грі."
+msgstr ""
+
+#: word_lookup_platform.py:226
+msgid "Активне вікно не належить грі, указаній у налаштуваннях"
+msgstr ""
+
+#: word_lookup_pause_controller.py:43
+msgid "Активну гру визначено"
+msgstr ""
+
+#: word_lookup_ui.py:955 word_lookup_ui.py:890 word_lookup_ui.py:894
+msgid "Англійська → Переклад"
+msgstr ""
+
+#: providers.py:705
+msgid "Англійський словник не відповів — можливо, повільна мережа."
+msgstr ""
+
+#: word_lookup_ui.py:608
+msgid "Антоніми"
+msgstr ""
+
+#: word_lookup_local_models.py:121
+msgid "Архів повинен містити одну модель з metadata.json."
+msgstr ""
+
+#: policy.py:131
+msgid "Аудіо Google вимкнено разом із джерелом Google."
+msgstr ""
+
+#: word_lookup_theme.py:60
+msgid "Без клавіші"
+msgstr ""
+
+#: word_lookup_ui.py:1476
 msgid "Брати визначення з локального словника, коли онлайн-словник не відповів"
 msgstr ""
 
-#: word_lookup_library.py:112
+#: word_lookup_ui.py:269
+msgid "Буфер обміну недоступний: {error}"
+msgstr ""
+
+#: word_lookup_library.py:292
+msgid "Бібліотека / резервна копія JSON"
+msgstr ""
+
+#: word_lookup_library.py:691
+msgid "Бібліотека · {total} слів"
+msgstr ""
+
+#: word_lookup_library.py:729
+msgid "Бібліотека порожня. Натисни ⭐ у картці слова чи фрази або «Відновити з файлу…», якщо слова були збережені раніше."
+msgstr ""
+
+#: word_lookup_library.py:113
 msgid "Бібліотека — Word Lookup"
 msgstr ""
 
-#: word_lookup_ui.py:1096
+#: word_lookup_ui.py:1098
 msgid "Бібліотека →"
 msgstr ""
 
-#: word_lookup_ui.py:903
+#: word_lookup_storage.py:140
+msgid "Бібліотеку записано, але не вдалося перевірити файл. Натисни «Оновити»."
+msgstr ""
+
+#: word_lookup_storage.py:197
+msgid "Бібліотеку змінила інша копія програми. Закрий її та повтори відновлення."
+msgstr ""
+
+#: word_lookup_theme.py:58
+msgid "Бічна кнопка «вперед»"
+msgstr ""
+
+#: word_lookup_theme.py:58
+msgid "Бічна кнопка «назад»"
+msgstr ""
+
+#: word_lookup_ui.py:904
 msgid "Важко"
+msgstr ""
+
+#: word_lookup_ui.py:1468
+msgid "Варіантів перекладу на частину мови"
+msgstr ""
+
+#: word_lookup_ui.py:441
+msgid "Введи одне англійське слово"
+msgstr ""
+
+#: word_lookup_app_settings.py:30 word_lookup_app_settings.py:156
+msgid "Версія {version}"
+msgstr ""
+
+#: word_lookup_app_settings.py:173
+msgid "Версія {version} — найновіша."
+msgstr ""
+
+#: word_lookup_app_settings.py:179
+msgid "Версія {version}. Доступна {found}."
+msgstr ""
+
+#: word_lookup_app_settings.py:170
+msgid "Версія {version}. Опублікованих випусків ще немає."
+msgstr ""
+
+#: word_lookup_support.py:51
+msgid "Версія: {version}; система: {platform}, Python {python}"
+msgstr ""
+
+#: word_lookup_local_models.py:102
+msgid "Вибери .argosmodel розміром до 512 МБ."
+msgstr ""
+
+#: word_lookup_profiles.py:24
+msgid "Вибери клавіатуру або наведення"
 msgstr ""
 
 #: word_lookup_translator_settings.py:97
 msgid "Вибери модель Argos"
 msgstr ""
 
-#: word_lookup_library.py:189
+#: word_lookup_profiles_ui.py:138
+msgid "Вибери профіль у списку, щоб видалити."
+msgstr ""
+
+#: word_lookup_storage.py:172
+msgid "Вибраний файл не містить збережених слів."
+msgstr ""
+
+#: word_lookup_library.py:190
 msgid "Вибрати знайдені"
 msgstr ""
 
-#: word_lookup_ui.py:1242
+#: word_lookup_theme.py:14
+msgid "Вибрати слово клавіатурою / областю на стоп-кадрі"
+msgstr ""
+
+#: word_lookup_library.py:87
+msgid "Вибір"
+msgstr ""
+
+#: word_lookup_ui.py:1244
 msgid "Вибір на стоп-кадрі:"
 msgstr ""
 
@@ -98,7 +438,15 @@ msgstr ""
 msgid "Вибір слова:"
 msgstr ""
 
-#: word_lookup_library.py:390
+#: word_lookup_theme.py:66
+msgid "Вивчаю"
+msgstr ""
+
+#: word_lookup_ui.py:214
+msgid "Вигляд ▾"
+msgstr ""
+
+#: word_lookup_library.py:392
 msgid "Видалити"
 msgstr ""
 
@@ -106,15 +454,43 @@ msgstr ""
 msgid "Видалити профіль"
 msgstr ""
 
-#: word_lookup_ui.py:1346
+#: word_lookup_ui.py:1348
 msgid "Виділи слово чи фразу мишею (перетягуванням) або клацни двічі по слову — і картка з'явиться сама. Працює там, де текст можна виділити насправді: у браузері, PDF, Word тощо. Для гри, де текст не виділити, лишається пошук по наведенню курсора вище."
 msgstr ""
 
-#: word_lookup_app_settings.py:37
+#: word_lookup_ui.py:1625
+msgid "Виділи текст мишею (або двічі клацни по слову) — картка з'явиться сама."
+msgstr ""
+
+#: word_lookup_ui.py:1641
+msgid "Виділити рамкою слово чи рядок (як скріншот): {keys}."
+msgstr ""
+
+#: word_lookup_library.py:405 word_lookup_theme.py:42
+msgid "Визначення англійською"
+msgstr ""
+
+#: word_lookup_ui.py:630
+msgid "Визначення: Open English WordNet (локально)"
+msgstr ""
+
+#: word_lookup_pause_controller.py:41
+msgid "Визначено: {title} · {name} · {reason}"
+msgstr ""
+
+#: word_lookup_ui.py:1469
+msgid "Визначень у згорнутому вигляді"
+msgstr ""
+
+#: word_lookup_window_controller.py:200
+msgid "Вийти"
+msgstr ""
+
+#: word_lookup_app_settings.py:38
 msgid "Вийти з програми"
 msgstr ""
 
-#: word_lookup_ui.py:1486
+#: word_lookup_ui.py:1488
 msgid "Використовувати DeepL, коли ключ вказано"
 msgstr ""
 
@@ -122,123 +498,295 @@ msgstr ""
 msgid "Використовувати встановлені локальні моделі"
 msgstr ""
 
-#: word_lookup_onboarding.py:139
+#: word_lookup_onboarding.py:141
 msgid "Використовувати локальну модель"
 msgstr ""
 
-#: word_lookup_ui.py:1266
+#: word_lookup_theme.py:57
+msgid "Вимкнено"
+msgstr ""
+
+#: word_lookup_ui.py:413
+msgid "Виправити слово"
+msgstr ""
+
+#: word_lookup_ui.py:1543
+msgid "Висота області пошуку слова (px)"
+msgstr ""
+
+#: word_lookup_application.py:121
+msgid "Вкажи tesseract (.exe)"
+msgstr ""
+
+#: word_lookup_translator_settings.py:89
+msgid "Вкажи ключ і дозволь джерело вище."
+msgstr ""
+
+#: word_lookup_library.py:408
+msgid "Власні нотатки"
+msgstr ""
+
+#: word_lookup_ui.py:1268
 msgid "Вручну (.exe):"
 msgstr ""
 
-#: word_lookup_library.py:422
+#: word_lookup_ocr.py:185
+msgid "Встанови rapidocr-onnxruntime==1.4.4 для обмеження CPU"
+msgstr ""
+
+#: word_lookup_utils.py:11
+msgid "Встанови в цей Python:\n\"{executable}\" -m pip install {packages}"
+msgstr ""
+
+#: word_lookup_offline.py:30
+msgid "Встанови офлайн-додаток через install_offline.bat."
+msgstr ""
+
+#: word_lookup_translator_settings.py:101
+msgid "Встановлюю локальну модель…"
+msgstr ""
+
+#: word_lookup_library.py:424
 msgid "Відкрити зображення"
 msgstr ""
 
-#: word_lookup_app_settings.py:32
+#: word_lookup_app_settings.py:33
 msgid "Відкрити майстер налаштування"
 msgstr ""
 
-#: word_lookup_ui.py:1191
+#: word_lookup_window_controller.py:196
+msgid "Відкрити налаштування"
+msgstr ""
+
+#: word_lookup_ui.py:1193
 msgid "Відкрити файл журналу"
 msgstr ""
 
-#: word_lookup_ui.py:1277
+#: word_lookup_ui.py:211 word_lookup_ui.py:281
+msgid "Відкріпити"
+msgstr ""
+
+#: word_lookup_theme.py:16
+msgid "Відкріпити курсор (зняти обмеження, яким гра тримає мишу в центрі)"
+msgstr ""
+
+#: word_lookup_ui.py:1279
 msgid "Відновити автоматично через, с:"
 msgstr ""
 
-#: word_lookup_ui.py:1280
+#: word_lookup_ui.py:1282
 msgid "Відновити гру зараз"
 msgstr ""
 
-#: word_lookup_library.py:138
+#: word_lookup_library.py:139
 msgid "Відновити з файлу…"
 msgstr ""
 
-#: word_lookup_library.py:289
+#: word_lookup_theme.py:23
+msgid "Відновити призупинену гру й закрити накладку"
+msgstr ""
+
+#: word_lookup_library.py:290
 msgid "Відновити слова зі saved_words.json або резервної копії"
 msgstr ""
 
-#: word_lookup_onboarding.py:112
+#: responses.py:17 responses.py:25
+msgid "Відповідь джерела перевищує 2 МБ."
+msgstr ""
+
+#: word_lookup_onboarding.py:114
 msgid "Гаряча клавіша:"
 msgstr ""
 
-#: word_lookup_ui.py:1366
+#: word_lookup_ui.py:1368
 msgid "Гарячі клавіші"
 msgstr ""
 
-#: word_lookup_onboarding.py:170
+#: word_lookup_ui.py:1105 word_lookup_ui.py:1111
+msgid "Головна"
+msgstr ""
+
+#: word_lookup_onboarding.py:172
 msgid "Головне вікно можна закрити: програма працюватиме далі у фоні. Усе це є й у звичайних налаштуваннях."
 msgstr ""
 
-#: word_lookup_onboarding.py:62
+#: word_lookup_onboarding.py:63
 msgid "Готово"
 msgstr ""
 
-#: word_lookup_ui.py:1290
+#: word_lookup_library.py:89
+msgid "Гра"
+msgstr ""
+
+#: word_lookup_ui.py:1272
+msgid "Гра визначається при натисканні гарячої клавіші у її вікні."
+msgstr ""
+
+#: word_lookup_ui.py:1292
 msgid "Гра з захопленою мишею (наприклад, Cyberpunk 2077)"
 msgstr ""
 
-#: word_lookup_onboarding.py:62
+#: word_lookup_ui.py:189
+msgid "Гра призупинена · Esc — закрити переклад і відновити гру"
+msgstr ""
+
+#: word_lookup_library.py:382 word_lookup_library.py:480
+msgid "Гра: {source}"
+msgstr ""
+
+#: word_lookup_onboarding.py:63
 msgid "Далі"
+msgstr ""
+
+#: providers.py:271
+msgid "Джерела перекладу тимчасово обмежили запити з твоєї адреси. Спробуй за кілька хвилин або зміни мережу (VPN, мобільний інтернет)."
+msgstr ""
+
+#: word_lookup_library.py:408
+msgid "Джерело / гра"
+msgstr ""
+
+#: policy.py:135
+msgid "Джерело {provider} вимкнено в налаштуваннях мережі."
+msgstr ""
+
+#: responses.py:19
+msgid "Джерело повернуло невідомий формат аудіо."
+msgstr ""
+
+#: word_lookup_anki.py:330
+msgid "Для .apkg потрібна бібліотека genanki. {hint}"
 msgstr ""
 
 #: word_lookup_settings.py:103
 msgid "Для вибору слова захоплювати лише активний монітор"
 msgstr ""
 
-#: word_lookup_ui.py:903
+#: word_lookup_library.py:626
+msgid "Для готового файлу колоди (.apkg) бракує бібліотеки genanki.\n\n{hint}\n\nА поки що можна скористатись кнопкою «Експорт .txt» — вона працює без додаткових бібліотек."
+msgstr ""
+
+#: word_lookup_input.py:38
+msgid "Для літер і цифр потрібна хоча б одна клавіша-модифікатор (Ctrl, Alt, Shift)."
+msgstr ""
+
+#: word_lookup_ocr_budget.py:99
+msgid "Для обмеження CPU встанови rapidocr-onnxruntime==1.4.4"
+msgstr ""
+
+#: word_lookup_library.py:219
+msgid "Для передавання відкрий Anki з AnkiConnect на цьому ПК."
+msgstr ""
+
+#: word_lookup_library.py:532
+msgid "Для цього слова немає озвучення."
+msgstr ""
+
+#: word_lookup_ui.py:1259
+msgid "До закриття картки / Esc (з лімітом)"
+msgstr ""
+
+#: word_lookup_ui.py:904
 msgid "Добре"
 msgstr ""
 
-#: word_lookup_library.py:421
+#: word_lookup_event_controller.py:162
+msgid "Додано: {added} · Оновлено: {updated} · Помилок: {failed}"
+msgstr ""
+
+#: word_lookup_library.py:423
 msgid "Додати зображення…"
 msgstr ""
 
-#: word_lookup_ui.py:1199
+#: word_lookup_ui.py:1201
 msgid "Додати останній OCR-фрагмент екрана з рамками слів (може містити приватний текст)"
+msgstr ""
+
+#: word_lookup_ui.py:1113
+msgid "Додатково"
+msgstr ""
+
+#: word_lookup_theme.py:46
+msgid "Додаткові варіанти перекладу"
+msgstr ""
+
+#: word_lookup_translator_settings.py:71
+msgid "Додаток доступний."
+msgstr ""
+
+#: word_lookup_translator_settings.py:72
+msgid "Додаток не встановлено: запусти install_offline.bat."
 msgstr ""
 
 #: word_lookup_translator_settings.py:28
 msgid "Дозволити цьому джерелу отримувати слово й контекст"
 msgstr ""
 
-#: word_lookup_ui.py:1179
-msgid "Діагностика OCR (3 с)"
+#: word_lookup_ui.py:1395
+msgid "Докладна"
 msgstr ""
 
-#: word_lookup_ui.py:1212
-msgid "Діагностика словника"
+#: word_lookup_app_settings.py:166
+msgid "Доступна нова версія {version}. Відкрий налаштування, щоб завантажити."
+msgstr ""
+
+#: word_lookup_lexicon.py:242
+msgid "Дуже часте"
 msgstr ""
 
 #: word_lookup_ui.py:1181
+msgid "Діагностика OCR (3 с)"
+msgstr ""
+
+#: word_lookup_search_controller.py:88
+msgid "Діагностика OCR: наведи курсор на текст… {count}"
+msgstr ""
+
+#: word_lookup_ui.py:1214
+msgid "Діагностика словника"
+msgstr ""
+
+#: word_lookup_ui.py:1183
 msgid "Діагностика: натисни, наведи курсор на текст — за 3 секунди буде знімок і звіт, що саме бачить OCR."
 msgstr ""
 
-#: word_lookup_ui.py:1233
+#: word_lookup_settings.py:20
+msgid "Діагностичний пакет ZIP"
+msgstr ""
+
+#: word_lookup_settings.py:30
+msgid "Діагностичний пакет збережено. Переглянь перед надсиланням."
+msgstr ""
+
+#: word_lookup_ui.py:1235
 msgid "Екран одразу заморожується на місці — тому підказка (тултіп), яка в грі зникає при русі миші, залишиться на скріншоті, поки ти спокійно виділяєш потрібне слово."
 msgstr ""
 
-#: word_lookup_library.py:217
+#: word_lookup_library.py:218
 msgid "Експорт .apkg"
 msgstr ""
 
-#: word_lookup_library.py:216
+#: word_lookup_library.py:217
 msgid "Експорт .txt"
 msgstr ""
 
-#: word_lookup_library.py:633
+#: word_lookup_library.py:637
 msgid "Експорт в Anki"
 msgstr ""
 
-#: word_lookup_library.py:628
+#: word_lookup_library.py:632
 msgid "Експорт в Anki (готова колода)"
 msgstr ""
 
-#: word_lookup_ui.py:1186
+#: word_lookup_search_controller.py:154
+msgid "Жодне джерело визначень не працює — лишиться тільки переклад. Спробуй ще раз пізніше або зміни мережу (VPN/мобільний інтернет)."
+msgstr ""
+
+#: word_lookup_ui.py:1188
 msgid "Журнал (щоб розібратись, що пішло не так)"
 msgstr ""
 
-#: word_lookup_ui.py:1194
+#: word_lookup_ui.py:1196
 msgid "Журнал містить шукані слова й частини тексту. Переглянь звіт перед надсиланням. Ключ DeepL приховано; файл обмежений ~600 КБ."
 msgstr ""
 
@@ -250,23 +798,95 @@ msgstr ""
 msgid "Журнал і його попередню копію очищено."
 msgstr ""
 
-#: word_lookup_onboarding.py:115 word_lookup_ui.py:1377
+#: word_lookup_library.py:596 word_lookup_library.py:195
+msgid "За абеткою"
+msgstr ""
+
+#: policy.py:172
+msgid "Забагато перенаправлень джерела словника"
+msgstr ""
+
+#: word_lookup_window_controller.py:133
+msgid "Завантаження…"
+msgstr ""
+
+#: word_lookup_app_settings.py:181
+msgid "Завантажити {version}"
+msgstr ""
+
+#: word_lookup_ui.py:594
+msgid "Завантажую визначення…"
+msgstr ""
+
+#: word_lookup_local_models.py:112
+msgid "Завеликий архів моделі."
+msgstr ""
+
+#: word_lookup_offline.py:40
+msgid "Завеликий текст для локального перекладу."
+msgstr ""
+
+#: word_lookup_local_models.py:62
+msgid "Завеликий текст для локальної моделі."
+msgstr ""
+
+#: providers.py:155
+msgid "Завеликий текст для мобільного перекладача"
+msgstr ""
+
+#: word_lookup_local_models.py:31
+msgid "Завеликі метадані локальної моделі."
+msgstr ""
+
+#: word_lookup_profiles_ui.py:78
+msgid "Загальне"
+msgstr ""
+
+#: word_lookup_ui.py:1409
+msgid "Закривати через (с, 0 — ні)"
+msgstr ""
+
+#: word_lookup_theme.py:22
+msgid "Закрити картку"
+msgstr ""
+
+#: word_lookup_ui.py:211 word_lookup_ui.py:281
+msgid "Закріпити"
+msgstr ""
+
+#: word_lookup_input_controller.py:33 word_lookup_onboarding.py:117 word_lookup_ui.py:1379
 msgid "Записати"
 msgstr ""
 
-#: word_lookup_ui.py:1197
+#: word_lookup_ui.py:1199
 msgid "Записувати часову шкалу OCR, паузи та ресурсів для діагностики"
 msgstr ""
 
-#: word_lookup_app_settings.py:45
+#: policy.py:128
+msgid "Запит до невідомого джерела або перенаправлення між джерелами заблоковано."
+msgstr ""
+
+#: word_lookup_app_settings.py:91
 msgid "Запускати згорнутою"
 msgstr ""
 
-#: word_lookup_app_settings.py:43
+#: word_lookup_app_settings.py:89
 msgid "Запускати разом із Windows (одразу у фоні)"
 msgstr ""
 
-#: word_lookup_library.py:388
+#: word_lookup_settings.py:98
+msgid "Затримка наведення перед OCR, мс"
+msgstr ""
+
+#: word_lookup_credentials.py:70
+msgid "Захищене сховище недоступне; ключ працює лише в цьому сеансі."
+msgstr ""
+
+#: word_lookup_ui.py:1394
+msgid "Збалансована"
+msgstr ""
+
+#: word_lookup_library.py:390
 msgid "Зберегти (Ctrl+S)"
 msgstr ""
 
@@ -274,15 +894,15 @@ msgstr ""
 msgid "Зберегти діагностичний пакет"
 msgstr ""
 
-#: word_lookup_ui.py:1203
+#: word_lookup_ui.py:1205
 msgid "Зберегти діагностичний пакет…"
 msgstr ""
 
-#: word_lookup_library.py:312
+#: word_lookup_library.py:314
 msgid "Зберегти зміни до картки?"
 msgstr ""
 
-#: word_lookup_translator_settings.py:41 word_lookup_ui.py:1501
+#: word_lookup_translator_settings.py:41 word_lookup_ui.py:1503
 msgid "Зберегти ключ"
 msgstr ""
 
@@ -290,19 +910,35 @@ msgstr ""
 msgid "Зберегти профіль"
 msgstr ""
 
-#: word_lookup_ui.py:1387
+#: word_lookup_ui.py:646
+msgid "Зберегти слово"
+msgstr ""
+
+#: word_lookup_library.py:483
+msgid "Збережено"
+msgstr ""
+
+#: word_lookup_library.py:678
+msgid "Збережено {count} слів:\n{path}\n\nПерші рядки файлу (слово ⇥ зворотна сторона):\n{preview}\n\nУ вікні імпорту Anki перевір блок зіставлення полів: «Зворотна сторона» (Back) має бути прив'язана до стовпця 2. Якщо цих слів у колоді вже є — видали старі картки або вибери оновлення існуючих нотаток, інакше Anki може їх пропустити й зворотна сторона лишиться порожньою."
+msgstr ""
+
+#: word_lookup_profiles_ui.py:131
+msgid "Збережено {key}. Застосується при наступному пошуку."
+msgstr ""
+
+#: word_lookup_ui.py:1389
 msgid "Збери зручну картку"
 msgstr ""
 
-#: word_lookup_ui.py:1326
+#: word_lookup_ui.py:1328
 msgid "Зберігати до"
 msgstr ""
 
-#: word_lookup_ui.py:1305
+#: word_lookup_ui.py:1307
 msgid "Зберігати скриншот контексту зі словом (локально, для повторення)"
 msgstr ""
 
-#: word_lookup_ui.py:1546
+#: word_lookup_ui.py:1548
 msgid "Збільшення знімка (1–4, лише Tesseract)"
 msgstr ""
 
@@ -318,75 +954,239 @@ msgstr ""
 msgid "Звіт скопійовано. Переглянь його перед надсиланням."
 msgstr ""
 
-#: word_lookup_app_settings.py:36
+#: word_lookup_ui.py:948
+msgid "Згадай переклад, потім відкрий відповідь."
+msgstr ""
+
+#: word_lookup_ui.py:930
+msgid "Згадано: {completed} / {total} · Залишилось: {count}"
+msgstr ""
+
+#: word_lookup_app_settings.py:37
 msgid "Згорнути"
 msgstr ""
 
-#: word_lookup_ui.py:1388
+#: word_lookup_library.py:393
+msgid "Зміни зберігаються кнопкою або Ctrl+S."
+msgstr ""
+
+#: word_lookup_ui.py:1390
 msgid "Зміни одразу видно у відкритій картці. Власні переклади залишаються збереженими."
 msgstr ""
 
-#: word_lookup_onboarding.py:165 word_lookup_ui.py:1226
+#: word_lookup_anki.py:294
+msgid "Знайдено кілька однакових нотаток; вибери їх вручну в Anki"
+msgstr ""
+
+#: word_lookup_library.py:566
+msgid "Знайдено: {shown} · Обрано: {count}"
+msgstr ""
+
+#: word_lookup_onboarding.py:167 word_lookup_ui.py:1228
 msgid "Знайти"
 msgstr ""
 
-#: word_lookup_library.py:190
+#: word_lookup_theme.py:13
+msgid "Знайти слово під курсором (OCR)"
+msgstr ""
+
+#: word_lookup_ui.py:408
+msgid "Знайти →"
+msgstr ""
+
+#: word_lookup_ui.py:571
+msgid "Значення"
+msgstr ""
+
+#: word_lookup_theme.py:66
+msgid "Знаю"
+msgstr ""
+
+#: word_lookup_library.py:191
 msgid "Зняти"
 msgstr ""
 
-#: word_lookup_library.py:488
+#: word_lookup_ocr.py:255
+msgid "Знімок екрана недоступний. {hint}"
+msgstr ""
+
+#: word_lookup_library.py:491
+msgid "Зображення"
+msgstr ""
+
+#: word_lookup_library.py:490 word_lookup_theme.py:47
 msgid "Зображення контексту"
 msgstr ""
 
-#: word_lookup_onboarding.py:146 word_lookup_translator_settings.py:69
+#: word_lookup_library.py:516
+msgid "Зображення не додано: {error}"
+msgstr ""
+
+#: word_lookup_ui.py:1112
+msgid "Картка перекладу"
+msgstr ""
+
+#: word_lookup_onboarding.py:148 word_lookup_translator_settings.py:69
 msgid "Каталог моделей (браузер)"
 msgstr ""
 
-#: word_lookup_ui.py:1322
+#: word_lookup_theme.py:15
+msgid "Керований курсор клавіатурою (для ігор із захопленою мишею)"
+msgstr ""
+
+#: word_lookup_theme.py:69
+msgid "Кеш"
+msgstr ""
+
+#: word_lookup_ui.py:1324
 msgid "Кеш на диску"
 msgstr ""
 
-#: word_lookup_onboarding.py:117
+#: word_lookup_ui.py:1656
+msgid "Кеш очищено"
+msgstr ""
+
+#: word_lookup_profiles_ui.py:7 word_lookup_profiles_ui.py:90 word_lookup_profiles_ui.py:107 word_lookup_ui.py:1245
+msgid "Клавіатура"
+msgstr ""
+
+#: word_lookup_ui.py:1111
+msgid "Клавіші та миша"
+msgstr ""
+
+#: word_lookup_preferences.py:77 word_lookup_secrets.py:191 word_lookup_secrets.py:202
+msgid "Ключ видалено зі сховища."
+msgstr ""
+
+#: word_lookup_secrets.py:16
+msgid "Ключ збережено локально й зашифровано Windows (DPAPI)."
+msgstr ""
+
+#: word_lookup_secrets.py:140
+msgid "Ключ збережено у Secret Service."
+msgstr ""
+
+#: word_lookup_secrets.py:15
+msgid "Ключ збережено у Windows Credential Manager."
+msgstr ""
+
+#: word_lookup_secrets.py:139
+msgid "Ключ збережено у macOS Keychain."
+msgstr ""
+
+#: word_lookup_preferences.py:86 word_lookup_preferences.py:74
+msgid "Ключ збережено у захищеному сховищі Windows."
+msgstr ""
+
+#: word_lookup_secrets.py:204
+msgid "Ключ очищено з програми. Старий запис Credential Manager не вдалося видалити; він більше не завантажуватиметься."
+msgstr ""
+
+#: word_lookup_preferences.py:75
+msgid "Ключ працює лише в цьому сеансі: захищене збереження недоступне."
+msgstr ""
+
+#: word_lookup_onboarding.py:119
 msgid "Клік бачить і гра, тож вибери кнопку, яка в ній не потрібна. Інші комбінації — на вкладці «Клавіші та миша»."
 msgstr ""
 
-#: word_lookup_ui.py:1363
+#: word_lookup_ui.py:1365
 msgid "Клік передається і грі/програмі — вибери кнопку, яка там не потрібна."
 msgstr ""
 
-#: word_lookup_ui.py:1353
+#: word_lookup_ui.py:1355
 msgid "Кнопка миші для пошуку слова (наведення, як в іграх)"
 msgstr ""
 
-#: word_lookup_onboarding.py:107
+#: word_lookup_onboarding.py:109
 msgid "Кнопка миші:"
 msgstr ""
 
-#: word_lookup_ui.py:1355
+#: word_lookup_ui.py:1357
 msgid "Кнопка:"
 msgstr ""
 
-#: word_lookup_ui.py:1333
+#: word_lookup_theme.py:48
+msgid "Кнопки озвучення"
+msgstr ""
+
+#: word_lookup_ui.py:1644
+msgid "Кнопки пошуку не задано — налаштуй їх на вкладці «Клавіші та миша»."
+msgstr ""
+
+#: word_lookup_ui.py:1335
 msgid "Кожне вже знайдене слово зберігається на диску, щоб наступного разу відкриватись миттєво й без інтернету. Розмір обмежений і зазвичай не перевищує кілька мегабайтів."
 msgstr ""
 
-#: word_lookup_library.py:214
+#: word_lookup_library.py:215
 msgid "Колода"
 msgstr ""
 
-#: word_lookup_ui.py:1414
+#: word_lookup_library.py:633
+msgid "Колода Anki"
+msgstr ""
+
+#: word_lookup_application.py:113 word_lookup_ui.py:1416
 msgid "Колір підсвічування"
 msgstr ""
 
-#: word_lookup_ui.py:903
+#: word_lookup_ui.py:1394
+msgid "Компактна"
+msgstr ""
+
+#: word_lookup_ui.py:637
+msgid "Контекст із гри"
+msgstr ""
+
+#: word_lookup_config.py:155
+msgid "Конфіг пошкоджений; файл збережено, але запис заблоковано."
+msgstr ""
+
+#: word_lookup_config.py:163
+msgid "Конфіг створено новішою версією; цей файл не буде перезаписано."
+msgstr ""
+
+#: word_lookup_ui.py:213
+msgid "Копіювати"
+msgstr ""
+
+#: word_lookup_onboarding.py:58
+msgid "Крок {index} з {count}"
+msgstr ""
+
+#: word_lookup_search_controller.py:465
+msgid "Курсор відкріплено"
+msgstr ""
+
+#: word_lookup_search_controller.py:264
+msgid "Курсор не на слові (OCR бачить {count} слів поруч)"
+msgstr ""
+
+#: word_lookup_debug.py:5
+msgid "Курсор: {pos}"
+msgstr ""
+
+#: word_lookup_ui.py:904
 msgid "Легко"
 msgstr ""
 
-#: word_lookup_onboarding.py:133
+#: word_lookup_settings.py:54
+msgid "Лише DeepL"
+msgstr ""
+
+#: word_lookup_ui.py:1260
+msgid "Лише для захоплення кадру"
+msgstr ""
+
+#: word_lookup_settings.py:54
+msgid "Лише локально"
+msgstr ""
+
+#: word_lookup_onboarding.py:135
 msgid "Лише на цьому комп'ютері — без інтернету"
 msgstr ""
 
-#: word_lookup_ui.py:1479
+#: word_lookup_ui.py:1481
 msgid "Локальний словник не встановлено: запусти install.bat ще раз."
 msgstr ""
 
@@ -394,23 +1194,51 @@ msgstr ""
 msgid "Локальні моделі Argos / CTranslate2 (необов'язково)"
 msgstr ""
 
+#: official.py:51
+msgid "Ліміт офіційного API перекладу."
+msgstr ""
+
+#: word_lookup_settings.py:97
+msgid "Максимальна сторона OCR-знімка, px"
+msgstr ""
+
 #: word_lookup_settings.py:38
 msgid "Мережа й джерела даних"
 msgstr ""
 
-#: word_lookup_onboarding.py:17
-msgid "Мова перекладу"
+#: providers.py:165
+msgid "Мобільний перекладач не повернув переклад"
 msgstr ""
 
-#: word_lookup_onboarding.py:137
+#: word_lookup_onboarding.py:17
+msgid "Мова"
+msgstr ""
+
+#: word_lookup_anki.py:272
+msgid "Модель Word Lookup Card має інші поля; її не змінено"
+msgstr ""
+
+#: word_lookup_translator_settings.py:106
+msgid "Модель встановлено. Увімкни Argos і вибери відповідну мову."
+msgstr ""
+
+#: word_lookup_onboarding.py:139
 msgid "Модель для перекладу без інтернету"
 msgstr ""
 
-#: word_lookup_ui.py:1098
+#: word_lookup_local_models.py:37
+msgid "Модель не має коректної мовної пари."
+msgstr ""
+
+#: word_lookup_ui.py:1100
 msgid "НАЛАШТУВАННЯ"
 msgstr ""
 
-#: word_lookup_library.py:578
+#: word_lookup_ui.py:1650
+msgid "На диску зараз: {size}  ·  слів у кеші: {count}  ·  файл: {cache_path}"
+msgstr ""
+
+#: word_lookup_library.py:582
 msgid "На зараз усе повторено. Повторити ці слова достроково?"
 msgstr ""
 
@@ -418,47 +1246,295 @@ msgstr ""
 msgid "Навантаження OCR"
 msgstr ""
 
-#: word_lookup_onboarding.py:104
+#: word_lookup_profiles_ui.py:7 word_lookup_ui.py:1245
+msgid "Наведення мишею"
+msgstr ""
+
+#: word_lookup_onboarding.py:106
 msgid "Наведи курсор на слово й натисни кнопку миші або комбінацію клавіш."
+msgstr ""
+
+#: word_lookup_ui.py:1631
+msgid "Наведи курсор на слово і натисни: {mod_txt}{btn}."
+msgstr ""
+
+#: word_lookup_selection.py:206
+msgid "Наведи курсор на слово — воно підсвітиться  ·  клік лівою кнопкою — шукати  ·  або обведи рамкою кілька слів  ·  Esc / права кнопка — скасувати"
 msgstr ""
 
 #: word_lookup_onboarding.py:41
 msgid "Назад"
 msgstr ""
 
-#: word_lookup_ui.py:1564
+#: word_lookup_ui.py:1566
 msgid "Назва гри:"
 msgstr ""
 
-#: word_lookup_ui.py:1528
+#: word_lookup_ui.py:1530
 msgid "Налаштування OCR"
 msgstr ""
 
-#: word_lookup_ui.py:1464
+#: word_lookup_support.py:53
+msgid "Налаштування: "
+msgstr ""
+
+#: word_lookup_ui.py:1466
 msgid "Налаштувати вміст картки…"
 msgstr ""
 
-#: word_lookup_ui.py:1368
+#: word_lookup_ui.py:1370
 msgid "Натисни «Записати», потім комбінацію. Esc — скасувати."
 msgstr ""
 
-#: word_lookup_library.py:298
+#: word_lookup_input_controller.py:24
+msgid "Натисни…"
+msgstr ""
+
+#: word_lookup_search_controller.py:466
+msgid "Не вдалося (працює лише на Windows)"
+msgstr ""
+
+#: word_lookup_library.py:749
+msgid "Не вдалося видалити запис; перевір журнал і доступ до файлу"
+msgstr ""
+
+#: word_lookup_preferences.py:78
+msgid "Не вдалося видалити ключ зі сховища. Попередній ключ може повернутися після перезапуску."
+msgstr ""
+
+#: word_lookup_platform.py:231
+msgid "Не вдалося впевнено розпізнати гру в активному вікні. Вимкни автовизначення й укажи її .exe вручну."
+msgstr ""
+
+#: word_lookup_translator_settings.py:109
+msgid "Не вдалося встановити модель. Перевір офлайн-додаток, файл та журнал."
+msgstr ""
+
+#: word_lookup_pause_controller.py:189
+msgid "Не вдалося відкрити вибір слова: {error}"
+msgstr ""
+
+#: word_lookup_pause_controller.py:225
+msgid "Не вдалося відкрити керований курсор: {error}"
+msgstr ""
+
+#: word_lookup_library.py:299
 msgid "Не вдалося відновити бібліотеку. Вибери справний saved_words.json або його резервну копію. Перевір доступ до папки й закрий інші копії програми. Попередні дані не замінено."
+msgstr ""
+
+#: word_lookup_storage.py:574
+msgid "Не вдалося записати зміни. Попередні дані збережено в пам'яті."
+msgstr ""
+
+#: word_lookup_library.py:500
+msgid "Не вдалося записати зображення"
+msgstr ""
+
+#: word_lookup_ui.py:1591
+msgid "Не вдалося записати налаштування. Дивись журнал."
+msgstr ""
+
+#: word_lookup_settings.py:33
+msgid "Не вдалося записати пакет. Перевір папку й журнал."
+msgstr ""
+
+#: word_lookup_search_controller.py:440
+msgid "Не вдалося запустити пошук"
+msgstr ""
+
+#: word_lookup_ui.py:465
+msgid "Не вдалося зберегти «{word}»: {reason}"
+msgstr ""
+
+#: word_lookup_storage.py:598
+msgid "Не вдалося зберегти дозаповнення слів; попередні дані відновлено"
+msgstr ""
+
+#: word_lookup_debug.py:36
+msgid "Не вдалося зберегти знімок: {error}"
+msgstr ""
+
+#: word_lookup_ui.py:1600 word_lookup_ui.py:1010
+msgid "Не вдалося зберегти налаштування. Дивись журнал."
+msgstr ""
+
+#: word_lookup_updates.py:39
+msgid "Не вдалося зв'язатися з GitHub. Перевір інтернет."
+msgstr ""
+
+#: word_lookup_app_settings.py:112
+msgid "Не вдалося змінити автозапуск: {error}"
+msgstr ""
+
+#: word_lookup_search_controller.py:205
+msgid "Не вдалося знайти «{word}». Спробуй ще раз."
+msgstr ""
+
+#: word_lookup_ocr.py:270
+msgid "Не вдалося зробити знімок екрана: {error}"
+msgstr ""
+
+#: word_lookup_selection.py:237
+msgid "Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."
+msgstr ""
+
+#: word_lookup_search_controller.py:428
+msgid "Не вдалося зробити стоп-кадр: {error}"
+msgstr ""
+
+#: word_lookup_settings.py:89
+msgid "Не вдалося очистити журнал: {error}"
+msgstr ""
+
+#: word_lookup_translator_settings.py:92
+msgid "Не вдалося перевірити. Перевір дозвіл, адресу, ключ і журнал."
+msgstr ""
+
+#: word_lookup_storage.py:93
+msgid "Не вдалося прочитати бібліотеку. Файл не змінено. Натисни «Оновити» або «Відновити з файлу…»."
+msgstr ""
+
+#: word_lookup_preferences.py:41
+msgid "Не вдалося прочитати збережений ключ. Введи його й натисни «Зберегти ключ»."
+msgstr ""
+
+#: word_lookup_config.py:159
+msgid "Не вдалося прочитати конфіг; запис заблоковано, щоб зберегти дані."
+msgstr ""
+
+#: word_lookup_pause_controller.py:236
+msgid "Не вдалося підключити керований курсор: {error}"
+msgstr ""
+
+#: word_lookup_pause_controller.py:139
+msgid "Не вдалося підтвердити паузу гри: {error}"
+msgstr ""
+
+#: word_lookup_settings.py:75
+msgid "Не вдалося скопіювати: {error}"
+msgstr ""
+
+#: word_lookup_library.py:664
+msgid "Не вдалося створити файл: {error}"
+msgstr ""
+
+#: word_lookup_profiles_ui.py:125
+msgid "Не збережено: {error}"
+msgstr ""
+
+#: word_lookup_ocr.py:103
+msgid "Не знайдено OCR-рушій. {hint}"
+msgstr ""
+
+#: word_lookup_pause.py:245
+msgid "Не можна призупинити Word Lookup або системний PID"
+msgstr ""
+
+#: word_lookup_event_controller.py:48 word_lookup_search_controller.py:423
+msgid "Не підтверджено відновлення гри — перевір журнал"
+msgstr ""
+
+#: word_lookup_pause_controller.py:116
+msgid "Не підтверджено відновлення попередньої гри — перевір журнал"
+msgstr ""
+
+#: word_lookup_local_models.py:117
+msgid "Небезпечний шлях в архіві моделі."
+msgstr ""
+
+#: word_lookup_schemas.py:13
+msgid "Невідома або новіша схема даних; файл не змінено."
+msgstr ""
+
+#: word_lookup_local_models.py:42
+msgid "Некоректний префікс моделі."
+msgstr ""
+
+#: word_lookup_local_models.py:34
+msgid "Некоректні метадані моделі."
+msgstr ""
+
+#: word_lookup_local_models.py:46
+msgid "Немає CTranslate2 model/model.bin."
+msgstr ""
+
+#: word_lookup_anki.py:359
+msgid "Немає жодного слова з назвою для експорту"
+msgstr ""
+
+#: word_lookup_offline.py:61
+msgid "Немає локального маршруту {source} → {target}."
+msgstr ""
+
+#: word_lookup_search_controller.py:476
+msgid "Немає озвучення"
+msgstr ""
+
+#: word_lookup_library.py:542
+msgid "Немає слів для передавання"
+msgstr ""
+
+#: official.py:55
+msgid "Неправильний формат відповіді API."
+msgstr ""
+
+#: word_lookup_schemas.py:16
+msgid "Неправильний формат збережених даних"
+msgstr ""
+
+#: word_lookup_profiles.py:21
+msgid "Неправильний формат профілю"
 msgstr ""
 
 #: word_lookup_profiles_ui.py:64
 msgid "Новий"
 msgstr ""
 
+#: word_lookup_profiles_ui.py:95
+msgid "Новий профіль: уведи точну назву процесу гри."
+msgstr ""
+
+#: word_lookup_library.py:477 word_lookup_library.py:400 word_lookup_library.py:718 word_lookup_library.py:711 word_lookup_theme.py:66
+msgid "Нові"
+msgstr ""
+
+#: word_lookup_profiles_ui.py:80
+msgid "Ні"
+msgstr ""
+
+#: word_lookup_theme.py:51
+msgid "Німецька"
+msgstr ""
+
+#: word_lookup_search_controller.py:374
+msgid "Нічого не виділено"
+msgstr ""
+
 #: word_lookup_profiles_ui.py:44
 msgid "Область OCR, px:"
 msgstr ""
 
-#: word_lookup_library.py:389
+#: word_lookup_ocr.py:264
+msgid "Область надто мала або поза екраном"
+msgstr ""
+
+#: word_lookup_ocr.py:248
+msgid "Область надто мала або поза межами знімка"
+msgstr ""
+
+#: word_lookup_library.py:533 word_lookup_search_controller.py:475
+msgid "Озвучення недоступне: бракує pygame. {hint}"
+msgstr ""
+
+#: word_lookup_library.py:391
 msgid "Озвучити"
 msgstr ""
 
-#: word_lookup_onboarding.py:128
+#: word_lookup_theme.py:19
+msgid "Озвучити слово"
+msgstr ""
+
+#: word_lookup_onboarding.py:130
 msgid "Онлайн — нічого не треба встановлювати"
 msgstr ""
 
@@ -466,63 +1542,103 @@ msgstr ""
 msgid "Онлайн-пошук надсилає слово, а для перекладу контексту — речення. Знімки екрана залишаються локально. Вимкнене джерело не отримує нових запитів; уже надісланий запит може завершитися."
 msgstr ""
 
-#: word_lookup_library.py:137
+#: word_lookup_anki.py:260
+msgid "Онови AnkiConnect до версії з підтримкою API 6"
+msgstr ""
+
+#: word_lookup_library.py:138
 msgid "Оновити"
+msgstr ""
+
+#: word_lookup_support.py:55
+msgid "Останні події журналу ({count} рядків):"
 msgstr ""
 
 #: word_lookup_settings.py:43
 msgid "Офлайн — лише локальний словник, бібліотека й кеш"
 msgstr ""
 
-#: word_lookup_ui.py:1380
+#: word_lookup_offline.py:38
+msgid "Офлайн-перекладач вимкнено."
+msgstr ""
+
+#: policy.py:134
+msgid "Офлайн-режим: доступні збережені слова, кеш і локальний словник."
+msgstr ""
+
+#: providers.py:268
+msgid "Офлайн-режим: цього перекладу немає в кеші. Увімкни Argos і встанови локальну модель."
+msgstr ""
+
+#: word_lookup_ui.py:1382
 msgid "Очистити"
 msgstr ""
 
-#: word_lookup_ui.py:1193
+#: word_lookup_ui.py:1195
 msgid "Очистити журнал"
 msgstr ""
 
-#: word_lookup_ui.py:1331
+#: word_lookup_ui.py:1333
 msgid "Очистити кеш зараз"
 msgstr ""
 
-#: word_lookup_profiles_ui.py:21
+#: word_lookup_profiles.py:39
+msgid "Параметр паузи має бути перемикачем"
+msgstr ""
+
+#: word_lookup_input_controller.py:161 word_lookup_profiles_ui.py:21
 msgid "Пауза"
 msgstr ""
 
-#: word_lookup_ui.py:1159
+#: word_lookup_ui.py:1161
 msgid "Пауза / Продовжити"
 msgstr ""
 
-#: word_lookup_ui.py:1249
+#: word_lookup_theme.py:21 word_lookup_window_controller.py:198
+msgid "Пауза / продовжити"
+msgstr ""
+
+#: word_lookup_pause.py:242
+msgid "Пауза вже запущена"
+msgstr ""
+
+#: word_lookup_event_controller.py:47
+msgid "Пауза гри завершена (ліміт часу або закриття процесу)"
+msgstr ""
+
+#: word_lookup_ui.py:1251
 msgid "Пауза гри під час пошуку (Windows)"
 msgstr ""
 
-#: word_lookup_ui.py:1282
+#: word_lookup_ui.py:1284
 msgid "Пауза діє для пошуку слова/рядка, Ctrl+Alt+R та Ctrl+Alt+G. Режим до закриття картки тримає гру до Esc, закриття або ліміту часу. Профіль гри має пріоритет над загальним перемикачем паузи. Це заморозка процесу, не внутрішня пауза гри. Спершу тестуй на несуттєвій одиночній грі; не вмикай в онлайні."
+msgstr ""
+
+#: word_lookup_platform.py:190
+msgid "Пауза процесу гри доступна лише у Windows"
 msgstr ""
 
 #: word_lookup_translator_settings.py:42
 msgid "Перевірити (Hello)"
 msgstr ""
 
-#: word_lookup_ui.py:1272
+#: word_lookup_ui.py:1274
 msgid "Перевірити визначення через 3 с"
 msgstr ""
 
-#: word_lookup_ui.py:1499
+#: word_lookup_ui.py:1501
 msgid "Перевірити ключ"
 msgstr ""
 
-#: word_lookup_app_settings.py:26
+#: word_lookup_app_settings.py:27
 msgid "Перевірити оновлення"
 msgstr ""
 
-#: word_lookup_ui.py:1178
+#: word_lookup_ui.py:1180
 msgid "Перевірити ще раз"
 msgstr ""
 
-#: word_lookup_app_settings.py:49
+#: word_lookup_app_settings.py:95
 msgid "Перевірка звертається лише до GitHub і не передає слів чи налаштувань. Нову версію завантажуєш ти, програма нічого не встановлює сама."
 msgstr ""
 
@@ -530,64 +1646,192 @@ msgstr ""
 msgid "Перевірка й запуск"
 msgstr ""
 
-#: word_lookup_library.py:206
+#: word_lookup_app_settings.py:146
+msgid "Перевірка не вдалася. Дивись журнал."
+msgstr ""
+
+#: word_lookup_app_settings.py:133 word_lookup_search_controller.py:33 word_lookup_search_controller.py:107 word_lookup_translator_settings.py:84 word_lookup_ui.py:1603
+msgid "Перевіряю…"
+msgstr ""
+
+#: word_lookup_library.py:207
 msgid "Передати в Anki"
 msgstr ""
 
-#: word_lookup_ui.py:1460
+#: word_lookup_library.py:546
+msgid "Передаю {count} записів у Anki…"
+msgstr ""
+
+#: word_lookup_library.py:88 word_lookup_library.py:405
+msgid "Переклад"
+msgstr ""
+
+#: word_lookup_library.py:406 word_lookup_theme.py:43
+msgid "Переклад визначення"
+msgstr ""
+
+#: word_lookup_library.py:407
+msgid "Переклад контексту"
+msgstr ""
+
+#: word_lookup_ui.py:1462
 msgid "Переклад на:"
 msgstr ""
 
-#: word_lookup_ui.py:1207
+#: word_lookup_ui.py:957
+msgid "Переклад не збережено"
+msgstr ""
+
+#: providers.py:681
+msgid "Переклад недоступний ({kind})"
+msgstr ""
+
+#: providers.py:273
+msgid "Переклад недоступний — перевір інтернет-з'єднання."
+msgstr ""
+
+#: word_lookup_theme.py:40
+msgid "Переклад речення"
+msgstr ""
+
+#: word_lookup_search_controller.py:480 word_lookup_ui.py:267
+msgid "Переклад скопійовано"
+msgstr ""
+
+#: word_lookup_theme.py:38
+msgid "Переклад слова"
+msgstr ""
+
+#: word_lookup_ui.py:1638
+msgid "Переклад усього рядка: {keys}."
+msgstr ""
+
+#: word_lookup_ui.py:461
+msgid "Переклад ще не завантажився — зачекай і спробуй ще раз"
+msgstr ""
+
+#: word_lookup_ui.py:1209
 msgid "Переклад і словник (English – визначення, синоніми)"
 msgstr ""
 
-#: word_lookup_ui.py:1122
+#: word_lookup_ui.py:938 word_lookup_ui.py:894
+msgid "Переклад → Англійська"
+msgstr ""
+
+#: word_lookup_ui.py:1124
 msgid "Перекладай. Зберігай.\nПовертайся до слів."
 msgstr ""
 
-#: word_lookup_onboarding.py:95
+#: word_lookup_onboarding.py:97
 msgid "Перекладати на:"
+msgstr ""
+
+#: word_lookup_ui.py:497 word_lookup_ui.py:632
+msgid "Перекладач: "
+msgstr ""
+
+#: word_lookup_ui.py:555
+msgid "Перекладаю речення…"
+msgstr ""
+
+#: word_lookup_theme.py:18
+msgid "Перекласти виділений текст"
+msgstr ""
+
+#: word_lookup_theme.py:17
+msgid "Перекласти рядок під курсором (OCR)"
+msgstr ""
+
+#: word_lookup_pause_controller.py:50
+msgid "Перемкнися у вікно гри — перевірка через 3 секунди. Пауза не вмикається."
+msgstr ""
+
+#: policy.py:162
+msgid "Перенаправлення запиту з даними на інший сервер заблоковано."
 msgstr ""
 
 #: word_lookup_onboarding.py:21
 msgid "Перше налаштування — Word Lookup"
 msgstr ""
 
-#: word_lookup_ui.py:1310
+#: word_lookup_platform.py:200
+msgid "Повернись у гру та натисни Ctrl+Alt+R або Ctrl+Alt+G"
+msgstr ""
+
+#: word_lookup_ui.py:933
+msgid "Повторення завершено!"
+msgstr ""
+
+#: word_lookup_ui.py:1312
 msgid "Повторення слів"
 msgstr ""
 
-#: word_lookup_ui.py:883
+#: word_lookup_ui.py:884
 msgid "Повторення слів — Word Lookup"
 msgstr ""
 
-#: word_lookup_library.py:205
+#: word_lookup_library.py:206
 msgid "Повторити слова"
 msgstr ""
 
-#: word_lookup_ui.py:901
+#: word_lookup_library.py:698
+msgid "Показано {count} з {total} слів."
+msgstr ""
+
+#: word_lookup_ui.py:902
 msgid "Показати відповідь (Пробіл)"
 msgstr ""
 
-#: word_lookup_ui.py:1105
+#: word_lookup_ui.py:1107
 msgid "Показати картку"
 msgstr ""
 
-#: word_lookup_ui.py:1227
+#: word_lookup_ui.py:1229
 msgid "Показати приклад"
 msgstr ""
 
-#: word_lookup_ui.py:1432
+#: word_lookup_ui.py:1434
 msgid "Показати приклад картки"
 msgstr ""
 
-#: word_lookup_ui.py:476
+#: word_lookup_ui.py:477
 msgid "Показати ще"
 msgstr ""
 
-#: word_lookup_ui.py:1341
+#: word_lookup_ui.py:1343
 msgid "Показувати переклад/словник одразу, щойно виділено текст (без гарячої клавіші)"
+msgstr ""
+
+#: word_lookup_theme.py:51
+msgid "Польська"
+msgstr ""
+
+#: word_lookup_selection.py:489
+msgid "Помилка OCR: {item}  ·  Esc — скасувати"
+msgstr ""
+
+#: word_lookup_ocr.py:405 word_lookup_ocr.py:476
+msgid "Помилка OCR: {kind}: {error}"
+msgstr ""
+
+#: word_lookup_jobs.py:186 word_lookup_search_controller.py:362 word_lookup_search_controller.py:395
+msgid "Помилка перекладу: {error}"
+msgstr ""
+
+#: word_lookup_search_controller.py:73
+msgid "Помилка: {error}"
+msgstr ""
+
+#: word_lookup_search_controller.py:99 word_lookup_search_controller.py:255 word_lookup_search_controller.py:317
+msgid "Помилка: {kind}: {error}"
+msgstr ""
+
+#: word_lookup_pause_controller.py:120
+msgid "Попереднє відновлення гри не підтверджено — перевір журнал"
+msgstr ""
+
+#: word_lookup_settings.py:96
+msgid "Потоків CPU для OCR"
 msgstr ""
 
 #: word_lookup_translator_settings.py:60
@@ -598,15 +1842,39 @@ msgstr ""
 msgid "Потрібен увімкнений Cloud Translation Basic API та білінг Google Cloud. Ключ зберігається у сховищі ОС. Перевірка надсилає лише слово Hello."
 msgstr ""
 
-#: word_lookup_onboarding.py:135
+#: word_lookup_local_models.py:44
+msgid "Потрібна Argos-модель із sentencepiece.model; BPE-моделі не підтримуються."
+msgstr ""
+
+#: word_lookup_offline.py:57
+msgid "Потрібна встановлена модель {source} → {target}."
+msgstr ""
+
+#: word_lookup_onboarding.py:137
 msgid "Потрібна модель перекладу. Без неї працюватимуть тільки кеш, бібліотека й локальний словник."
 msgstr ""
 
-#: word_lookup_library.py:142
+#: word_lookup_lexicon.py:243
+msgid "Поширене"
+msgstr ""
+
+#: word_lookup_config.py:156
+msgid "Пошкоджений конфіг збережено як {name}."
+msgstr ""
+
+#: word_lookup_library.py:143
 msgid "Пошук за словом, перекладом, грою"
 msgstr ""
 
-#: word_lookup_ui.py:1251
+#: budget.py:55
+msgid "Пошук скасовано"
+msgstr ""
+
+#: word_lookup_input_controller.py:161
+msgid "Працює"
+msgstr ""
+
+#: word_lookup_ui.py:1253
 msgid "Призупиняти активну гру при OCR-пошуку"
 msgstr ""
 
@@ -614,16 +1882,40 @@ msgstr ""
 msgid "Призупиняти гру (тривалість із загальних налаштувань)"
 msgstr ""
 
-#: word_lookup_ui.py:1426
+#: word_lookup_library.py:406
+msgid "Приклад"
+msgstr ""
+
+#: word_lookup_theme.py:44
+msgid "Приклади вживання"
+msgstr ""
+
+#: word_lookup_ui.py:1428
 msgid "Приклади й переклад визначення видно, коли увімкнені визначення."
 msgstr ""
 
-#: word_lookup_app_settings.py:21 word_lookup_onboarding.py:167
+#: word_lookup_app_settings.py:21 word_lookup_onboarding.py:169
 msgid "Програма"
+msgstr ""
+
+#: word_lookup_storage.py:642
+msgid "Прогрес не записано на диск"
+msgstr ""
+
+#: word_lookup_ui.py:1407
+msgid "Прозорість"
+msgstr ""
+
+#: word_lookup_ui.py:940 word_lookup_ui.py:894
+msgid "Пропуск у реченні"
 msgstr ""
 
 #: word_lookup_onboarding.py:37
 msgid "Пропустити"
+msgstr ""
+
+#: word_lookup_profiles_ui.py:145
+msgid "Профіль {key} видалено. Знову діють загальні налаштування."
 msgstr ""
 
 #: word_lookup_profiles_ui.py:14
@@ -642,83 +1934,235 @@ msgstr ""
 msgid "Процес гри"
 msgstr ""
 
-#: word_lookup_ui.py:1429
+#: word_lookup_platform.py:210
+msgid "Процес завершився під час визначення гри"
+msgstr ""
+
+#: word_lookup_ui.py:1431
 msgid "Підсвічувати знайдене слово на екрані"
 msgstr ""
 
-#: word_lookup_ui.py:1237
+#: word_lookup_ui.py:1239
 msgid "Підсвічувати слово під курсором на застиглому екрані (клік — шукати)"
 msgstr ""
 
-#: word_lookup_app_settings.py:47
+#: word_lookup_library.py:644
+msgid "Підтягую переклад і пояснення для {need} слів — зачекай…"
+msgstr ""
+
+#: word_lookup_app_settings.py:93
 msgid "Раз на день перевіряти, чи є нова версія"
 msgstr ""
 
-#: word_lookup_onboarding.py:108 word_lookup_ui.py:1359
+#: word_lookup_onboarding.py:110 word_lookup_ui.py:1361
 msgid "Разом із клавішею:"
 msgstr ""
 
-#: word_lookup_ui.py:1317
+#: word_lookup_profiles_ui.py:112
+msgid "Редагується {name}"
+msgstr ""
+
+#: word_lookup_ui.py:544
+msgid "Речення"
+msgstr ""
+
+#: word_lookup_library.py:407
+msgid "Речення з гри / контекст"
+msgstr ""
+
+#: word_lookup_theme.py:39
+msgid "Речення мовою оригіналу"
+msgstr ""
+
+#: word_lookup_ui.py:1319
 msgid "Розклад FSRS підбирає день повторення для кожного слова за твоїми відповідями. Більший відсоток — частіші повторення. Діє з наступної відповіді."
 msgstr ""
 
-#: word_lookup_ui.py:1396
+#: word_lookup_profiles.py:33
+msgid "Розмір OCR має бути цілим числом"
+msgstr ""
+
+#: word_lookup_profiles.py:29
+msgid "Розмір OCR має бути числом"
+msgstr ""
+
+#: word_lookup_ui.py:1403
+msgid "Розмір шрифту"
+msgstr ""
+
+#: word_lookup_ui.py:1398
 msgid "Розмір і оформлення"
 msgstr ""
 
-#: word_lookup_ui.py:1172
+#: word_lookup_ui.py:1174
 msgid "Розпізнавання тексту (OCR)"
 msgstr ""
 
-#: word_lookup_ui.py:1552
+#: word_lookup_ui.py:1554
 msgid "Розпізнавати злиті слова без пробілу (напр. «Nexttime» → «Next»)"
 msgstr ""
 
-#: word_lookup_ui.py:793
+#: word_lookup_selection.py:204
+msgid "Розпізнаю слова…  ·  ←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати"
+msgstr ""
+
+#: word_lookup_ui.py:794
 msgid "Рухай мишею або стрілками/WASD · Enter/Пробіл — шукати слово · Esc — скасувати"
 msgstr ""
 
-#: word_lookup_ui.py:1530
+#: word_lookup_ui.py:1532
 msgid "Рушій:"
 msgstr ""
 
-#: word_lookup_ui.py:1382
+#: word_lookup_debug.py:10
+msgid "Рушій: {engine}; знімок: {shot}×{shot2} px"
+msgstr ""
+
+#: word_lookup_lexicon.py:243
+msgid "Рідше"
+msgstr ""
+
+#: word_lookup_theme.py:35
+msgid "Світла"
+msgstr ""
+
+#: word_lookup_theme.py:35
+msgid "Сепія"
+msgstr ""
+
+#: word_lookup_theme.py:57
+msgid "Середня кнопка (колесо)"
+msgstr ""
+
+#: word_lookup_ui.py:606
+msgid "Синоніми"
+msgstr ""
+
+#: word_lookup_theme.py:45
+msgid "Синоніми й антоніми"
+msgstr ""
+
+#: word_lookup_ui.py:1470
+msgid "Синонімів у згорнутому вигляді"
+msgstr ""
+
+#: word_lookup_ui.py:1384
 msgid "Скинути гарячі клавіші до стандартних"
 msgstr ""
 
-#: word_lookup_ui.py:1314
+#: word_lookup_theme.py:20
+msgid "Скопіювати переклад"
+msgstr ""
+
+#: word_lookup_ui.py:1316
 msgid "Скільки слів пам'ятати, %"
 msgstr ""
 
-#: word_lookup_ui.py:1095
+#: word_lookup_ui.py:1097
 msgid "Слова з твоїх світів"
 msgstr ""
 
-#: word_lookup_ui.py:1458
+#: word_lookup_ui.py:1460
 msgid "Словник"
 msgstr ""
 
-#: word_lookup_onboarding.py:130
+#: word_lookup_ui.py:1112
+msgid "Словник і переклад"
+msgstr ""
+
+#: word_lookup_library.py:87
+msgid "Слово"
+msgstr ""
+
+#: word_lookup_library.py:465 word_lookup_storage.py:558
+msgid "Слово вже видалене з бібліотеки"
+msgstr ""
+
+#: providers.py:752 providers.py:809
+msgid "Слово не знайдено в словниках"
+msgstr ""
+
+#: word_lookup_debug.py:37
+msgid "Слово під курсором: {word}"
+msgstr ""
+
+#: word_lookup_debug.py:37
+msgid "Слово під курсором: НЕ знайдено"
+msgstr ""
+
+#: word_lookup_onboarding.py:132
 msgid "Слово, а для контексту й речення, отримують Google, MyMemory та словники. Знімки екрана не надсилаються. Зайві джерела можна вимкнути на вкладці «Словник і переклад», там само додається ключ DeepL."
+msgstr ""
+
+#: word_lookup_selection.py:487
+msgid "Слів не знайдено. Esc — скасувати; можна виділити мишею."
 msgstr ""
 
 #: word_lookup_profiles_ui.py:58
 msgid "Спершу перевір на несуттєвій одиночній грі. Не вмикай паузу в онлайн-іграх."
 msgstr ""
 
-#: word_lookup_ui.py:1220
+#: word_lookup_library.py:578
+msgid "Спочатку збережи слова або зміни запит пошуку"
+msgstr ""
+
+#: word_lookup_library.py:596 word_lookup_library.py:123 word_lookup_library.py:195
+msgid "Спочатку нові"
+msgstr ""
+
+#: word_lookup_library.py:620
+msgid "Спочатку познач слова прапорцями"
+msgstr ""
+
+#: word_lookup_library.py:596 word_lookup_library.py:195
+msgid "Спочатку старі"
+msgstr ""
+
+#: word_lookup_ui.py:1222
 msgid "Спробувати"
 msgstr ""
 
-#: word_lookup_onboarding.py:155
+#: word_lookup_ui.py:591
+msgid "Спробуй кнопку «Діагностика словника» на вкладці «Додатково»."
+msgstr ""
+
+#: word_lookup_onboarding.py:157
 msgid "Спробуй на цьому реченні:"
 msgstr ""
 
-#: word_lookup_library.py:395
+#: word_lookup_library.py:89
+msgid "Стан"
+msgstr ""
+
+#: word_lookup_library.py:397
 msgid "Стан:"
 msgstr ""
 
-#: word_lookup_onboarding.py:119
+#: word_lookup_library.py:667
+msgid "Створено колоду з {count} слів — відкрий файл подвійним кліком, Anki додасть картки сама"
+msgstr ""
+
+#: word_lookup_pause_controller.py:134
+msgid "Сторож не підтвердив активну паузу"
+msgstr ""
+
+#: word_lookup_pause.py:238
+msgid "Сторож паузи завершився"
+msgstr ""
+
+#: word_lookup_pause.py:236
+msgid "Сторож паузи не відповів вчасно"
+msgstr ""
+
+#: word_lookup_ui.py:531
+msgid "Схоже, гра показала «{corrected_from}» — знайдено найближче слово «{base}»"
+msgstr ""
+
+#: word_lookup_profiles_ui.py:80
+msgid "Так"
+msgstr ""
+
+#: word_lookup_onboarding.py:121
 msgid "Також показувати картку, щойно виділено текст у браузері чи PDF"
 msgstr ""
 
@@ -726,39 +2170,203 @@ msgstr ""
 msgid "Тег Anki:"
 msgstr ""
 
-#: word_lookup_ui.py:1570
+#: word_lookup_ui.py:1572
 msgid "Тег додається до карток .apkg: в Anki за ним можна відфільтрувати слова з конкретної гри. Назва, вписана тут, ставиться всім експортованим карткам. На картці також буде блок «From the game» з реченням, у якому ти знайшов слово."
+msgstr ""
+
+#: word_lookup_library.py:638
+msgid "Текстовий файл для Anki"
+msgstr ""
+
+#: word_lookup_ui.py:1401
+msgid "Тема"
+msgstr ""
+
+#: word_lookup_theme.py:35
+msgid "Темна"
 msgstr ""
 
 #: word_lookup_settings.py:106
 msgid "Типово 2 потоки й один OCR-прохід за раз. Для слабшого ПК можна вибрати 1. Менший знімок економить CPU, але може погіршити розпізнавання дрібного тексту. Параметри застосовуються до наступного OCR; вже запущений прохід завершується."
 msgstr ""
 
-#: word_lookup_ui.py:1256
+#: word_lookup_theme.py:41
+msgid "Транскрипція"
+msgstr ""
+
+#: word_lookup_ui.py:1258
 msgid "Тривалість:"
+msgstr ""
+
+#: word_lookup_theme.py:52
+msgid "Турецька"
+msgstr ""
+
+#: word_lookup_selection.py:209
+msgid "Тягни рамку навколо слова чи рядка  ·  клік — одне слово  ·  Esc / права кнопка — скасувати"
 msgstr ""
 
 #: word_lookup_translator_settings.py:63
 msgid "У Python-версії спершу запусти install_offline.bat (в EXE рушій уже є), завантаж модель з каталогу й імпортуй .argosmodel із sentencepiece.model. Потрібна пара English → обрана мова. Моделі займають додаткову пам'ять і місце. Зміна потоків діє після перезапуску. Текст лишається на ПК; автоматичного завантаження моделей немає."
 msgstr ""
 
-#: word_lookup_onboarding.py:99
+#: word_lookup_library.py:304
+msgid "У бібліотеці {total} слів; додано {added}."
+msgstr ""
+
+#: word_lookup_onboarding.py:101
 msgid "У грі вибери режим «Вікно без рамки» (Borderless): у повноекранному режимі картка може не з'явитися поверх зображення."
+msgstr ""
+
+#: word_lookup_search_controller.py:322
+msgid "У рамці не знайдено тексту"
+msgstr ""
+
+#: word_lookup_search_controller.py:359
+msgid "У рамці немає англійського тексту"
+msgstr ""
+
+#: word_lookup_search_controller.py:323
+msgid "У рамці немає розпізнаного тексту — виділи трохи ширше"
+msgstr ""
+
+#: word_lookup_library.py:524
+msgid "У цієї картки ще немає зображення."
+msgstr ""
+
+#: word_lookup_updates.py:28
+msgid "Увімкнено офлайн-режим: перевірка оновлень недоступна."
+msgstr ""
+
+#: providers.py:269
+msgid "Увімкни джерело перекладу або налаштуй DeepL у налаштуваннях мережі."
+msgstr ""
+
+#: word_lookup_pause_controller.py:32
+msgid "Укажи .exe вручну або увімкни автоматичне визначення гри"
+msgstr ""
+
+#: word_lookup_profiles.py:19
+msgid "Укажи назву .exe без шляху, наприклад Cyberpunk2077.exe"
+msgstr ""
+
+#: word_lookup_anki.py:257
+msgid "Укажи назву колоди Anki"
+msgstr ""
+
+#: word_lookup_platform.py:224
+msgid "Укажи точну назву процесу гри, наприклад HogwartsLegacy.exe"
+msgstr ""
+
+#: word_lookup_theme.py:51
+msgid "Українська"
+msgstr ""
+
+#: word_lookup_library.py:124 word_lookup_library.py:273 word_lookup_theme.py:66
+msgid "Усі"
+msgstr ""
+
+#: word_lookup_settings.py:54
+msgid "Усі джерела"
 msgstr ""
 
 #: word_lookup_ui.py:255
 msgid "Усі налаштування картки…"
 msgstr ""
 
-#: word_lookup_ui.py:1533
+#: word_lookup_ui.py:934
+msgid "Усі слова цього набору пройдено. Можна повернутися до гри."
+msgstr ""
+
+#: word_lookup_library.py:292 word_lookup_library.py:633 word_lookup_library.py:638
+msgid "Усі файли"
+msgstr ""
+
+#: word_lookup_storage.py:275
+msgid "Файл бібліотеки змінився поза цим вікном. Натисни «Оновити», щоб не втратити нові слова."
+msgstr ""
+
+#: word_lookup_storage.py:106
+msgid "Файл бібліотеки зник. Показано попередні записи; віднови файл перед збереженням."
+msgstr ""
+
+#: word_lookup_schemas.py:24
+msgid "Файл має містити список записів із непорожнім полем word."
+msgstr ""
+
+#: word_lookup_utils.py:9
+msgid "Файли програми пошкоджені або видалені (перевір карантин антивірусу). Розпакуй архів Word Lookup заново."
+msgstr ""
+
+#: word_lookup_ui.py:535
+msgid "Форма слова «{base}»"
+msgstr ""
+
+#: word_lookup_theme.py:51
+msgid "Французька"
+msgstr ""
+
+#: word_lookup_local_models.py:39
+msgid "Це не модель перекладу."
+msgstr ""
+
+#: word_lookup_platform.py:219
+msgid "Це службова або звичайна програма; повернись у вікно гри"
+msgstr ""
+
+#: word_lookup_platform.py:235
+msgid "Цей процес уже призупинений іншим інструментом"
+msgstr ""
+
+#: word_lookup_ui.py:976
+msgid "Цю картку видалено з бібліотеки."
+msgstr ""
+
+#: word_lookup_input.py:40
+msgid "Ця комбінація зарезервована системою (копіювання/вставлення)."
+msgstr ""
+
+#: word_lookup_debug.py:13
+msgid "Час OCR (усі спроби): {time:.2f} с"
+msgstr ""
+
+#: word_lookup_library.py:154
+msgid "Час повторити"
+msgstr ""
+
+#: word_lookup_lexicon.py:242
+msgid "Часте"
+msgstr ""
+
+#: word_lookup_theme.py:52
+msgid "Чеська"
+msgstr ""
+
+#: word_lookup_ui.py:1405
+msgid "Ширина картки (px)"
+msgstr ""
+
+#: word_lookup_ui.py:1542
+msgid "Ширина області пошуку слова (px)"
+msgstr ""
+
+#: word_lookup_ui.py:1535
 msgid "Шлях до tesseract:"
 msgstr ""
 
-#: word_lookup_ui.py:903
+#: word_lookup_autostart.py:71
+msgid "Шлях до програми задовгий для автозапуску Windows. Перенеси папку ближче до кореня диска."
+msgstr ""
+
+#: word_lookup_ui.py:1212
+msgid "Ще не перевірялось."
+msgstr ""
+
+#: word_lookup_ui.py:904
 msgid "Ще раз"
 msgstr ""
 
-#: word_lookup_ui.py:1418
+#: word_lookup_ui.py:1420
 msgid "Що показувати в картці"
 msgstr ""
 
@@ -766,39 +2374,275 @@ msgstr ""
 msgid "Як шукати слово"
 msgstr ""
 
-#: word_lookup_ui.py:1214
+#: word_lookup_ui.py:1216
 msgid "Якщо в грі показується лише переклад без визначень і синонімів (секцій English / English Thesaurus), ця перевірка покаже, чи доступний dictionaryapi.dev з твоєї мережі."
 msgstr ""
 
-#: word_lookup_ui.py:1294
+#: word_lookup_ui.py:1296
 msgid "Якщо миша прив'язана до камери в грі й наведення курсора не працює: натисни цю кнопку (або гарячу клавішу) — з'явиться приціл, який можна рухати фізичною мишею або стрілками/WASD (Shift — швидше), Enter/Пробіл — знайти слово, Esc — скасувати. Працює незалежно від того, чи гра тримає фокус вікна, і незалежно від системного курсора миші."
 msgstr ""
 
-#: word_lookup_ui.py:1567
+#: word_lookup_ui.py:1569
 msgid "Якщо порожньо — брати назву з заголовка вікна гри (лише Windows)"
 msgstr ""
 
-#: word_lookup_ui.py:1496
+#: providers.py:31
+msgid "артикль"
+msgstr ""
+
+#: providers.py:30 providers.py:30
+msgid "вигук"
+msgstr ""
+
+#: word_lookup_platform.py:173
+msgid "відома гра"
+msgstr ""
+
+#: providers.py:32
+msgid "детермінатив"
+msgstr ""
+
+#: providers.py:33
+msgid "допоміжне дієслово"
+msgstr ""
+
+#: providers.py:28
+msgid "дієслово"
+msgstr ""
+
+#: word_lookup_anki.py:59
+msgid "з гри: «{context}»"
+msgstr ""
+
+#: providers.py:29
+msgid "займенник"
+msgstr ""
+
+#: word_lookup_ocr.py:282
+msgid "збільшений"
+msgstr ""
+
+#: word_lookup_ocr.py:282 word_lookup_ocr.py:281
+msgid "звичайний"
+msgstr ""
+
+#: providers.py:581
+msgid "ключ DeepL недійсний"
+msgstr ""
+
+#: providers.py:592
+msgid "ключ не вказано"
+msgstr ""
+
+#: providers.py:595
+msgid "ключ недійсний"
+msgstr ""
+
+#: providers.py:34
+msgid "модальне дієслово"
+msgstr ""
+
+#: word_lookup_input_controller.py:25 word_lookup_input_controller.py:69
+msgid "натисни комбінацію"
+msgstr ""
+
+#: word_lookup_ui.py:464
+msgid "ні переклад, ні визначення не знайдені"
+msgstr ""
+
+#: word_lookup_ui.py:1498
 msgid "показати"
 msgstr ""
 
-#: word_lookup_ui.py:1330
+#: word_lookup_ocr.py:133
+msgid "помилка запуску"
+msgstr ""
+
+#: providers.py:145
+msgid "порожня відповідь"
+msgstr ""
+
+#: providers.py:585
+msgid "порожня відповідь DeepL"
+msgstr ""
+
+#: providers.py:32
+msgid "префікс"
+msgstr ""
+
+#: providers.py:29
+msgid "прийменник"
+msgstr ""
+
+#: providers.py:28
+msgid "прикметник"
+msgstr ""
+
+#: providers.py:29
+msgid "прислівник"
+msgstr ""
+
+#: word_lookup_platform.py:227
+msgid "ручний вибір"
+msgstr ""
+
+#: providers.py:31 providers.py:34
+msgid "скорочення"
+msgstr ""
+
+#: providers.py:442
+msgid "словник dictionaryapi.dev недоступний (перевірено: {errors})"
+msgstr ""
+
+#: word_lookup_ui.py:1332
 msgid "слів (0 — не кешувати)"
 msgstr ""
 
-#: word_lookup_ui.py:1231
+#: providers.py:30
+msgid "сполучник"
+msgstr ""
+
+#: providers.py:33
+msgid "суфікс"
+msgstr ""
+
+#: providers.py:33
+msgid "фраза"
+msgstr ""
+
+#: providers.py:31
+msgid "частка"
+msgstr ""
+
+#: providers.py:32
+msgid "числівник"
+msgstr ""
+
+#: providers.py:28
+msgid "іменник"
+msgstr ""
+
+#: word_lookup_ocr.py:282 word_lookup_ocr.py:281
+msgid "інвертований"
+msgstr ""
+
+#: word_lookup_input.py:23
+msgid "— не задано —"
+msgstr ""
+
+#: word_lookup_selection.py:293
+msgid "…\nEsc — скасувати"
+msgstr ""
+
+#: word_lookup_selection.py:330
+msgid "←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати\nРядок {row}/{count}: {line_text}"
+msgstr ""
+
+#: word_lookup_ui.py:1620
+msgid "⏸ На паузі"
+msgstr ""
+
+#: word_lookup_selection.py:211
+msgid "⏸ Процес гри призупинений · Esc — відновити.  "
+msgstr ""
+
+#: word_lookup_selection.py:202
+msgid "⏸ Стоп-кадр — екран заморожено, підказки (тултіпи) нікуди не зникнуть.  "
+msgstr ""
+
+#: word_lookup_ui.py:1620
+msgid "● Працює"
+msgstr ""
+
+#: word_lookup_search_controller.py:47
+msgid "⚠ Розпізнавання тексту недоступне. Подробиці — на вкладці «Додатково»."
+msgstr ""
+
+#: word_lookup_ui.py:1233
 msgid "✂  Виділити область на екрані (як скріншот)"
 msgstr ""
 
-#: word_lookup_ui.py:468
+#: word_lookup_search_controller.py:140
+msgid "✓ Datamuse (резервне джерело): {dt:.1f} с — знайдено {count} значень"
+msgstr ""
+
+#: word_lookup_search_controller.py:125
+msgid "✓ dictionaryapi.dev: {dt:.1f} с — знайдено {count} значень, транскрипція «{phonetic}»"
+msgstr ""
+
+#: word_lookup_ui.py:452 word_lookup_ui.py:469 word_lookup_ui.py:646
 msgid "✓ Збережено"
 msgstr ""
 
-#: word_lookup_ui.py:1292
+#: word_lookup_ui.py:1608
+msgid "✓ Ключ працює. Використано {used:,} з {limit:,} символів за місяць"
+msgstr ""
+
+#: word_lookup_search_controller.py:151
+msgid "✓ Локальний словник WordNet: працює без інтернету"
+msgstr ""
+
+#: word_lookup_search_controller.py:115
+msgid "✓ Переклад ({name}): {seconds:.1f} с — «{main}»"
+msgstr ""
+
+#: word_lookup_search_controller.py:38
+msgid "✓ встановлено"
+msgstr ""
+
+#: word_lookup_search_controller.py:37
+msgid "✓ знайдено"
+msgstr ""
+
+#: word_lookup_search_controller.py:147
+msgid "✗ Datamuse (резервне джерело): {seconds:.1f} с — {error}"
+msgstr ""
+
+#: word_lookup_search_controller.py:144
+msgid "✗ Datamuse (резервне джерело): відповів за {dt:.1f} с, без даних"
+msgstr ""
+
+#: word_lookup_search_controller.py:132
+msgid "✗ dictionaryapi.dev: {seconds:.1f} с — {error}"
+msgstr ""
+
+#: word_lookup_search_controller.py:129
+msgid "✗ dictionaryapi.dev: відповів за {dt:.1f} с, але без даних"
+msgstr ""
+
+#: word_lookup_search_controller.py:152
+msgid "✗ Локальний словник WordNet: вимкнено або не встановлено"
+msgstr ""
+
+#: word_lookup_ui.py:1614
+msgid "✗ Не вдалося перевірити: {kind}: {error}"
+msgstr ""
+
+#: word_lookup_search_controller.py:118
+msgid "✗ Переклад: {kind}: {error}"
+msgstr ""
+
+#: word_lookup_search_controller.py:38
+msgid "✗ не встановлено"
+msgstr ""
+
+#: word_lookup_search_controller.py:37
+msgid "✗ не знайдено"
+msgstr ""
+
+#: word_lookup_ui.py:452
+msgid "⭐ Зберегти"
+msgstr ""
+
+#: word_lookup_library.py:99
+msgid "⭐ Збережені слова ({count})"
+msgstr ""
+
+#: word_lookup_ui.py:1294
 msgid "🎯  Керований курсор (миша + клавіатура)"
 msgstr ""
 
-#: word_lookup_ui.py:1190
+#: word_lookup_ui.py:1192
 msgid "📋 Скопіювати журнал"
 msgstr ""
 

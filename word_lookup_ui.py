@@ -1,5 +1,5 @@
 """Desktop views with explicit settings, library, cache and provider services."""
-from word_lookup_i18n import _ as tr_ui
+from word_lookup_i18n import _ as tr_ui, labels
 import logging
 import re
 import sys
@@ -186,7 +186,7 @@ class Popup:
             if card.get("kind") != "word":
                 self._toolbar()
             if getattr(app, "_game_pause", None) is not None and app._game_pause.active:
-                self.lbl("Гра призупинена · Esc — закрити переклад і відновити гру",
+                self.lbl(tr_ui("Гра призупинена · Esc — закрити переклад і відновити гру"),
                          size=-2, color=th["dim"], pady=(0, 6))
         if toast:
             self.lbl(card["text"], size=-1)
@@ -208,10 +208,10 @@ class Popup:
         # buttons for horizontal space. Narrow/high-DPI cards use two rows.
         self.toolbar = row = tk.Frame(self.content, bg=self.th["bg"])
         row.pack(fill="x", pady=(0, 6))
-        self.pin_btn = self._tool_button(row, "Відкріпити" if self.pinned else "Закріпити",
+        self.pin_btn = self._tool_button(row, tr_ui("Відкріпити") if self.pinned else tr_ui("Закріпити"),
                                          self.toggle_pin)
-        copy_btn = self._tool_button(row, "Копіювати", self.copy_translation)
-        self.options_btn = self._tool_button(row, "Вигляд ▾", self._show_options)
+        copy_btn = self._tool_button(row, tr_ui("Копіювати"), self.copy_translation)
+        self.options_btn = self._tool_button(row, tr_ui("Вигляд ▾"), self._show_options)
         close_btn = self._tool_button(row, "✕", self.app.dismiss_lookup)
         self.toolbar_buttons = (self.pin_btn, copy_btn, self.options_btn, close_btn)
         self._toolbar_columns = None
@@ -249,7 +249,7 @@ class Popup:
         if menu is None:
             self.options_menu = menu = tk.Menu(self.win, tearoff=False, font=(FONT, 9))
             for path, label in CARD_CONTENT_OPTIONS:
-                menu.add_checkbutton(label=label, variable=self.app._var(tk.BooleanVar, path,
+                menu.add_checkbutton(label=tr_ui(label), variable=self.app._var(tk.BooleanVar, path,
                                                              after=self.app._refresh_preview))
             menu.add_separator()
             menu.add_command(label=tr_ui("Усі налаштування картки…"), command=self.app.open_card_settings)
@@ -264,9 +264,9 @@ class Popup:
         if text:
             try:
                 pyperclip.copy(text)
-                self.app.toast("Переклад скопійовано")
+                self.app.toast(tr_ui("Переклад скопійовано"))
             except Exception as e:
-                self.app.toast(f"Буфер обміну недоступний: {e}")
+                self.app.toast(tr_ui("Буфер обміну недоступний: {error}").format(error=e))
 
     def save_current(self):
         if self.card.get("kind") in ("word", "text") and self.app.library._entry_complete({
@@ -278,7 +278,7 @@ class Popup:
 
     def toggle_pin(self):
         self.pinned = not self.pinned
-        self.pin_btn.configure(text="Відкріпити" if self.pinned else "Закріпити")
+        self.pin_btn.configure(text=tr_ui("Відкріпити") if self.pinned else tr_ui("Закріпити"))
         self._arrange_toolbar(self.toolbar.winfo_width())
         self._arm_timeout()
 
@@ -405,12 +405,12 @@ class Popup:
                                     font=(FONT, self.fs + 1), bg=th["line"], fg=th["fg"],
                                     insertbackground=th["link"], relief="flat", bd=6)
         self.word_editor.pack(side="left", fill="x", expand=True)
-        self._tool_button(self.correction_row, "Знайти →", self.submit_word).pack(side="left", padx=5)
+        self._tool_button(self.correction_row, tr_ui("Знайти →"), self.submit_word).pack(side="left", padx=5)
         self.word_editor.bind("<Return>", lambda _e: self.submit_word())
         self.word_editor.bind("<Escape>", self.cancel_word_edit)
         helper = tk.Frame(self.content, bg=th["bg"])
         helper.pack(fill="x", padx=6, pady=(0, 3))
-        self._tool_button(helper, "Виправити слово", self.edit_word).pack(side="left")
+        self._tool_button(helper, tr_ui("Виправити слово"), self.edit_word).pack(side="left")
         if with_audio and AUDIO_OK and self.app.settings.data["popup"]["btn_speak"]:
             for label, url in self.card.get("audios", []):
                 self._tool_button(helper, f"🔊 {label}", lambda u=url: self.app.providers.play_audio(u)).pack(side="right")
@@ -438,7 +438,7 @@ class Popup:
         word = self.word_var.get().strip()
         # One English word (including apostrophe/hyphen), never a second OCR pass.
         if not re.fullmatch(r"[A-Za-z]+(?:['’\-][A-Za-z]+)*", word) or len(word) > 80:
-            self.app.toast("Введи одне англійське слово")
+            self.app.toast(tr_ui("Введи одне англійське слово"))
             self.word_editor.focus_force()
             return "break"
         self.app.retry_word(word, self.card, self.anchor)
@@ -449,7 +449,7 @@ class Popup:
         word = self.card["word"]
         entry = self.app.library.saved_entry(word)
         saved = entry is not None and self.app.library._entry_complete(entry)
-        btn = tk.Label(row, text=("✓ Збережено" if saved else "⭐ Зберегти"),
+        btn = tk.Label(row, text=(tr_ui("✓ Збережено") if saved else tr_ui("⭐ Зберегти")),
                        font=(FONT, self.fs - 2),
                        fg=(self.th["dim"] if saved else self.th["link"]),
                        bg=self.th["bg"], cursor=("arrow" if saved else "hand2"))
@@ -458,11 +458,12 @@ class Popup:
             def on_click(_e):
                 if not (self.app.library._card_primary_translation(self.card) or self.app.library._card_definition(self.card)):
                     if self.card.get("dict_pending"):
-                        self.app.toast("Переклад ще не завантажився — зачекай і спробуй ще раз")
+                        self.app.toast(tr_ui("Переклад ще не завантажився — зачекай і спробуй ще раз"))
                     else:
                         reason = self.card.get("note") or self.card.get("dict_note") or \
-                                 "ні переклад, ні визначення не знайдені"
-                        self.app.toast(f"Не вдалося зберегти «{self.card['word']}»: {reason}")
+                                 tr_ui("ні переклад, ні визначення не знайдені")
+                        self.app.toast(tr_ui("Не вдалося зберегти «{word}»: {reason}").format(
+                                           word=self.card['word'], reason=reason))
                     return
                 if self.app.library.add_saved_word(self.card):
                     btn.config(text=tr_ui("✓ Збережено"), fg=self.th["dim"], cursor="arrow")
@@ -493,7 +494,7 @@ class Popup:
             self.lbl(self.card["original"], size=-1, color=self.th["dim"], indent=6)
         self.lbl(self.card["translation"], bold=True, indent=6, pady=(4, 0))
         if self.card.get("translator"):
-            self.lbl("Перекладач: " + self.card["translator"], size=-1, color=self.th["dim"], indent=6, pady=(6, 0))
+            self.lbl(tr_ui("Перекладач: ") + tr_ui(self.card["translator"]), size=-1, color=self.th["dim"], indent=6, pady=(6, 0))
         self.context_photo = (self.app.library.context_photo(self.card.get("image_file", ""), self.win,
                                             size=(max(1, self.cw - 12), 220))
                               if self.app.settings.data["popup"]["context_image"] else None)
@@ -520,18 +521,18 @@ class Popup:
         self.headword(c["word"], with_audio=True, show_phonetic=False, with_save=False)
 
         # 3) Вимова і частина мови
-        pos0 = meanings[0].get("pos", "") if meanings else ""
+        pos0 = tr_ui(meanings[0].get("pos", "")) if meanings else ""
         bits = [b for b in ((f"/{c['phonetic']}/" if c.get("phonetic") and self.app.settings.data["popup"]["phonetic"] else ""), pos0) if b]
         if bits:
             self.lbl("  ·  ".join(bits), size=-1, color=th["dim"], indent=6, pady=(1, 0))
 
 
         if c.get("corrected_from"):
-            self.lbl(f"Схоже, гра показала «{c['corrected_from']}» — знайдено найближче "
-                     f"слово «{c.get('base', '')}»", size=-1, color=th["dim"], indent=6,
+            self.lbl(tr_ui("Схоже, гра показала «{corrected_from}» — знайдено найближче слово «{base}»").format(
+                         corrected_from=c['corrected_from'], base=c.get('base', '')), size=-1, color=th["dim"], indent=6,
                      pady=(2, 0))
         elif c.get("base") and c["base"].lower() != c["word"].lower():
-            self.lbl(f"Форма слова «{c['base']}»", size=-1, color=th["dim"], indent=6,
+            self.lbl(tr_ui("Форма слова «{base}»").format(base=c['base']), size=-1, color=th["dim"], indent=6,
                      pady=(2, 0))
 
     def _build_word_context(self):
@@ -540,7 +541,7 @@ class Popup:
         sentence = c.get("sentence") or ""
         if sentence:
             if self.app.settings.data["popup"]["sentence"] or self.app.settings.data["popup"]["sentence_translation"]:
-                self.section("Речення", False)
+                self.section(tr_ui("Речення"), False)
             if self.app.settings.data["popup"]["sentence"]:
                 self.rich_text(self.app.library.split_around_word(sentence, c["word"]), color=th["dim"], size=-1,
                                pady=(6, 0))
@@ -551,7 +552,7 @@ class Popup:
                          if span else [(stl, False)])
                 self.rich_text(parts, pady=(2, 0))
             elif c.get("sentence_pending") and self.app.settings.data["popup"]["sentence_translation"]:
-                self.lbl("Перекладаю речення…", size=-1, color=th["dim"], indent=6, pady=(2, 0))
+                self.lbl(tr_ui("Перекладаю речення…"), size=-1, color=th["dim"], indent=6, pady=(2, 0))
 
     def _build_word_translation(self):
         c, S = self.card, self.app.settings.data["sections"]
@@ -567,12 +568,12 @@ class Popup:
         c, S, th = self.card, self.app.settings.data["sections"], self.th
         # 4-5) Основне значення й приклад використання
         if S["definitions"] and meanings:
-            self.section("Значення", False)
+            self.section(tr_ui("Значення"), False)
             exp = "def" in self.expanded
             shown = meanings if exp else meanings[:max_def]
             first_def = True
             for m in shown:
-                self.lbl(m["pos"], size=-1, bold=True, color=th["head"], indent=6, pady=(8, 0))
+                self.lbl(tr_ui(m["pos"]), size=-1, bold=True, color=th["head"], indent=6, pady=(8, 0))
                 for d in (m["defs"][:3] if exp else m["defs"][:1]):
                     self.definition_text(d["d"])
                     if first_def:  # переклад першого визначення — одразу під ним
@@ -587,10 +588,10 @@ class Popup:
                 self.more("def")
         elif (S["definitions"] or S["thesaurus"]) and c.get("dict_note"):
             self.lbl("⚠ " + c["dict_note"], color="#c2410c", indent=6, pady=(8, 0))
-            self.lbl('Спробуй кнопку «Діагностика словника» на вкладці «Додатково».',
+            self.lbl(tr_ui('Спробуй кнопку «Діагностика словника» на вкладці «Додатково».'),
                      size=-1, color=th["dim"], indent=6, pady=(2, 0))
         elif (S["definitions"] or S["thesaurus"]) and c.get("dict_pending"):
-            self.lbl("Завантажую визначення…", color=th["dim"], indent=6, pady=(8, 0))
+            self.lbl(tr_ui("Завантажую визначення…"), color=th["dim"], indent=6, pady=(8, 0))
 
     def _build_word_thesaurus(self, meanings, max_def, max_syn):
         S = self.app.settings.data["sections"]
@@ -602,9 +603,9 @@ class Popup:
             for m in shown:
                 syn = m["syn"][: (15 if exp else max_syn)]
                 if syn:
-                    self.chips("Синоніми", syn)
+                    self.chips(tr_ui("Синоніми"), syn)
                 if m["ant"]:
-                    self.chips("Антоніми", m["ant"][: (10 if exp else 5)], muted=True)
+                    self.chips(tr_ui("Антоніми"), m["ant"][: (10 if exp else 5)], muted=True)
             if not exp and (len(thes) > max_def or any(len(m["syn"]) > max_syn for m in shown)):
                 self.more("thes")
 
@@ -616,24 +617,24 @@ class Popup:
                         for pos, terms in groups]
         alternatives = [(pos, terms) for pos, terms in alternatives if terms]
         if S["bilingual"] and alternatives and self.app.settings.data["popup"]["alternate_translations"]:
-            self.lbl("Інші варіанти перекладу", size=-1, bold=True, color=th["head"],
+            self.lbl(tr_ui("Інші варіанти перекладу"), size=-1, bold=True, color=th["head"],
                      indent=6, pady=(8, 2))
             for pos, terms in alternatives:
-                label = f"{pos}: " if pos else ""
+                label = f"{tr_ui(pos)}: " if pos else ""
                 self.lbl(label + ", ".join(terms), indent=6)
 
     def _build_word_footer(self):
         c, th = self.card, self.th
         if (c.get("dictionary_source") == "wordnet" and c.get("meanings")
                 and self.app.settings.data["sections"]["definitions"]):
-            self.lbl("Визначення: Open English WordNet (локально)", size=-1, color=th["dim"], indent=6, pady=(6, 0))
+            self.lbl(tr_ui("Визначення: Open English WordNet (локально)"), size=-1, color=th["dim"], indent=6, pady=(6, 0))
         if c.get("translator"):
-            self.lbl("Перекладач: " + c["translator"], size=-1, color=th["dim"], indent=6, pady=(6, 0))
+            self.lbl(tr_ui("Перекладач: ") + tr_ui(c["translator"]), size=-1, color=th["dim"], indent=6, pady=(6, 0))
         self.context_photo = (self.app.library.context_photo(c.get("image_file", ""), self.win,
                                             size=(max(1, self.cw - 12), 220))
                               if self.app.settings.data["popup"]["context_image"] else None)
         if self.context_photo:
-            self.lbl("Контекст із гри", size=-1, color=th["dim"], indent=6, pady=(8, 2))
+            self.lbl(tr_ui("Контекст із гри"), size=-1, color=th["dim"], indent=6, pady=(8, 2))
             tk.Label(self.content, image=self.context_photo, bg=th["bg"]).pack(anchor="w", padx=6)
 
         footer = tk.Frame(self.content, bg=th["bg"])
@@ -642,7 +643,7 @@ class Popup:
                  fg=th["dim"], bg=th["bg"], wraplength=max(100, self.cw - 185),
                  justify="left").pack(side="left")
         saved = self.app.library.saved_entry(c["word"])
-        tk.Button(footer, text="✓ Збережено" if saved and self.app.library._entry_complete(saved) else "Зберегти слово",
+        tk.Button(footer, text=tr_ui("✓ Збережено") if saved and self.app.library._entry_complete(saved) else tr_ui("Зберегти слово"),
                   command=self.save_current, bg="#ffd43b", fg="#17191e", activebackground="#ffe37a",
                   relief="flat", bd=0, highlightthickness=1, highlightbackground=self.th["bg"],
                   highlightcolor=self.th["link"], takefocus=True, padx=14, pady=7, cursor="hand2",
@@ -886,11 +887,11 @@ class ReviewWindow:
         self.win.minsize(540, 380)
         self.progress = tk.StringVar()
         ttk.Label(self.win, textvariable=self.progress, padding=12).pack(fill="x")
-        self.mode = tk.StringVar(value="Англійська → Переклад")
+        self.mode = tk.StringVar(value=tr_ui("Англійська → Переклад"))
         mode_row = ttk.Frame(self.win, padding=(12, 0, 12, 8))
         mode_row.pack(fill="x")
         mode_box = ttk.Combobox(mode_row, textvariable=self.mode, state="readonly", width=32,
-                                values=["Англійська → Переклад", "Переклад → Англійська", "Пропуск у реченні"])
+                                values=[tr_ui("Англійська → Переклад"), tr_ui("Переклад → Англійська"), tr_ui("Пропуск у реченні")])
         mode_box.pack(side="left")
         mode_box.bind("<<ComboboxSelected>>", lambda _e: self.next_card())
         buttons = ttk.Frame(self.win, padding=12)
@@ -926,16 +927,17 @@ class ReviewWindow:
             button.config(text=f"{grade} · {self.grade_labels[grade]}")
             button.state(["disabled"])
         self.reveal_btn.state(["!disabled"] if self.pending else ["disabled"])
-        self.progress.set(f"Згадано: {self.completed} / {self.total} · Залишилось: {len(self.pending)}")
+        self.progress.set(tr_ui("Згадано: {completed} / {total} · Залишилось: {count}").format(
+                              completed=self.completed, total=self.total, count=len(self.pending)))
         if not self.pending:
-            self._label("Повторення завершено!", font=(FONT, 22, "bold"))
-            self._label("Усі слова цього набору пройдено. Можна повернутися до гри.")
+            self._label(tr_ui("Повторення завершено!"), font=(FONT, 22, "bold"))
+            self._label(tr_ui("Усі слова цього набору пройдено. Можна повернутися до гри."))
             return
         entry = self.pending[0]
         prompt = entry["word"]
-        if self.mode.get() == "Переклад → Англійська":
+        if self.mode.get() == tr_ui("Переклад → Англійська"):
             prompt = entry.get("translation") or prompt
-        elif self.mode.get() == "Пропуск у реченні":
+        elif self.mode.get() == tr_ui("Пропуск у реченні"):
             sentence = entry.get("context") or entry.get("example") or ""
             pattern = r"(?<!\w)(?:" + "|".join(re.escape(t) for t in sorted(
                 {entry["word"], entry.get("base") or entry["word"]}, key=len, reverse=True)) + r")(?!\w)"
@@ -943,16 +945,16 @@ class ReviewWindow:
             if not count:
                 prompt = entry["word"]
         self._label(prompt, font=(FONT, 22, "bold"))
-        self._label("Згадай переклад, потім відкрий відповідь.")
+        self._label(tr_ui("Згадай переклад, потім відкрий відповідь."))
 
     def reveal(self):
         if not self.pending or self.revealed:
             return "break"
         self.revealed = True
         e = self.pending[0]
-        if self.mode.get() != "Англійська → Переклад":
+        if self.mode.get() != tr_ui("Англійська → Переклад"):
             self._label(e["word"], font=(FONT, 20, "bold"))
-        self._label(e.get("translation", "") or "Переклад не збережено", font=(FONT, 18, "bold"))
+        self._label(e.get("translation", "") or tr_ui("Переклад не збережено"), font=(FONT, 18, "bold"))
         for key in ("definition", "definition_tr", "example", "context", "context_tr"):
             if e.get(key):
                 self._label(e[key])
@@ -971,7 +973,7 @@ class ReviewWindow:
             return "break"
         e = self.pending[0]
         if self.app.library.saved_entry(e["word"]) is None:
-            self._label("Цю картку видалено з бібліотеки.")
+            self._label(tr_ui("Цю картку видалено з бібліотеки."))
             self.pending.pop(0)
             self.next_card()
             return "break"
@@ -1004,8 +1006,8 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
             self._config_save_timer = None
             saved = self.settings.save_config(self.settings.data)
             if hasattr(self, "deepl_var") and (self.settings.data["deepl"]["key"] or self.settings.credential_status):
-                self.deepl_var.set(self.settings.credential_status if saved else
-                                   "Не вдалося зберегти налаштування. Дивись журнал.")
+                self.deepl_var.set(tr_ui(self.settings.credential_status) if saved else
+                                   tr_ui("Не вдалося зберегти налаштування. Дивись журнал."))
 
     def _var(self, cls, path, mapping=None, after=None):
         path = tuple(path)
@@ -1100,15 +1102,15 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         body.pack(side="left", fill="both", expand=True)
         heading = ttk.Frame(body)
         heading.pack(fill="x", pady=(0, 14))
-        self.page_title = tk.StringVar(value="Головна")
+        self.page_title = tk.StringVar(value=tr_ui("Головна"))
         ttk.Label(heading, textvariable=self.page_title, font=(FONT, 22, "bold")).pack(side="left")
         ttk.Button(heading, text=tr_ui("Показати картку"), command=self.show_preview).pack(side="right")
         self.notebook = nb = ttk.Notebook(body, style="Sidebar.TNotebook")
         nb.pack(fill="both", expand=True)
         tabs = {}
-        for key, title in (("main", "Головна"), ("keys", "Клавіші та миша"),
-                           ("look", "Картка перекладу"), ("dict", "Словник і переклад"),
-                           ("games", "Ігри"), ("extra", "Додатково")):
+        for key, title in (("main", tr_ui("Головна")), ("keys", tr_ui("Клавіші та миша")),
+                           ("look", tr_ui("Картка перекладу")), ("dict", tr_ui("Словник і переклад")),
+                           ("games", tr_ui("Ігри")), ("extra", tr_ui("Додатково"))):
             panel = ScrolledPanel(nb, bg=self.root.cget("background"))
             f = ttk.Frame(panel.content, padding=(0, 0, 14, 20))
             f.pack(fill="both", expand=True)
@@ -1207,7 +1209,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         dic = ttk.LabelFrame(f, text=tr_ui("Переклад і словник (English – визначення, синоніми)"),
                              padding=10)
         dic.pack(fill="x", pady=(12, 0))
-        self.dict_var = tk.StringVar(value="Ще не перевірялось.")
+        self.dict_var = tk.StringVar(value=tr_ui("Ще не перевірялось."))
         ttk.Label(dic, textvariable=self.dict_var, wraplength=540, justify="left").pack(anchor="w")
         ttk.Button(dic, text=tr_ui("Діагностика словника"), command=self.diagnose_dict).pack(
             anchor="w", pady=(6, 0))
@@ -1240,7 +1242,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         mode_row = ttk.Frame(f)
         mode_row.pack(fill="x", pady=(8, 0))
         ttk.Label(mode_row, text=tr_ui("Вибір на стоп-кадрі:")).pack(side="left")
-        modes = {"Клавіатура": "keyboard", "Наведення мишею": "hover"}
+        modes = {tr_ui("Клавіатура"): "keyboard", tr_ui("Наведення мишею"): "hover"}
         self._combo(mode_row, self._var(tk.StringVar, ("freeze", "selection_mode"), modes), modes, 22).pack(side="left", padx=8)
         ttk.Label(f, text=tr_ui("Ctrl+Alt+R → ←/→ слова, ↑/↓ рядки, Enter — картка, Esc — закрити."),
                           wraplength=520).pack(anchor="w", pady=(4, 0))
@@ -1254,8 +1256,8 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         mode_row = ttk.Frame(pause_box)
         mode_row.pack(fill="x", pady=(6, 0))
         ttk.Label(mode_row, text=tr_ui("Тривалість:")).pack(side="left")
-        pause_modes = {"До закриття картки / Esc (з лімітом)": "lookup",
-                       "Лише для захоплення кадру": "snapshot"}
+        pause_modes = {tr_ui("До закриття картки / Esc (з лімітом)"): "lookup",
+                       tr_ui("Лише для захоплення кадру"): "snapshot"}
         self._combo(mode_row, self._var(tk.StringVar, ("freeze", "pause_mode"), pause_modes),
                     pause_modes, 37).pack(side="left", padx=8)
         ttk.Checkbutton(pause_box, text=tr_ui("Автоматично визначати активну гру"),
@@ -1267,7 +1269,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         self.game_exe_entry = ttk.Entry(process_row,
             textvariable=self._var(tk.StringVar, ("freeze", "game_exe")), width=28)
         self.game_exe_entry.pack(side="left", padx=6)
-        self.game_detection_var = tk.StringVar(value="Гра визначається при натисканні гарячої клавіші у її вікні.")
+        self.game_detection_var = tk.StringVar(value=tr_ui("Гра визначається при натисканні гарячої клавіші у її вікні."))
         ttk.Label(pause_box, textvariable=self.game_detection_var, wraplength=520).pack(anchor="w", pady=4)
         ttk.Button(pause_box, text=tr_ui("Перевірити визначення через 3 с"),
                    command=self.schedule_game_detection).pack(anchor="w", pady=(0, 6))
@@ -1353,12 +1355,12 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         mbox = ttk.LabelFrame(f, text=tr_ui("Кнопка миші для пошуку слова (наведення, як в іграх)"), padding=10)
         mbox.pack(fill="x", pady=(12, 0))
         ttk.Label(mbox, text=tr_ui("Кнопка:")).grid(row=0, column=0, sticky="w")
-        self._combo(mbox, self._var(tk.StringVar, ("mouse", "button"), MOUSE_BTN_NAMES,
-                                    self._refresh_hint), MOUSE_BTN_NAMES
+        self._combo(mbox, self._var(tk.StringVar, ("mouse", "button"), labels(MOUSE_BTN_NAMES),
+                                    self._refresh_hint), labels(MOUSE_BTN_NAMES)
                     ).grid(row=0, column=1, padx=8, pady=3, sticky="w")
         ttk.Label(mbox, text=tr_ui("Разом із клавішею:")).grid(row=1, column=0, sticky="w")
-        self._combo(mbox, self._var(tk.StringVar, ("mouse", "modifier"), MOUSE_MOD_NAMES,
-                                    self._refresh_hint), MOUSE_MOD_NAMES
+        self._combo(mbox, self._var(tk.StringVar, ("mouse", "modifier"), labels(MOUSE_MOD_NAMES),
+                                    self._refresh_hint), labels(MOUSE_MOD_NAMES)
                     ).grid(row=1, column=1, padx=8, pady=3, sticky="w")
         ttk.Label(mbox, text=tr_ui("Клік передається і грі/програмі — вибери кнопку, яка там не потрібна."),
                   foreground="#a2a8b8").grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
@@ -1369,7 +1371,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                   foreground="#a2a8b8").grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 6))
         self.key_vars, self.key_btns = {}, {}
         for i, (action, label) in enumerate(ACTIONS, start=1):
-            ttk.Label(kbox, text=label).grid(row=i, column=0, sticky="w", pady=3)
+            ttk.Label(kbox, text=tr_ui(label), wraplength=270).grid(row=i, column=0, sticky="w", pady=3)
             v = tk.StringVar(value=pretty(self.settings.data["hotkeys"][action]))
             self.key_vars[action] = v
             ttk.Label(kbox, textvariable=v, width=20, anchor="center",
@@ -1389,22 +1391,22 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                   foreground="#a2a8b8", wraplength=570).pack(anchor="w", pady=(4, 10))
         presets = ttk.Frame(f)
         presets.pack(fill="x", pady=(0, 12))
-        for key, label in (("compact", "Компактна"), ("balanced", "Збалансована"),
-                           ("detailed", "Докладна")):
+        for key, label in (("compact", tr_ui("Компактна")), ("balanced", tr_ui("Збалансована")),
+                           ("detailed", tr_ui("Докладна"))):
             ttk.Button(presets, text=label, command=lambda k=key: self.apply_card_preset(k)
                        ).pack(side="left", padx=(0, 6))
         g = ttk.LabelFrame(f, text=tr_ui("Розмір і оформлення"), padding=10)
         g.pack(fill="x")
         rows = [
-            ("Тема", lambda p: self._combo(p, self._var(tk.StringVar, ("popup", "theme"),
-                                                        THEME_NAMES, after), THEME_NAMES, 18)),
-            ("Розмір шрифту", lambda p: ttk.Spinbox(p, from_=9, to=24, width=6,
+            (tr_ui("Тема"), lambda p: self._combo(p, self._var(tk.StringVar, ("popup", "theme"),
+                                                        labels(THEME_NAMES), after), labels(THEME_NAMES), 18)),
+            (tr_ui("Розмір шрифту"), lambda p: ttk.Spinbox(p, from_=9, to=24, width=6,
                                                    textvariable=self._var(tk.IntVar, ("popup", "font_size"), after=after))),
-            ("Ширина картки (px)", lambda p: ttk.Spinbox(p, from_=300, to=900, increment=20, width=6,
+            (tr_ui("Ширина картки (px)"), lambda p: ttk.Spinbox(p, from_=300, to=900, increment=20, width=6,
                                                          textvariable=self._var(tk.IntVar, ("popup", "width"), after=after))),
-            ("Прозорість", lambda p: ttk.Scale(p, from_=0.5, to=1.0, length=160,
+            (tr_ui("Прозорість"), lambda p: ttk.Scale(p, from_=0.5, to=1.0, length=160,
                                                variable=self._var(tk.DoubleVar, ("popup", "opacity"), after=after))),
-            ("Закривати через (с, 0 — ні)", lambda p: ttk.Spinbox(p, from_=0, to=300, width=6,
+            (tr_ui("Закривати через (с, 0 — ні)"), lambda p: ttk.Spinbox(p, from_=0, to=300, width=6,
                                                                   textvariable=self._var(tk.IntVar, ("popup", "timeout")))),
         ]
         for i, (text, make) in enumerate(rows):
@@ -1420,7 +1422,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         content.columnconfigure(0, weight=1)
         content.columnconfigure(1, weight=1)
         for i, (path, label) in enumerate(CARD_CONTENT_OPTIONS):
-            ttk.Checkbutton(content, text=label,
+            ttk.Checkbutton(content, text=tr_ui(label),
                             variable=self._var(tk.BooleanVar, path, after=after)
                             ).grid(row=i // 2, column=i % 2, sticky="w", padx=(0, 10), pady=4)
         ttk.Label(content, text=tr_ui("Приклади й переклад визначення видно, коли увімкнені визначення."),
@@ -1458,14 +1460,14 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         box = ttk.LabelFrame(f, text=tr_ui("Словник"), padding=10)
         box.pack(fill="x")
         ttk.Label(box, text=tr_ui("Переклад на:")).grid(row=0, column=0, sticky="w")
-        self._combo(box, self._var(tk.StringVar, ("languages", "target"), LANG_NAMES,
-                                   self._language_changed), LANG_NAMES, 18
+        self._combo(box, self._var(tk.StringVar, ("languages", "target"), labels(LANG_NAMES),
+                                   self._language_changed), labels(LANG_NAMES), 18
                     ).grid(row=0, column=1, sticky="w", padx=10, pady=3)
         ttk.Button(box, text=tr_ui("Налаштувати вміст картки…"), command=self.open_card_settings
                    ).grid(row=1, column=0, columnspan=2, sticky="w", pady=6)
-        for i, (key, text) in enumerate((("max_translations", "Варіантів перекладу на частину мови"),
-                                         ("max_definitions", "Визначень у згорнутому вигляді"),
-                                         ("max_synonyms", "Синонімів у згорнутому вигляді")), start=2):
+        for i, (key, text) in enumerate((("max_translations", tr_ui("Варіантів перекладу на частину мови")),
+                                         ("max_definitions", tr_ui("Визначень у згорнутому вигляді")),
+                                         ("max_synonyms", tr_ui("Синонімів у згорнутому вигляді"))), start=2):
             ttk.Label(box, text=text).grid(row=i, column=0, sticky="w", pady=3)
             ttk.Spinbox(box, from_=1, to=20, width=5,
                         textvariable=self._var(tk.IntVar, ("dictionary", key),
@@ -1500,12 +1502,12 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                    ).grid(row=2, column=0, sticky="w", pady=(8, 0))
         ttk.Button(dl, text=tr_ui("Зберегти ключ"), command=self.retry_deepl_key_storage
                    ).grid(row=4, column=0, sticky="w", pady=(8, 0))
-        self.deepl_var = tk.StringVar(value=self.settings.credential_status)
+        self.deepl_var = tk.StringVar(value=tr_ui(self.settings.credential_status))
         ttk.Label(dl, textvariable=self.deepl_var, wraplength=380, justify="left"
                   ).grid(row=2, column=1, columnspan=2, sticky="w", padx=8, pady=(8, 0))
         ttk.Label(dl, text=tr_ui("DeepL часто краще розуміє контекст: при пошуку слова по OCR "
                           "програма передає йому весь рядок навколо слова, тож «chest» у "
-                          "Minecraft має перекладатися як «сундук». Потрібен безкоштовний ключ "
+                          "Minecraft має перекладатися як «скриня». Потрібен безкоштовний ключ "
                           "«DeepL API Free» (deepl.com → API; до 500 000 символів на місяць, "
                           "при реєстрації можуть попросити картку для верифікації). Текст "
                           "надсилається на сервери DeepL. Windows: ключ зберігається у Credential Manager "
@@ -1528,8 +1530,8 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         ob = ttk.LabelFrame(f, text=tr_ui("Налаштування OCR"), padding=10)
         ob.pack(fill="x", pady=(12, 0))
         ttk.Label(ob, text=tr_ui("Рушій:")).grid(row=0, column=0, sticky="w")
-        self._combo(ob, self._var(tk.StringVar, ("ocr", "engine"), ENGINE_NAMES, self._check_ocr),
-                    ENGINE_NAMES, 14).grid(row=0, column=1, sticky="w", padx=10, pady=3)
+        self._combo(ob, self._var(tk.StringVar, ("ocr", "engine"), labels(ENGINE_NAMES), self._check_ocr),
+                    labels(ENGINE_NAMES), 14).grid(row=0, column=1, sticky="w", padx=10, pady=3)
         ttk.Label(ob, text=tr_ui("Шлях до tesseract:")).grid(row=1, column=0, sticky="w")
         row = ttk.Frame(ob)
         row.grid(row=1, column=1, sticky="w", padx=10)
@@ -1537,8 +1539,8 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                   ).pack(side="left")
         ttk.Button(row, text="…", width=3, command=self.browse_tesseract).pack(side="left", padx=4)
         for i, (key, text, lo, hi, inc) in enumerate((
-                ("region_w", "Ширина області пошуку слова (px)", 200, 2000, 50),
-                ("region_h", "Висота області пошуку слова (px)", 40, 600, 10)), start=2):
+                ("region_w", tr_ui("Ширина області пошуку слова (px)"), 200, 2000, 50),
+                ("region_h", tr_ui("Висота області пошуку слова (px)"), 40, 600, 10)), start=2):
             ttk.Label(ob, text=text).grid(row=i, column=0, sticky="w", pady=3)
             ttk.Spinbox(ob, from_=lo, to=hi, increment=inc, width=7,
                         textvariable=self._var(tk.IntVar, ("ocr", key))
@@ -1586,7 +1588,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
             self.root.after_cancel(self._config_save_timer)
             self._config_save_timer = None
         saved = self.settings.save_config(self.settings.data, retry_provider=provider)
-        return self.settings.credentials.status(provider) if saved else "Не вдалося записати налаштування. Дивись журнал."
+        return tr_ui(self.settings.credentials.status(provider)) if saved else tr_ui("Не вдалося записати налаштування. Дивись журнал.")
 
     def retry_deepl_key_storage(self):
         """Retry protected storage only for a key action, never a checkbox save."""
@@ -1594,57 +1596,61 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
             self.root.after_cancel(self._config_save_timer)
             self._config_save_timer = None
         saved = self.settings.save_config(self.settings.data, retry_key=True)
-        self.deepl_var.set(self.settings.credential_status if saved else
-                          "Не вдалося зберегти налаштування. Дивись журнал.")
+        self.deepl_var.set(tr_ui(self.settings.credential_status) if saved else
+                          tr_ui("Не вдалося зберегти налаштування. Дивись журнал."))
 
     def check_deepl(self):
-        self.deepl_var.set("Перевіряю…")
+        self.deepl_var.set(tr_ui("Перевіряю…"))
 
         def work():
             try:
                 used, limit = self.providers.deepl_usage()
-                txt = (f"✓ Ключ працює. Використано {used:,} з {limit:,} символів за місяць"
+                txt = (tr_ui("✓ Ключ працює. Використано {used:,} з {limit:,} символів за місяць").format(
+                           used=used, limit=limit)
                        ).replace(",", " ")
             except DeeplError as e:
                 txt = f"✗ {e}"
             except Exception as e:
-                txt = f"✗ Не вдалося перевірити: {type(e).__name__}: {e}"
+                txt = tr_ui("✗ Не вдалося перевірити: {kind}: {error}").format(
+                          kind=type(e).__name__, error=e)
             self.events.put(as_event(("deepl_status", txt)))
         threading.Thread(target=work, daemon=True).start()
 
     def _refresh_status(self):
-        self.status_var.set("⏸ На паузі" if self.paused else "● Працює")
+        self.status_var.set(tr_ui("⏸ На паузі") if self.paused else tr_ui("● Працює"))
 
     def _refresh_hint(self):
         parts = []
         if self.settings.data["auto"]["enabled"]:
-            parts.append("Виділи текст мишею (або двічі клацни по слову) — картка з'явиться сама.")
+            parts.append(tr_ui("Виділи текст мишею (або двічі клацни по слову) — картка з'явиться сама."))
         btn = self.settings.data["mouse"]["button"]
         if btn != "none":
-            names = {v: k for k, v in MOUSE_BTN_NAMES.items()}
+            names = {v: k for k, v in labels(MOUSE_BTN_NAMES).items()}
             mod = self.settings.data["mouse"]["modifier"]
             mod_txt = "" if mod == "none" else f"{mod.capitalize()} + "
-            parts.append(f"Наведи курсор на слово і натисни: {mod_txt}{names[btn]}.")
+            parts.append(tr_ui("Наведи курсор на слово і натисни: {mod_txt}{btn}.").format(
+                             mod_txt=mod_txt, btn=names[btn]))
         hk = self.settings.data["hotkeys"]["lookup_word"]
         if hk:
-            parts.append(f"Або гаряча клавіша: {pretty(hk)}.")
+            parts.append(tr_ui("Або гаряча клавіша: {keys}.").format(keys=pretty(hk)))
         tl = self.settings.data["hotkeys"]["translate_line"]
         if tl:
-            parts.append(f"Переклад усього рядка: {pretty(tl)}.")
+            parts.append(tr_ui("Переклад усього рядка: {keys}.").format(keys=pretty(tl)))
         sr = self.settings.data["hotkeys"]["select_region"]
         if sr:
-            parts.append(f"Виділити рамкою слово чи рядок (як скріншот): {pretty(sr)}.")
+            parts.append(tr_ui("Виділити рамкою слово чи рядок (як скріншот): {keys}.").format(
+                             keys=pretty(sr)))
         if not parts:
-            parts.append("Кнопки пошуку не задано — налаштуй їх на вкладці «Клавіші та миша».")
+            parts.append(tr_ui("Кнопки пошуку не задано — налаштуй їх на вкладці «Клавіші та миша»."))
         self.hint_var.set(" ".join(parts))
 
     def _refresh_cache_label(self):
         kb = self.cache.cache_disk_kb()
-        size = f"{kb:.0f} КБ" if kb < 1024 else f"{kb / 1024:.1f} МБ"
-        self.cache_var.set(f"На диску зараз: {size}  ·  слів у кеші: {len(self.cache.cards)}  ·  "
-                           f"файл: {self.cache._cache_path()}")
+        size = tr_ui("{kb:.0f} КБ").format(kb=kb) if kb < 1024 else tr_ui("{value:.1f} МБ").format(value=kb / 1024)
+        self.cache_var.set(tr_ui("На диску зараз: {size}  ·  слів у кеші: {count}  ·  файл: {cache_path}").format(
+                               size=size, count=len(self.cache.cards), cache_path=self.cache._cache_path()))
 
     def clear_cache(self):
         self.cache.clear_card_cache()
         self._refresh_cache_label()
-        self.toast("Кеш очищено")
+        self.toast(tr_ui("Кеш очищено"))

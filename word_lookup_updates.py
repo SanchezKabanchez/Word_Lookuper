@@ -1,5 +1,6 @@
 """Ask GitHub for the newest published release. Nothing is downloaded or installed."""
 import re
+from word_lookup_i18n import _ as tr_ui
 
 RELEASES_API = "https://api.github.com/repos/SanchezKabanchez/Word_Lookuper/releases/latest"
 RELEASES_PAGE = "https://github.com/SanchezKabanchez/Word_Lookuper/releases/latest"
@@ -24,19 +25,19 @@ def latest_version(config, session, gate) -> str:
     """Return the newest release as "major.minor.patch", or "" if none is published."""
     from wordlookup.network.policy import remote_request
     if config().get("network", {}).get("offline", False):
-        raise UpdateCheckError("Увімкнено офлайн-режим: перевірка оновлень недоступна.")
+        raise UpdateCheckError(tr_ui("Увімкнено офлайн-режим: перевірка оновлень недоступна."))
     import requests
     try:
         response = remote_request(config, session, gate, "get", RELEASES_API, timeout=10)
         if response.status_code == 404:
             return ""
         if response.status_code in (403, 429):
-            raise UpdateCheckError("GitHub тимчасово обмежив запити. Спробуй пізніше.")
+            raise UpdateCheckError(tr_ui("GitHub тимчасово обмежив запити. Спробуй пізніше."))
         response.raise_for_status()
         release = response.json()
     except (requests.RequestException, ValueError) as error:
-        raise UpdateCheckError("Не вдалося зв'язатися з GitHub. Перевір інтернет.") from error
+        raise UpdateCheckError(tr_ui("Не вдалося зв'язатися з GitHub. Перевір інтернет.")) from error
     version = parse_version(release.get("tag_name")) if isinstance(release, dict) else None
     if version is None:
-        raise UpdateCheckError("GitHub повернув незрозумілий номер версії.")
+        raise UpdateCheckError(tr_ui("GitHub повернув незрозумілий номер версії."))
     return ".".join(map(str, version))

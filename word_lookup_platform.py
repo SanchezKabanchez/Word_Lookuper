@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import time
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_profiles import current_profile
 from word_lookup_theme import APP_NAME
 log = logging.getLogger(__name__).info
@@ -169,7 +170,7 @@ def game_detection_reason(name, exe_path, registered=()):
     if re.search(r"-(?:win64|win32)-shipping\.exe$", name):
         return "Unreal Engine Shipping"
     if name in _KNOWN_GAME_EXES:
-        return "відома гра"
+        return tr_ui("відома гра")
     parts = path.split("/")
     for marker, label in ((["steamapps", "common"], "Steam"), (["epic games"], "Epic Games"),
                           (["gog galaxy", "games"], "GOG"), (["gog games"], "GOG"),
@@ -186,7 +187,7 @@ def game_detection_reason(name, exe_path, registered=()):
 def foreground_process_info():
     """Один знімок активного вікна та процесу, без зміни його стану."""
     if not sys.platform.startswith("win"):
-        raise RuntimeError("Пауза процесу гри доступна лише у Windows")
+        raise RuntimeError(tr_ui("Пауза процесу гри доступна лише у Windows"))
     import ctypes
     from ctypes import wintypes
     import psutil
@@ -196,7 +197,7 @@ def foreground_process_info():
     user.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
     user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     if not pid.value or pid.value in (os.getpid(), os.getppid()):
-        raise RuntimeError("Повернись у гру та натисни Ctrl+Alt+R або Ctrl+Alt+G")
+        raise RuntimeError(tr_ui("Повернись у гру та натисни Ctrl+Alt+R або Ctrl+Alt+G"))
     target = psutil.Process(pid.value)
     with target.oneshot():
         info = {"pid": target.pid, "created": target.create_time(), "name": target.name(),
@@ -206,7 +207,7 @@ def foreground_process_info():
         except psutil.AccessDenied:
             info["exe"] = ""
     if not target.is_running():
-        raise RuntimeError("Процес завершився під час визначення гри")
+        raise RuntimeError(tr_ui("Процес завершився під час визначення гри"))
     return info
 
 def foreground_game(expected_exe=""):
@@ -215,25 +216,25 @@ def foreground_game(expected_exe=""):
     _last_game_detection = {}
     info = foreground_process_info()
     if info["pid"] in (0, os.getpid(), os.getppid()) or non_game_process(info["name"], info["exe"]):
-        raise RuntimeError("Це службова або звичайна програма; повернись у вікно гри")
+        raise RuntimeError(tr_ui("Це службова або звичайна програма; повернись у вікно гри"))
     name = expected_exe.strip().casefold()
     if name:
         if (not name.endswith(".exe") or len(name) <= 4 or ntpath.basename(name) != name
                 or ntpath.splitdrive(name)[0] or non_game_process(name)):
-            raise RuntimeError("Укажи точну назву процесу гри, наприклад HogwartsLegacy.exe")
+            raise RuntimeError(tr_ui("Укажи точну назву процесу гри, наприклад HogwartsLegacy.exe"))
         if info["name"].casefold() != name:
-            raise RuntimeError("Активне вікно не належить грі, указаній у налаштуваннях")
-        reason = "ручний вибір"
+            raise RuntimeError(tr_ui("Активне вікно не належить грі, указаній у налаштуваннях"))
+        reason = tr_ui("ручний вибір")
     else:
         reason = game_detection_reason(info["name"], info["exe"], registered_game_paths())
         if not reason:
-            raise RuntimeError("Не вдалося впевнено розпізнати гру в активному вікні. "
-                               "Вимкни автовизначення й укажи її .exe вручну.")
+            raise RuntimeError(tr_ui("Не вдалося впевнено розпізнати гру в активному вікні. "
+                               "Вимкни автовизначення й укажи її .exe вручну."))
     import psutil
     if info["status"] == psutil.STATUS_STOPPED:
-        raise RuntimeError("Цей процес уже призупинений іншим інструментом")
+        raise RuntimeError(tr_ui("Цей процес уже призупинений іншим інструментом"))
     if _foreground_window() != info["hwnd"]:
-        raise RuntimeError("Активне вікно змінилось. Повернись у гру й повтори гарячу клавішу.")
+        raise RuntimeError(tr_ui("Активне вікно змінилось. Повернись у гру й повтори гарячу клавішу."))
     _last_game_detection = {**info, "reason": reason}
     return info["pid"], info["created"], info["hwnd"]
 

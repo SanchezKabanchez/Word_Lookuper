@@ -4,6 +4,7 @@ import re
 import sys
 import json
 from datetime import datetime
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_credentials import safe_settings
 from word_lookup_version import __version__
 
@@ -46,8 +47,10 @@ class Support:
     def diagnostic_report(self, max_lines: int = 250) -> str:
         """Текст для вставки в чат: система, налаштування (ключ DeepL приховано), останні події."""
         safe = safe_settings(self.settings.data, "***")
-        head = [f"Word Lookup — звіт {datetime.now():%Y-%m-%d %H:%M:%S}",
-                f"Версія: {__version__}; система: {sys.platform}, Python {sys.version.split()[0]}",
-                "Налаштування: " + json.dumps(safe, ensure_ascii=False)]
+        head = [tr_ui("Word Lookup — звіт {date:%Y-%m-%d %H:%M:%S}").format(date=datetime.now()),
+                tr_ui("Версія: {version}; система: {platform}, Python {python}").format(
+                    version=__version__, platform=sys.platform, python=sys.version.split()[0]),
+                tr_ui("Налаштування: ") + json.dumps(safe, ensure_ascii=False)]
         tail = self.read_log_tail(max_lines)
-        return "\n".join(head + ["", f"Останні події журналу ({len(tail)} рядків):"] + tail)
+        return "\n".join(head + ["", tr_ui("Останні події журналу ({count} рядків):").format(
+                                         count=len(tail))] + tail)

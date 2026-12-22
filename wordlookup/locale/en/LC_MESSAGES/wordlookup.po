@@ -3,17 +3,575 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: en\n"
 
+msgid "\n\nЗнімок із рамками слів: {path}"
+msgstr "\n\nScreenshot with word boxes: {path}"
+
+msgid "\nПотрібен хоча б один рушій. {hint}"
+msgstr "\nAt least one engine is required. {hint}"
+
+msgid "\nФайл: "
+msgstr "\nFile: "
+
+msgid " (локальний сервер може працювати без ключа)"
+msgstr " (a local server may work without a key)"
+
+msgid " · час повторити: {due}"
+msgstr " · due for review: {due}"
+
+msgid " Натисни «Оновити», щоб скинути фільтри."
+msgstr " Press “Refresh” to reset the filters."
+
+msgid " Резервне джерело (Datamuse) теж не знайшло визначень."
+msgstr " The backup source (Datamuse) found no definitions either."
+
+msgid "(переклад відсутній — видали це слово зі списку й збережи ще раз)"
+msgstr "(no translation — delete this word from the list and save it again)"
+
+msgid ", {count} груп"
+msgstr ", groups: {count}"
+
+msgid "1. Відкрий каталог і завантаж файл для пари:"
+msgstr "1. Open the catalog and download the file for this pair:"
+
+msgid "2. Повернись сюди й вибери завантажений файл .argosmodel."
+msgstr "2. Come back and choose the downloaded .argosmodel file."
+
+msgid "API відповідає: "
+msgstr "The API responds: "
+
+msgid "API не повернув переклад."
+msgstr "The API returned no translation."
+
+msgid "API-ключ"
+msgstr "API key"
+
+msgid "API-ключ:"
+msgstr "API key:"
+
+msgid "Anki не додала нотатку"
+msgstr "Anki did not add the note"
+
+msgid "Anki недоступна. Запусти Anki з доповненням AnkiConnect на цьому ж комп'ютері (порт 8765)."
+msgstr "Anki is unavailable. Start Anki with the AnkiConnect add-on on this computer (port 8765)."
+
+msgid "Anki — тег гри для карток"
+msgstr "Anki — game tag for cards"
+
+msgid "AnkiConnect не підтвердив запис зображення"
+msgstr "AnkiConnect did not confirm that the image was saved"
+
+msgid "AnkiConnect повернув некоректну відповідь"
+msgstr "AnkiConnect returned an invalid response"
+
+msgid "AnkiConnect повернув перенаправлення; його відхилено"
+msgstr "AnkiConnect returned a redirect; it was rejected"
+
+msgid "Argos (локально)"
+msgstr "Argos (local)"
+
+msgid "Ctrl+Alt+R → ←/→ слова, ↑/↓ рядки, Enter — картка, Esc — закрити."
+msgstr "Ctrl+Alt+R → ←/→ words, ↑/↓ lines, Enter — card, Esc — close."
+
+msgid "Datamuse (слова й синоніми)"
+msgstr "Datamuse (words and synonyms)"
+
+msgid "DeepL (потрібен увімкнений ключ нижче)"
+msgstr "DeepL (requires an enabled key below)"
+
+msgid "DeepL часто краще розуміє контекст: при пошуку слова по OCR програма передає йому весь рядок навколо слова, тож «chest» у Minecraft має перекладатися як «скриня». Потрібен безкоштовний ключ «DeepL API Free» (deepl.com → API; до 500 000 символів на місяць, при реєстрації можуть попросити картку для верифікації). Текст надсилається на сервери DeepL. Windows: ключ зберігається у Credential Manager або в локальному файлі, зашифрованому Windows DPAPI для твого облікового запису. macOS використовує Keychain, Linux — Secret Service за наявності розблокованого сховища сеансу. Ключ підхоплюється після запуску. Без захищеного сховища — лише цей сеанс, без запису у config.json. Якщо DeepL недоступний або ліміт вичерпано, резервні джерела працюють лише коли їх дозволено вище."
+msgstr "DeepL is often better at context: when a word is looked up with OCR, the program sends the whole line around it, so “chest” in Minecraft should be translated as a box, not a body part. You need a free “DeepL API Free” key (deepl.com → API; up to 500,000 characters a month, a card may be requested for verification at sign-up). The text is sent to DeepL servers. Windows: the key is kept in Credential Manager or in a local file encrypted with Windows DPAPI for your account. macOS uses Keychain, Linux uses Secret Service when the session store is unlocked. The key is loaded at startup. Without a protected store it lasts for this session only and is never written to config.json. If DeepL is unavailable or the limit is used up, backup sources work only if they are allowed above."
+
+msgid "DeepL — переклад з урахуванням контексту (необов'язково)"
+msgstr "DeepL — context-aware translation (optional)"
+
+msgid "GitHub повернув незрозумілий номер версії."
+msgstr "GitHub returned an unreadable version number."
+
+msgid "GitHub тимчасово обмежив запити. Спробуй пізніше."
+msgstr "GitHub is temporarily limiting requests. Try again later."
+
+msgid "Google (неофіційні адреси, доступність може змінюватися)"
+msgstr "Google (unofficial addresses, availability may change)"
+
+msgid "Google Cloud Translation — офіційний API"
+msgstr "Google Cloud Translation — official API"
+
+msgid "Google Cloud не повернув переклад."
+msgstr "Google Cloud returned no translation."
+
+msgid "Google GTX: несумісний формат відповіді"
+msgstr "Google GTX: incompatible response format"
+
+msgid "Google GTX: несумісний формат сегментів"
+msgstr "Google GTX: incompatible segment format"
+
+msgid "Google GTX: порожня відповідь"
+msgstr "Google GTX: empty response"
+
+msgid "HTTPS або локальний HTTP, наприклад http://127.0.0.1:5000"
+msgstr "HTTPS or local HTTP, for example http://127.0.0.1:5000"
+
+msgid "LibreTranslate потребує HTTPS або локального HTTP-сервера."
+msgstr "LibreTranslate requires HTTPS or a local HTTP server."
+
+msgid "LibreTranslate — власний сервер або API"
+msgstr "LibreTranslate — your own server or API"
+
+msgid "MyMemory: ліміт"
+msgstr "MyMemory: limit reached"
+
+msgid "OCR не бачить тексту тут — спробуй «Діагностика OCR»"
+msgstr "OCR sees no text here — try “OCR diagnostics”"
+
+msgid "OCR нічого не розпізнав. Відкрий знімок: якщо він чорний — гра в повноекранному режимі (потрібен borderless); якщо текст видно — збільш «Збільшення знімка» до 3 або спробуй Tesseract."
+msgstr "OCR recognized nothing. Open the screenshot: if it is black, the game runs in fullscreen mode (borderless is required); if the text is visible, set “Screenshot upscaling” to 3 or try Tesseract."
+
+msgid "Open English WordNet: визначення, синоніми й транскрипція без інтернету."
+msgstr "Open English WordNet: definitions, synonyms and transcription without the internet."
+
+msgid "RapidOCR масштабує знімок сам; збільшення потрібне лише для Tesseract."
+msgstr "RapidOCR scales the screenshot itself; upscaling is only needed for Tesseract."
+
+msgid "Tesseract перевищив тайм-аут {timeout:g} с"
+msgstr "Tesseract exceeded the {timeout:g} s time limit"
+
+msgid "Word Lookup читає англійський текст на екрані й показує переклад, визначення та приклади просто поверх гри."
+msgstr "Word Lookup reads English text on the screen and shows the translation, definitions and examples right over the game."
+
+msgid "Word Lookup — звіт {date:%Y-%m-%d %H:%M:%S}"
+msgstr "Word Lookup — report {date:%Y-%m-%d %H:%M:%S}"
+
+msgid "dictionaryapi.dev (визначення й аудіо)"
+msgstr "dictionaryapi.dev (definitions and audio)"
+
+msgid "pytesseract не встановлено"
+msgstr "pytesseract is not installed"
+
+msgid "{days} дн"
+msgstr "{days} d"
+
+msgid "{hours} год"
+msgstr "{hours} h"
+
+msgid "{kb:.0f} КБ"
+msgstr "{kb:.0f} KB"
+
+msgid "{key}: допустимо {low}–{high} px"
+msgstr "{key}: allowed range is {low}–{high} px"
+
+msgid "{minutes} хв"
+msgstr "{minutes} min"
+
+msgid "{months} міс"
+msgstr "{months} mo"
+
+msgid "{name}: розпізнано слів — {count}{sample}"
+msgstr "{name}: words recognized — {count}{sample}"
+
+msgid "{value:.1f} МБ"
+msgstr "{value:.1f} MB"
+
+msgid "{years} р"
+msgstr "{years} y"
+
+msgid "«{keys}» вже призначено для дії:\n{label}"
+msgstr "“{keys}” is already assigned to:\n{label}"
+
+msgid "Є незбережені зміни."
+msgstr "There are unsaved changes."
+
+msgid "Ігри"
+msgstr "Games"
+
+msgid "Імпортувати модель…"
+msgstr "Import model…"
+
+msgid "Іноді OCR губить пробіл між двома сусідніми словами. Ця перевірка шукає видиму прогалину на зображенні й уточнює лише те слово, де курсор. Вимкни, якщо вона починає помилятись на звичайних словах."
+msgstr "OCR sometimes loses the space between two words. This check looks for a visible gap in the image and refines only the word under the cursor. Turn it off if it starts to misread ordinary words."
+
+msgid "Інші варіанти перекладу"
+msgstr "Other translations"
+
+msgid "Іспанська"
+msgstr "Spanish"
+
+msgid "Італійська"
+msgstr "Italian"
+
+msgid "Або гаряча клавіша: {keys}."
+msgstr "Or use the hotkey: {keys}."
+
+msgid "Авто"
+msgstr "Auto"
+
+msgid "Автоматичний словник при виділенні тексту"
+msgstr "Automatic dictionary for selected text"
+
+msgid "Автоматично визначати активну гру"
+msgstr "Detect the active game automatically"
+
+msgid "Активне вікно змінилось. Повернись у гру й повтори гарячу клавішу."
+msgstr "The active window changed. Return to the game and press the hotkey again."
+
+msgid "Активне вікно змінилося — паузу попередньої гри завершено. Повтори пошук у грі."
+msgstr "The active window changed — the previous game was resumed. Repeat the lookup in the game."
+
+msgid "Активне вікно не належить грі, указаній у налаштуваннях"
+msgstr "The active window does not belong to the game set in the settings"
+
+msgid "Активну гру визначено"
+msgstr "Active game detected"
+
+msgid "Англійська → Переклад"
+msgstr "English → Translation"
+
+msgid "Англійський словник не відповів — можливо, повільна мережа."
+msgstr "The English dictionary did not respond — the network may be slow."
+
+msgid "Антоніми"
+msgstr "Antonyms"
+
+msgid "Архів повинен містити одну модель з metadata.json."
+msgstr "The archive must contain one model with metadata.json."
+
+msgid "Аудіо Google вимкнено разом із джерелом Google."
+msgstr "Google audio is turned off together with the Google source."
+
+msgid "Без клавіші"
+msgstr "No key"
+
+msgid "Брати визначення з локального словника, коли онлайн-словник не відповів"
+msgstr "Use the local dictionary for definitions when the online dictionary does not respond"
+
+msgid "Буфер обміну недоступний: {error}"
+msgstr "Clipboard unavailable: {error}"
+
+msgid "Бібліотека / резервна копія JSON"
+msgstr "Library / JSON backup"
+
+msgid "Бібліотека · {total} слів"
+msgstr "Library · words: {total}"
+
+msgid "Бібліотека порожня. Натисни ⭐ у картці слова чи фрази або «Відновити з файлу…», якщо слова були збережені раніше."
+msgstr "The library is empty. Press ⭐ in a word or phrase card, or “Restore from file…” if you saved words before."
+
+msgid "Бібліотека — Word Lookup"
+msgstr "Library — Word Lookup"
+
+msgid "Бібліотека →"
+msgstr "Library →"
+
+msgid "Бібліотеку записано, але не вдалося перевірити файл. Натисни «Оновити»."
+msgstr "The library was written, but the file could not be verified. Press “Refresh”."
+
+msgid "Бібліотеку змінила інша копія програми. Закрий її та повтори відновлення."
+msgstr "The library was changed by another copy of the program. Close it and repeat the restore."
+
+msgid "Бічна кнопка «вперед»"
+msgstr "Side button “forward”"
+
+msgid "Бічна кнопка «назад»"
+msgstr "Side button “back”"
+
+msgid "Важко"
+msgstr "Hard"
+
+msgid "Варіантів перекладу на частину мови"
+msgstr "Translations per part of speech"
+
+msgid "Введи одне англійське слово"
+msgstr "Enter one English word"
+
+msgid "Версія {version}"
+msgstr "Version {version}"
+
+msgid "Версія {version} — найновіша."
+msgstr "Version {version} is the latest."
+
+msgid "Версія {version}. Доступна {found}."
+msgstr "Version {version}. {found} is available."
+
+msgid "Версія {version}. Опублікованих випусків ще немає."
+msgstr "Version {version}. No releases have been published yet."
+
+msgid "Версія: {version}; система: {platform}, Python {python}"
+msgstr "Version: {version}; system: {platform}, Python {python}"
+
+msgid "Вибери .argosmodel розміром до 512 МБ."
+msgstr "Choose an .argosmodel file of up to 512 MB."
+
+msgid "Вибери клавіатуру або наведення"
+msgstr "Choose keyboard or hover"
+
+msgid "Вибери модель Argos"
+msgstr "Choose an Argos model"
+
+msgid "Вибери профіль у списку, щоб видалити."
+msgstr "Choose a profile in the list to delete it."
+
+msgid "Вибраний файл не містить збережених слів."
+msgstr "The chosen file contains no saved words."
+
+msgid "Вибрати знайдені"
+msgstr "Select found"
+
+msgid "Вибрати слово клавіатурою / областю на стоп-кадрі"
+msgstr "Choose a word with the keyboard / by area on a frozen frame"
+
+msgid "Вибір"
+msgstr "Select"
+
+msgid "Вибір на стоп-кадрі:"
+msgstr "Selection on the frozen frame:"
+
+msgid "Вибір слова"
+msgstr "Word selection"
+
+msgid "Вибір слова:"
+msgstr "Word selection:"
+
+msgid "Вивчаю"
+msgstr "Learning"
+
 msgid "Вигляд ▾"
-msgstr "Appearance \u25be"
+msgstr "View ▾"
 
 msgid "Видалити"
 msgstr "Delete"
 
-msgid "Всі слова"
-msgstr "All words"
+msgid "Видалити профіль"
+msgstr "Delete profile"
+
+msgid "Виділи слово чи фразу мишею (перетягуванням) або клацни двічі по слову — і картка з'явиться сама. Працює там, де текст можна виділити насправді: у браузері, PDF, Word тощо. Для гри, де текст не виділити, лишається пошук по наведенню курсора вище."
+msgstr "Select a word or phrase with the mouse (drag), or double-click a word, and the card appears by itself. Works where text can really be selected: in a browser, PDF, Word and so on. For a game where text cannot be selected, use the lookup under the cursor instead."
+
+msgid "Виділи текст мишею (або двічі клацни по слову) — картка з'явиться сама."
+msgstr "Select text with the mouse (or double-click a word) — the card appears by itself."
+
+msgid "Виділити рамкою слово чи рядок (як скріншот): {keys}."
+msgstr "Frame a word or line (like a screenshot): {keys}."
+
+msgid "Визначення англійською"
+msgstr "Definitions in English"
+
+msgid "Визначення: Open English WordNet (локально)"
+msgstr "Definitions: Open English WordNet (local)"
+
+msgid "Визначено: {title} · {name} · {reason}"
+msgstr "Detected: {title} · {name} · {reason}"
+
+msgid "Визначень у згорнутому вигляді"
+msgstr "Definitions in the collapsed view"
+
+msgid "Вийти"
+msgstr "Exit"
+
+msgid "Вийти з програми"
+msgstr "Exit the program"
+
+msgid "Використовувати DeepL, коли ключ вказано"
+msgstr "Use DeepL when a key is set"
+
+msgid "Використовувати встановлені локальні моделі"
+msgstr "Use installed local models"
+
+msgid "Використовувати локальну модель"
+msgstr "Use a local model"
+
+msgid "Вимкнено"
+msgstr "Off"
+
+msgid "Виправити слово"
+msgstr "Correct the word"
+
+msgid "Висота області пошуку слова (px)"
+msgstr "Word search area height (px)"
+
+msgid "Вкажи tesseract (.exe)"
+msgstr "Locate tesseract (.exe)"
+
+msgid "Вкажи ключ і дозволь джерело вище."
+msgstr "Enter a key and allow the source above."
+
+msgid "Власні нотатки"
+msgstr "My notes"
+
+msgid "Вручну (.exe):"
+msgstr "Manually (.exe):"
+
+msgid "Встанови rapidocr-onnxruntime==1.4.4 для обмеження CPU"
+msgstr "Install rapidocr-onnxruntime==1.4.4 to limit CPU use"
+
+msgid "Встанови в цей Python:\n\"{executable}\" -m pip install {packages}"
+msgstr "Install into this Python:\n\"{executable}\" -m pip install {packages}"
+
+msgid "Встанови офлайн-додаток через install_offline.bat."
+msgstr "Install the offline add-on with install_offline.bat."
+
+msgid "Встановлюю локальну модель…"
+msgstr "Installing the local model…"
+
+msgid "Відкрити зображення"
+msgstr "Open image"
+
+msgid "Відкрити майстер налаштування"
+msgstr "Open the setup guide"
+
+msgid "Відкрити налаштування"
+msgstr "Open settings"
+
+msgid "Відкрити файл журналу"
+msgstr "Open log file"
+
+msgid "Відкріпити"
+msgstr "Unpin"
+
+msgid "Відкріпити курсор (зняти обмеження, яким гра тримає мишу в центрі)"
+msgstr "Release the cursor (remove the limit a game uses to hold the mouse in the center)"
+
+msgid "Відновити автоматично через, с:"
+msgstr "Resume automatically after, s:"
+
+msgid "Відновити гру зараз"
+msgstr "Resume the game now"
 
 msgid "Відновити з файлу…"
-msgstr "Restore from file\u2026"
+msgstr "Restore from file…"
+
+msgid "Відновити призупинену гру й закрити накладку"
+msgstr "Resume the paused game and close the overlay"
+
+msgid "Відновити слова зі saved_words.json або резервної копії"
+msgstr "Restore words from saved_words.json or a backup"
+
+msgid "Відповідь джерела перевищує 2 МБ."
+msgstr "The source response is larger than 2 MB."
+
+msgid "Гаряча клавіша:"
+msgstr "Hotkey:"
+
+msgid "Гарячі клавіші"
+msgstr "Hotkeys"
+
+msgid "Головна"
+msgstr "Home"
+
+msgid "Головне вікно можна закрити: програма працюватиме далі у фоні. Усе це є й у звичайних налаштуваннях."
+msgstr "You can close the main window: the program keeps working in the background. Everything here is also available in the ordinary settings."
+
+msgid "Готово"
+msgstr "Done"
+
+msgid "Гра"
+msgstr "Game"
+
+msgid "Гра визначається при натисканні гарячої клавіші у її вікні."
+msgstr "The game is detected when you press the hotkey in its window."
+
+msgid "Гра з захопленою мишею (наприклад, Cyberpunk 2077)"
+msgstr "Game with a captured mouse (for example, Cyberpunk 2077)"
+
+msgid "Гра призупинена · Esc — закрити переклад і відновити гру"
+msgstr "Game paused · Esc — close the translation and resume the game"
+
+msgid "Гра: {source}"
+msgstr "Game: {source}"
+
+msgid "Далі"
+msgstr "Next"
+
+msgid "Джерела перекладу тимчасово обмежили запити з твоєї адреси. Спробуй за кілька хвилин або зміни мережу (VPN, мобільний інтернет)."
+msgstr "Translation sources are temporarily limiting requests from your address. Try again in a few minutes or change the network (VPN, mobile internet)."
+
+msgid "Джерело / гра"
+msgstr "Source / game"
+
+msgid "Джерело {provider} вимкнено в налаштуваннях мережі."
+msgstr "The source {provider} is turned off in the network settings."
+
+msgid "Джерело повернуло невідомий формат аудіо."
+msgstr "The source returned an unknown audio format."
+
+msgid "Для .apkg потрібна бібліотека genanki. {hint}"
+msgstr ".apkg export requires the genanki library. {hint}"
+
+msgid "Для вибору слова захоплювати лише активний монітор"
+msgstr "Capture only the active monitor for word selection"
+
+msgid "Для готового файлу колоди (.apkg) бракує бібліотеки genanki.\n\n{hint}\n\nА поки що можна скористатись кнопкою «Експорт .txt» — вона працює без додаткових бібліотек."
+msgstr "A ready-made deck file (.apkg) requires the genanki library.\n\n{hint}\n\nMeanwhile you can use the “Export .txt” button — it works without extra libraries."
+
+msgid "Для літер і цифр потрібна хоча б одна клавіша-модифікатор (Ctrl, Alt, Shift)."
+msgstr "Letters and digits need at least one modifier key (Ctrl, Alt, Shift)."
+
+msgid "Для обмеження CPU встанови rapidocr-onnxruntime==1.4.4"
+msgstr "To limit CPU use, install rapidocr-onnxruntime==1.4.4"
+
+msgid "Для передавання відкрий Anki з AnkiConnect на цьому ПК."
+msgstr "To send words, open Anki with AnkiConnect on this PC."
+
+msgid "Для цього слова немає озвучення."
+msgstr "There is no audio for this word."
+
+msgid "До закриття картки / Esc (з лімітом)"
+msgstr "Until the card is closed / Esc (with a limit)"
+
+msgid "Добре"
+msgstr "Good"
+
+msgid "Додано: {added} · Оновлено: {updated} · Помилок: {failed}"
+msgstr "Added: {added} · Updated: {updated} · Errors: {failed}"
+
+msgid "Додати зображення…"
+msgstr "Add image…"
+
+msgid "Додати останній OCR-фрагмент екрана з рамками слів (може містити приватний текст)"
+msgstr "Include the last OCR screen fragment with word boxes (may contain private text)"
+
+msgid "Додатково"
+msgstr "Advanced"
+
+msgid "Додаткові варіанти перекладу"
+msgstr "Additional translations"
+
+msgid "Додаток доступний."
+msgstr "The add-on is available."
+
+msgid "Додаток не встановлено: запусти install_offline.bat."
+msgstr "The add-on is not installed: run install_offline.bat."
+
+msgid "Дозволити цьому джерелу отримувати слово й контекст"
+msgstr "Allow this source to receive the word and its context"
+
+msgid "Докладна"
+msgstr "Detailed"
+
+msgid "Доступна нова версія {version}. Відкрий налаштування, щоб завантажити."
+msgstr "Version {version} is available. Open the settings to download it."
+
+msgid "Дуже часте"
+msgstr "Very common"
+
+msgid "Діагностика OCR (3 с)"
+msgstr "OCR diagnostics (3 s)"
+
+msgid "Діагностика OCR: наведи курсор на текст… {count}"
+msgstr "OCR diagnostics: point at the text… {count}"
+
+msgid "Діагностика словника"
+msgstr "Dictionary diagnostics"
+
+msgid "Діагностика: натисни, наведи курсор на текст — за 3 секунди буде знімок і звіт, що саме бачить OCR."
+msgstr "Diagnostics: press the button and point at the text — in 3 seconds you get a screenshot and a report of what OCR sees."
+
+msgid "Діагностичний пакет ZIP"
+msgstr "Diagnostic ZIP package"
+
+msgid "Діагностичний пакет збережено. Переглянь перед надсиланням."
+msgstr "The diagnostic package was saved. Review it before sending."
+
+msgid "Екран одразу заморожується на місці — тому підказка (тултіп), яка в грі зникає при русі миші, залишиться на скріншоті, поки ти спокійно виділяєш потрібне слово."
+msgstr "The screen freezes immediately, so a tooltip that disappears in the game when the mouse moves stays in the screenshot while you calmly select the word."
 
 msgid "Експорт .apkg"
 msgstr "Export .apkg"
@@ -21,30 +579,1410 @@ msgstr "Export .apkg"
 msgid "Експорт .txt"
 msgstr "Export .txt"
 
-msgid "Закрити"
-msgstr "Close"
+msgid "Експорт в Anki"
+msgstr "Export to Anki"
+
+msgid "Експорт в Anki (готова колода)"
+msgstr "Export to Anki (ready-made deck)"
+
+msgid "Жодне джерело визначень не працює — лишиться тільки переклад. Спробуй ще раз пізніше або зміни мережу (VPN/мобільний інтернет)."
+msgstr "No definition source works — only the translation will be available. Try again later or change the network (VPN/mobile internet)."
+
+msgid "Журнал (щоб розібратись, що пішло не так)"
+msgstr "Log (to find out what went wrong)"
+
+msgid "Журнал містить шукані слова й частини тексту. Переглянь звіт перед надсиланням. Ключ DeepL приховано; файл обмежений ~600 КБ."
+msgstr "The log contains the words you looked up and fragments of text. Review the report before sending it. The DeepL key is hidden; the file is limited to ~600 KB."
+
+msgid "Журнал ще порожній."
+msgstr "The log is still empty."
+
+msgid "Журнал і його попередню копію очищено."
+msgstr "The log and its previous copy were cleared."
+
+msgid "За абеткою"
+msgstr "Alphabetical"
+
+msgid "Забагато перенаправлень джерела словника"
+msgstr "Too many redirects from the dictionary source"
+
+msgid "Завантаження…"
+msgstr "Loading…"
+
+msgid "Завантажити {version}"
+msgstr "Download {version}"
+
+msgid "Завантажую визначення…"
+msgstr "Loading definitions…"
+
+msgid "Завеликий архів моделі."
+msgstr "The model archive is too large."
+
+msgid "Завеликий текст для локального перекладу."
+msgstr "The text is too long for local translation."
+
+msgid "Завеликий текст для локальної моделі."
+msgstr "The text is too long for the local model."
+
+msgid "Завеликий текст для мобільного перекладача"
+msgstr "The text is too long for the mobile translator"
+
+msgid "Завеликі метадані локальної моделі."
+msgstr "The local model metadata is too large."
+
+msgid "Загальне"
+msgstr "General"
+
+msgid "Закривати через (с, 0 — ні)"
+msgstr "Close after (s, 0 — never)"
+
+msgid "Закрити картку"
+msgstr "Close the card"
 
 msgid "Закріпити"
 msgstr "Pin"
 
+msgid "Записати"
+msgstr "Record"
+
+msgid "Записувати часову шкалу OCR, паузи та ресурсів для діагностики"
+msgstr "Record a timeline of OCR, pauses and resources for diagnostics"
+
+msgid "Запит до невідомого джерела або перенаправлення між джерелами заблоковано."
+msgstr "A request to an unknown source or a redirect between sources was blocked."
+
+msgid "Запускати згорнутою"
+msgstr "Start minimized"
+
+msgid "Запускати разом із Windows (одразу у фоні)"
+msgstr "Start with Windows (straight to the background)"
+
+msgid "Затримка наведення перед OCR, мс"
+msgstr "Hover delay before OCR, ms"
+
+msgid "Захищене сховище недоступне; ключ працює лише в цьому сеансі."
+msgstr "The protected store is unavailable; the key works for this session only."
+
+msgid "Збалансована"
+msgstr "Balanced"
+
+msgid "Зберегти (Ctrl+S)"
+msgstr "Save (Ctrl+S)"
+
+msgid "Зберегти діагностичний пакет"
+msgstr "Save diagnostic package"
+
+msgid "Зберегти діагностичний пакет…"
+msgstr "Save diagnostic package…"
+
+msgid "Зберегти зміни до картки?"
+msgstr "Save the changes to this card?"
+
 msgid "Зберегти ключ"
 msgstr "Save key"
+
+msgid "Зберегти профіль"
+msgstr "Save profile"
 
 msgid "Зберегти слово"
 msgstr "Save word"
 
+msgid "Збережено"
+msgstr "Saved"
+
+msgid "Збережено {count} слів:\n{path}\n\nПерші рядки файлу (слово ⇥ зворотна сторона):\n{preview}\n\nУ вікні імпорту Anki перевір блок зіставлення полів: «Зворотна сторона» (Back) має бути прив'язана до стовпця 2. Якщо цих слів у колоді вже є — видали старі картки або вибери оновлення існуючих нотаток, інакше Anki може їх пропустити й зворотна сторона лишиться порожньою."
+msgstr "Words saved: {count}\n{path}\n\nFirst lines of the file (word ⇥ back side):\n{preview}\n\nIn the Anki import window, check the field mapping: “Back” must be mapped to column 2. If the deck already has these words, delete the old cards or choose to update existing notes; otherwise Anki may skip them and the back side stays empty."
+
+msgid "Збережено {key}. Застосується при наступному пошуку."
+msgstr "{key} saved. It applies from the next lookup."
+
+msgid "Збери зручну картку"
+msgstr "Build a card that suits you"
+
+msgid "Зберігати до"
+msgstr "Keep up to"
+
+msgid "Зберігати скриншот контексту зі словом (локально, для повторення)"
+msgstr "Save a context screenshot with the word (locally, for reviews)"
+
+msgid "Збільшення знімка (1–4, лише Tesseract)"
+msgstr "Screenshot upscaling (1–4, Tesseract only)"
+
+msgid "Звідки брати переклад"
+msgstr "Where translations come from"
+
+msgid "Звіт містить шукані слова, частини речень і налаштування. Ключ DeepL приховано. Переглянь текст перед надсиланням іншій людині. Скопіювати звіт?"
+msgstr "The report contains the words you looked up, parts of sentences and settings. The DeepL key is hidden. Review the text before sending it to anyone. Copy the report?"
+
+msgid "Звіт скопійовано. Переглянь його перед надсиланням."
+msgstr "The report was copied. Review it before sending."
+
+msgid "Згадай переклад, потім відкрий відповідь."
+msgstr "Recall the translation, then show the answer."
+
+msgid "Згадано: {completed} / {total} · Залишилось: {count}"
+msgstr "Recalled: {completed} / {total} · Left: {count}"
+
+msgid "Згорнути"
+msgstr "Minimize"
+
+msgid "Зміни зберігаються кнопкою або Ctrl+S."
+msgstr "Changes are saved with the button or Ctrl+S."
+
+msgid "Зміни одразу видно у відкритій картці. Власні переклади залишаються збереженими."
+msgstr "Changes appear at once in an open card. Your own translations stay saved."
+
+msgid "Знайдено кілька однакових нотаток; вибери їх вручну в Anki"
+msgstr "Several identical notes were found; choose one manually in Anki"
+
+msgid "Знайдено: {shown} · Обрано: {count}"
+msgstr "Found: {shown} · Selected: {count}"
+
+msgid "Знайти"
+msgstr "Look up"
+
+msgid "Знайти слово під курсором (OCR)"
+msgstr "Look up the word under the cursor (OCR)"
+
+msgid "Знайти →"
+msgstr "Look up →"
+
+msgid "Значення"
+msgstr "Meanings"
+
+msgid "Знаю"
+msgstr "Known"
+
+msgid "Зняти"
+msgstr "Clear"
+
+msgid "Знімок екрана недоступний. {hint}"
+msgstr "Screenshot unavailable. {hint}"
+
+msgid "Зображення"
+msgstr "Images"
+
+msgid "Зображення контексту"
+msgstr "Context image"
+
+msgid "Зображення не додано: {error}"
+msgstr "Image not added: {error}"
+
+msgid "Картка перекладу"
+msgstr "Translation card"
+
+msgid "Каталог моделей (браузер)"
+msgstr "Model catalog (browser)"
+
+msgid "Керований курсор клавіатурою (для ігор із захопленою мишею)"
+msgstr "Keyboard-controlled cursor (for games that capture the mouse)"
+
+msgid "Кеш"
+msgstr "Cache"
+
+msgid "Кеш на диску"
+msgstr "Disk cache"
+
+msgid "Кеш очищено"
+msgstr "Cache cleared"
+
+msgid "Клавіатура"
+msgstr "Keyboard"
+
+msgid "Клавіші та миша"
+msgstr "Keys and mouse"
+
+msgid "Ключ видалено зі сховища."
+msgstr "The key was removed from the store."
+
+msgid "Ключ збережено локально й зашифровано Windows (DPAPI)."
+msgstr "The key is saved locally and encrypted by Windows (DPAPI)."
+
+msgid "Ключ збережено у Secret Service."
+msgstr "The key is saved in Secret Service."
+
+msgid "Ключ збережено у Windows Credential Manager."
+msgstr "The key is saved in Windows Credential Manager."
+
+msgid "Ключ збережено у macOS Keychain."
+msgstr "The key is saved in macOS Keychain."
+
+msgid "Ключ збережено у захищеному сховищі Windows."
+msgstr "The key is saved in the protected Windows store."
+
+msgid "Ключ очищено з програми. Старий запис Credential Manager не вдалося видалити; він більше не завантажуватиметься."
+msgstr "The key was cleared from the program. The old Credential Manager entry could not be deleted; it will no longer be loaded."
+
+msgid "Ключ працює лише в цьому сеансі: захищене збереження недоступне."
+msgstr "The key works for this session only: protected storage is unavailable."
+
+msgid "Клік бачить і гра, тож вибери кнопку, яка в ній не потрібна. Інші комбінації — на вкладці «Клавіші та миша»."
+msgstr "The game sees the click too, so choose a button it does not use. Other shortcuts are on the “Keys and mouse” tab."
+
+msgid "Клік передається і грі/програмі — вибери кнопку, яка там не потрібна."
+msgstr "The click also reaches the game or program — choose a button it does not use."
+
+msgid "Кнопка миші для пошуку слова (наведення, як в іграх)"
+msgstr "Mouse button for word lookup (under the cursor, for games)"
+
+msgid "Кнопка миші:"
+msgstr "Mouse button:"
+
+msgid "Кнопка:"
+msgstr "Button:"
+
+msgid "Кнопки озвучення"
+msgstr "Audio buttons"
+
+msgid "Кнопки пошуку не задано — налаштуй їх на вкладці «Клавіші та миша»."
+msgstr "No lookup buttons are set — configure them on the “Keys and mouse” tab."
+
+msgid "Кожне вже знайдене слово зберігається на диску, щоб наступного разу відкриватись миттєво й без інтернету. Розмір обмежений і зазвичай не перевищує кілька мегабайтів."
+msgstr "Every word you look up is kept on disk, so it opens instantly next time, even offline. The size is limited and usually stays within a few megabytes."
+
+msgid "Колода"
+msgstr "Deck"
+
+msgid "Колода Anki"
+msgstr "Anki deck"
+
+msgid "Колір підсвічування"
+msgstr "Highlight color"
+
+msgid "Компактна"
+msgstr "Compact"
+
+msgid "Контекст із гри"
+msgstr "Context from the game"
+
+msgid "Конфіг пошкоджений; файл збережено, але запис заблоковано."
+msgstr "The settings file is damaged; it was kept, but saving is blocked."
+
+msgid "Конфіг створено новішою версією; цей файл не буде перезаписано."
+msgstr "The settings were created by a newer version; this file will not be overwritten."
+
 msgid "Копіювати"
 msgstr "Copy"
+
+msgid "Крок {index} з {count}"
+msgstr "Step {index} of {count}"
+
+msgid "Курсор відкріплено"
+msgstr "Cursor released"
+
+msgid "Курсор не на слові (OCR бачить {count} слів поруч)"
+msgstr "The cursor is not on a word (OCR sees {count} words nearby)"
+
+msgid "Курсор: {pos}"
+msgstr "Cursor: {pos}"
+
+msgid "Легко"
+msgstr "Easy"
+
+msgid "Лише DeepL"
+msgstr "DeepL only"
+
+msgid "Лише для захоплення кадру"
+msgstr "Only while capturing the frame"
+
+msgid "Лише локально"
+msgstr "Local only"
+
+msgid "Лише на цьому комп'ютері — без інтернету"
+msgstr "On this computer only — without the internet"
+
+msgid "Локальний словник не встановлено: запусти install.bat ще раз."
+msgstr "The local dictionary is not installed: run install.bat again."
+
+msgid "Локальні моделі Argos / CTranslate2 (необов'язково)"
+msgstr "Local Argos / CTranslate2 models (optional)"
+
+msgid "Ліміт офіційного API перекладу."
+msgstr "The official translation API limit was reached."
+
+msgid "Максимальна сторона OCR-знімка, px"
+msgstr "Longest side of the OCR screenshot, px"
+
+msgid "Мережа й джерела даних"
+msgstr "Network and data sources"
+
+msgid "Мобільний перекладач не повернув переклад"
+msgstr "The mobile translator returned no translation"
+
+msgid "Мова"
+msgstr "Language"
+
+msgid "Модель Word Lookup Card має інші поля; її не змінено"
+msgstr "The Word Lookup Card note type has different fields; it was not changed"
+
+msgid "Модель встановлено. Увімкни Argos і вибери відповідну мову."
+msgstr "The model is installed. Enable Argos and choose the matching language."
+
+msgid "Модель для перекладу без інтернету"
+msgstr "Model for translation without the internet"
+
+msgid "Модель не має коректної мовної пари."
+msgstr "The model has no valid language pair."
+
+msgid "НАЛАШТУВАННЯ"
+msgstr "SETTINGS"
+
+msgid "На диску зараз: {size}  ·  слів у кеші: {count}  ·  файл: {cache_path}"
+msgstr "On disk now: {size}  ·  words in cache: {count}  ·  file: {cache_path}"
+
+msgid "На зараз усе повторено. Повторити ці слова достроково?"
+msgstr "Nothing is due right now. Review these words early?"
+
+msgid "Навантаження OCR"
+msgstr "OCR load"
+
+msgid "Наведення мишею"
+msgstr "Mouse hover"
+
+msgid "Наведи курсор на слово й натисни кнопку миші або комбінацію клавіш."
+msgstr "Point at a word and press a mouse button or a key combination."
+
+msgid "Наведи курсор на слово і натисни: {mod_txt}{btn}."
+msgstr "Point at a word and press: {mod_txt}{btn}."
+
+msgid "Наведи курсор на слово — воно підсвітиться  ·  клік лівою кнопкою — шукати  ·  або обведи рамкою кілька слів  ·  Esc / права кнопка — скасувати"
+msgstr "Point at a word to highlight it  ·  left click — look up  ·  or frame several words  ·  Esc / right button — cancel"
+
+msgid "Назад"
+msgstr "Back"
+
+msgid "Назва гри:"
+msgstr "Game title:"
+
+msgid "Налаштування OCR"
+msgstr "OCR settings"
+
+msgid "Налаштування: "
+msgstr "Settings: "
+
+msgid "Налаштувати вміст картки…"
+msgstr "Customize card content…"
+
+msgid "Натисни «Записати», потім комбінацію. Esc — скасувати."
+msgstr "Press “Record”, then the combination. Esc — cancel."
+
+msgid "Натисни…"
+msgstr "Press…"
+
+msgid "Не вдалося (працює лише на Windows)"
+msgstr "Failed (works on Windows only)"
+
+msgid "Не вдалося видалити запис; перевір журнал і доступ до файлу"
+msgstr "The entry could not be deleted; check the log and access to the file"
+
+msgid "Не вдалося видалити ключ зі сховища. Попередній ключ може повернутися після перезапуску."
+msgstr "The key could not be removed from the store. The previous key may return after a restart."
+
+msgid "Не вдалося впевнено розпізнати гру в активному вікні. Вимкни автовизначення й укажи її .exe вручну."
+msgstr "The game in the active window could not be recognized reliably. Turn off automatic detection and enter its .exe manually."
+
+msgid "Не вдалося встановити модель. Перевір офлайн-додаток, файл та журнал."
+msgstr "The model could not be installed. Check the offline add-on, the file and the log."
+
+msgid "Не вдалося відкрити вибір слова: {error}"
+msgstr "Word selection could not be opened: {error}"
+
+msgid "Не вдалося відкрити керований курсор: {error}"
+msgstr "The controlled cursor could not be opened: {error}"
+
+msgid "Не вдалося відновити бібліотеку. Вибери справний saved_words.json або його резервну копію. Перевір доступ до папки й закрий інші копії програми. Попередні дані не замінено."
+msgstr "The library could not be restored. Choose a valid saved_words.json or its backup. Check access to the folder and close other copies of the program. The previous data was not replaced."
+
+msgid "Не вдалося записати зміни. Попередні дані збережено в пам'яті."
+msgstr "The changes could not be written. The previous data is kept in memory."
+
+msgid "Не вдалося записати зображення"
+msgstr "The image could not be written"
+
+msgid "Не вдалося записати налаштування. Дивись журнал."
+msgstr "The settings could not be written. See the log."
+
+msgid "Не вдалося записати пакет. Перевір папку й журнал."
+msgstr "The package could not be written. Check the folder and the log."
+
+msgid "Не вдалося запустити пошук"
+msgstr "The lookup could not be started"
+
+msgid "Не вдалося зберегти «{word}»: {reason}"
+msgstr "“{word}” could not be saved: {reason}"
+
+msgid "Не вдалося зберегти дозаповнення слів; попередні дані відновлено"
+msgstr "The added word details could not be saved; the previous data was restored"
+
+msgid "Не вдалося зберегти знімок: {error}"
+msgstr "The screenshot could not be saved: {error}"
+
+msgid "Не вдалося зберегти налаштування. Дивись журнал."
+msgstr "The settings could not be saved. See the log."
+
+msgid "Не вдалося зв'язатися з GitHub. Перевір інтернет."
+msgstr "Could not reach GitHub. Check the internet connection."
+
+msgid "Не вдалося змінити автозапуск: {error}"
+msgstr "Automatic startup could not be changed: {error}"
+
+msgid "Не вдалося знайти «{word}». Спробуй ще раз."
+msgstr "“{word}” was not found. Try again."
+
+msgid "Не вдалося зробити знімок екрана: {error}"
+msgstr "The screenshot could not be taken: {error}"
+
+msgid "Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."
+msgstr "The frame could not be frozen. Esc — cancel; you can select with the mouse."
+
+msgid "Не вдалося зробити стоп-кадр: {error}"
+msgstr "The frame could not be frozen: {error}"
+
+msgid "Не вдалося очистити журнал: {error}"
+msgstr "The log could not be cleared: {error}"
+
+msgid "Не вдалося перевірити. Перевір дозвіл, адресу, ключ і журнал."
+msgstr "The check failed. Check the permission, address, key and log."
+
+msgid "Не вдалося прочитати бібліотеку. Файл не змінено. Натисни «Оновити» або «Відновити з файлу…»."
+msgstr "The library could not be read. The file was not changed. Press “Refresh” or “Restore from file…”."
+
+msgid "Не вдалося прочитати збережений ключ. Введи його й натисни «Зберегти ключ»."
+msgstr "The saved key could not be read. Enter it and press “Save key”."
+
+msgid "Не вдалося прочитати конфіг; запис заблоковано, щоб зберегти дані."
+msgstr "The settings could not be read; saving is blocked to protect the data."
+
+msgid "Не вдалося підключити керований курсор: {error}"
+msgstr "The controlled cursor could not be connected: {error}"
+
+msgid "Не вдалося підтвердити паузу гри: {error}"
+msgstr "The game pause could not be confirmed: {error}"
+
+msgid "Не вдалося скопіювати: {error}"
+msgstr "Could not copy: {error}"
+
+msgid "Не вдалося створити файл: {error}"
+msgstr "The file could not be created: {error}"
+
+msgid "Не збережено: {error}"
+msgstr "Not saved: {error}"
+
+msgid "Не знайдено OCR-рушій. {hint}"
+msgstr "No OCR engine found. {hint}"
+
+msgid "Не можна призупинити Word Lookup або системний PID"
+msgstr "Word Lookup or a system PID cannot be paused"
+
+msgid "Не підтверджено відновлення гри — перевір журнал"
+msgstr "The game was not confirmed as resumed — check the log"
+
+msgid "Не підтверджено відновлення попередньої гри — перевір журнал"
+msgstr "The previous game was not confirmed as resumed — check the log"
+
+msgid "Небезпечний шлях в архіві моделі."
+msgstr "Unsafe path in the model archive."
+
+msgid "Невідома або новіша схема даних; файл не змінено."
+msgstr "Unknown or newer data format; the file was not changed."
+
+msgid "Некоректний префікс моделі."
+msgstr "Invalid model prefix."
+
+msgid "Некоректні метадані моделі."
+msgstr "Invalid model metadata."
+
+msgid "Немає CTranslate2 model/model.bin."
+msgstr "CTranslate2 model/model.bin is missing."
+
+msgid "Немає жодного слова з назвою для експорту"
+msgstr "There are no words with a title to export"
+
+msgid "Немає локального маршруту {source} → {target}."
+msgstr "No local route {source} → {target}."
+
+msgid "Немає озвучення"
+msgstr "No audio"
+
+msgid "Немає слів для передавання"
+msgstr "No words to send"
+
+msgid "Неправильний формат відповіді API."
+msgstr "Invalid API response format."
+
+msgid "Неправильний формат збережених даних"
+msgstr "Invalid format of saved data"
+
+msgid "Неправильний формат профілю"
+msgstr "Invalid profile format"
+
+msgid "Новий"
+msgstr "New"
+
+msgid "Новий профіль: уведи точну назву процесу гри."
+msgstr "New profile: enter the exact process name of the game."
+
+msgid "Нові"
+msgstr "New"
+
+msgid "Ні"
+msgstr "No"
+
+msgid "Німецька"
+msgstr "German"
+
+msgid "Нічого не виділено"
+msgstr "Nothing is selected"
+
+msgid "Область OCR, px:"
+msgstr "OCR area, px:"
+
+msgid "Область надто мала або поза екраном"
+msgstr "The area is too small or outside the screen"
+
+msgid "Область надто мала або поза межами знімка"
+msgstr "The area is too small or outside the screenshot"
+
+msgid "Озвучення недоступне: бракує pygame. {hint}"
+msgstr "Audio is unavailable: pygame is missing. {hint}"
 
 msgid "Озвучити"
 msgstr "Speak"
 
+msgid "Озвучити слово"
+msgstr "Speak the word"
+
+msgid "Онлайн — нічого не треба встановлювати"
+msgstr "Online — nothing to install"
+
+msgid "Онлайн-пошук надсилає слово, а для перекладу контексту — речення. Знімки екрана залишаються локально. Вимкнене джерело не отримує нових запитів; уже надісланий запит може завершитися."
+msgstr "Online lookup sends the word and, for contextual translation, the sentence. Screenshots stay on this computer. A source that is turned off receives no new requests; a request already sent may finish."
+
+msgid "Онови AnkiConnect до версії з підтримкою API 6"
+msgstr "Update AnkiConnect to a version that supports API 6"
+
 msgid "Оновити"
 msgstr "Refresh"
+
+msgid "Останні події журналу ({count} рядків):"
+msgstr "Latest log events (lines: {count}):"
+
+msgid "Офлайн — лише локальний словник, бібліотека й кеш"
+msgstr "Offline — only the local dictionary, library and cache"
+
+msgid "Офлайн-перекладач вимкнено."
+msgstr "The offline translator is turned off."
+
+msgid "Офлайн-режим: доступні збережені слова, кеш і локальний словник."
+msgstr "Offline mode: saved words, the cache and the local dictionary are available."
+
+msgid "Офлайн-режим: цього перекладу немає в кеші. Увімкни Argos і встанови локальну модель."
+msgstr "Offline mode: this translation is not in the cache. Enable Argos and install a local model."
+
+msgid "Очистити"
+msgstr "Clear"
+
+msgid "Очистити журнал"
+msgstr "Clear log"
+
+msgid "Очистити кеш зараз"
+msgstr "Clear the cache now"
+
+msgid "Параметр паузи має бути перемикачем"
+msgstr "The pause option must be a switch"
+
+msgid "Пауза"
+msgstr "Paused"
+
+msgid "Пауза / Продовжити"
+msgstr "Pause / Resume"
+
+msgid "Пауза / продовжити"
+msgstr "Pause / resume"
+
+msgid "Пауза вже запущена"
+msgstr "The pause is already active"
+
+msgid "Пауза гри завершена (ліміт часу або закриття процесу)"
+msgstr "The game pause ended (time limit or the process closed)"
+
+msgid "Пауза гри під час пошуку (Windows)"
+msgstr "Pause the game during a lookup (Windows)"
+
+msgid "Пауза діє для пошуку слова/рядка, Ctrl+Alt+R та Ctrl+Alt+G. Режим до закриття картки тримає гру до Esc, закриття або ліміту часу. Профіль гри має пріоритет над загальним перемикачем паузи. Це заморозка процесу, не внутрішня пауза гри. Спершу тестуй на несуттєвій одиночній грі; не вмикай в онлайні."
+msgstr "The pause applies to word/line lookup, Ctrl+Alt+R and Ctrl+Alt+G. The “until the card is closed” mode holds the game until Esc, closing or the time limit. A game profile takes priority over the general pause switch. This freezes the process; it is not the game’s own pause. Test it first in an unimportant single-player game; do not use it online."
+
+msgid "Пауза процесу гри доступна лише у Windows"
+msgstr "Pausing a game process is available on Windows only"
 
 msgid "Перевірити (Hello)"
 msgstr "Test (Hello)"
 
+msgid "Перевірити визначення через 3 с"
+msgstr "Test detection in 3 s"
+
+msgid "Перевірити ключ"
+msgstr "Check key"
+
+msgid "Перевірити оновлення"
+msgstr "Check for updates"
+
+msgid "Перевірити ще раз"
+msgstr "Check again"
+
+msgid "Перевірка звертається лише до GitHub і не передає слів чи налаштувань. Нову версію завантажуєш ти, програма нічого не встановлює сама."
+msgstr "The check contacts only GitHub and sends no words or settings. You download a new version yourself; the program installs nothing on its own."
+
+msgid "Перевірка й запуск"
+msgstr "Test and start"
+
+msgid "Перевірка не вдалася. Дивись журнал."
+msgstr "The check failed. See the log."
+
+msgid "Перевіряю…"
+msgstr "Checking…"
+
+msgid "Передати в Anki"
+msgstr "Send to Anki"
+
+msgid "Передаю {count} записів у Anki…"
+msgstr "Sending {count} entries to Anki…"
+
+msgid "Переклад"
+msgstr "Translation"
+
+msgid "Переклад визначення"
+msgstr "Translation of the definition"
+
+msgid "Переклад контексту"
+msgstr "Translation of the context"
+
+msgid "Переклад на:"
+msgstr "Translate to:"
+
+msgid "Переклад не збережено"
+msgstr "No translation saved"
+
+msgid "Переклад недоступний ({kind})"
+msgstr "Translation unavailable ({kind})"
+
+msgid "Переклад недоступний — перевір інтернет-з'єднання."
+msgstr "Translation unavailable — check the internet connection."
+
+msgid "Переклад речення"
+msgstr "Translation of the sentence"
+
+msgid "Переклад скопійовано"
+msgstr "Translation copied"
+
+msgid "Переклад слова"
+msgstr "Translation of the word"
+
+msgid "Переклад усього рядка: {keys}."
+msgstr "Translate the whole line: {keys}."
+
+msgid "Переклад ще не завантажився — зачекай і спробуй ще раз"
+msgstr "The translation has not loaded yet — wait and try again"
+
+msgid "Переклад і словник (English – визначення, синоніми)"
+msgstr "Translation and dictionary (definitions, synonyms)"
+
+msgid "Переклад → Англійська"
+msgstr "Translation → English"
+
+msgid "Перекладай. Зберігай.\nПовертайся до слів."
+msgstr "Translate. Save.\nCome back to the words."
+
+msgid "Перекладати на:"
+msgstr "Translate to:"
+
+msgid "Перекладач: "
+msgstr "Translator: "
+
+msgid "Перекладаю речення…"
+msgstr "Translating the sentence…"
+
+msgid "Перекласти виділений текст"
+msgstr "Translate the selected text"
+
+msgid "Перекласти рядок під курсором (OCR)"
+msgstr "Translate the line under the cursor (OCR)"
+
+msgid "Перемкнися у вікно гри — перевірка через 3 секунди. Пауза не вмикається."
+msgstr "Switch to the game window — it is checked in 3 seconds. The pause is not activated."
+
+msgid "Перенаправлення запиту з даними на інший сервер заблоковано."
+msgstr "A redirect of a request with data to another server was blocked."
+
+msgid "Перше налаштування — Word Lookup"
+msgstr "First setup — Word Lookup"
+
+msgid "Повернись у гру та натисни Ctrl+Alt+R або Ctrl+Alt+G"
+msgstr "Return to the game and press Ctrl+Alt+R or Ctrl+Alt+G"
+
+msgid "Повторення завершено!"
+msgstr "Review finished!"
+
+msgid "Повторення слів"
+msgstr "Word review"
+
+msgid "Повторення слів — Word Lookup"
+msgstr "Word review — Word Lookup"
+
 msgid "Повторити слова"
 msgstr "Review words"
+
+msgid "Показано {count} з {total} слів."
+msgstr "Shown: {count} of {total}."
+
+msgid "Показати відповідь (Пробіл)"
+msgstr "Show answer (Space)"
+
+msgid "Показати картку"
+msgstr "Show card"
+
+msgid "Показати приклад"
+msgstr "Show example"
+
+msgid "Показати приклад картки"
+msgstr "Show a sample card"
+
+msgid "Показати ще"
+msgstr "Show more"
+
+msgid "Показувати переклад/словник одразу, щойно виділено текст (без гарячої клавіші)"
+msgstr "Show the translation/dictionary as soon as text is selected (without a hotkey)"
+
+msgid "Польська"
+msgstr "Polish"
+
+msgid "Помилка OCR: {item}  ·  Esc — скасувати"
+msgstr "OCR error: {item}  ·  Esc — cancel"
+
+msgid "Помилка OCR: {kind}: {error}"
+msgstr "OCR error: {kind}: {error}"
+
+msgid "Помилка перекладу: {error}"
+msgstr "Translation error: {error}"
+
+msgid "Помилка: {error}"
+msgstr "Error: {error}"
+
+msgid "Помилка: {kind}: {error}"
+msgstr "Error: {kind}: {error}"
+
+msgid "Попереднє відновлення гри не підтверджено — перевір журнал"
+msgstr "The previous game resume was not confirmed — check the log"
+
+msgid "Потоків CPU для OCR"
+msgstr "CPU threads for OCR"
+
+msgid "Потоків CPU:"
+msgstr "CPU threads:"
+
+msgid "Потрібен увімкнений Cloud Translation Basic API та білінг Google Cloud. Ключ зберігається у сховищі ОС. Перевірка надсилає лише слово Hello."
+msgstr "The Cloud Translation Basic API and Google Cloud billing must be enabled. The key is kept in the OS store. The test sends only the word Hello."
+
+msgid "Потрібна Argos-модель із sentencepiece.model; BPE-моделі не підтримуються."
+msgstr "An Argos model with sentencepiece.model is required; BPE models are not supported."
+
+msgid "Потрібна встановлена модель {source} → {target}."
+msgstr "The model {source} → {target} must be installed."
+
+msgid "Потрібна модель перекладу. Без неї працюватимуть тільки кеш, бібліотека й локальний словник."
+msgstr "A translation model is required. Without it only the cache, the library and the local dictionary work."
+
+msgid "Поширене"
+msgstr "Fairly common"
+
+msgid "Пошкоджений конфіг збережено як {name}."
+msgstr "The damaged settings file was kept as {name}."
+
+msgid "Пошук за словом, перекладом, грою"
+msgstr "Search by word, translation, game"
+
+msgid "Пошук скасовано"
+msgstr "Lookup cancelled"
+
+msgid "Працює"
+msgstr "Running"
+
+msgid "Призупиняти активну гру при OCR-пошуку"
+msgstr "Pause the active game during an OCR lookup"
+
+msgid "Призупиняти гру (тривалість із загальних налаштувань)"
+msgstr "Pause the game (duration from the general settings)"
+
+msgid "Приклад"
+msgstr "Example"
+
+msgid "Приклади вживання"
+msgstr "Usage examples"
+
+msgid "Приклади й переклад визначення видно, коли увімкнені визначення."
+msgstr "Examples and the translated definition are shown when definitions are on."
+
+msgid "Програма"
+msgstr "Program"
+
+msgid "Прогрес не записано на диск"
+msgstr "Progress was not written to disk"
+
+msgid "Прозорість"
+msgstr "Opacity"
+
+msgid "Пропуск у реченні"
+msgstr "Gap in the sentence"
+
+msgid "Пропустити"
+msgstr "Skip"
+
+msgid "Профіль {key} видалено. Знову діють загальні налаштування."
+msgstr "The profile {key} was deleted. The general settings apply again."
+
+msgid "Профіль діє для активного .exe при наступному пошуку. Для ігор без профілю діють загальні налаштування."
+msgstr "A profile applies to the active .exe from the next lookup. Games without a profile use the general settings."
+
+msgid "Профілі ігор"
+msgstr "Game profiles"
+
+msgid "Процес (.exe):"
+msgstr "Process (.exe):"
+
+msgid "Процес гри"
+msgstr "Game process"
+
+msgid "Процес завершився під час визначення гри"
+msgstr "The process ended while the game was being detected"
+
+msgid "Підсвічувати знайдене слово на екрані"
+msgstr "Highlight the found word on the screen"
+
+msgid "Підсвічувати слово під курсором на застиглому екрані (клік — шукати)"
+msgstr "Highlight the word under the cursor on the frozen screen (click — look up)"
+
+msgid "Підтягую переклад і пояснення для {need} слів — зачекай…"
+msgstr "Loading translations and explanations, words: {need} — please wait…"
+
+msgid "Раз на день перевіряти, чи є нова версія"
+msgstr "Check for a new version once a day"
+
+msgid "Разом із клавішею:"
+msgstr "Together with the key:"
+
+msgid "Редагується {name}"
+msgstr "Editing {name}"
+
+msgid "Речення"
+msgstr "Sentence"
+
+msgid "Речення з гри / контекст"
+msgstr "Sentence from the game / context"
+
+msgid "Речення мовою оригіналу"
+msgstr "Sentence in the original language"
+
+msgid "Розклад FSRS підбирає день повторення для кожного слова за твоїми відповідями. Більший відсоток — частіші повторення. Діє з наступної відповіді."
+msgstr "The FSRS schedule picks the review day for each word from your answers. A higher percentage means more frequent reviews. It applies from the next answer."
+
+msgid "Розмір OCR має бути цілим числом"
+msgstr "The OCR size must be a whole number"
+
+msgid "Розмір OCR має бути числом"
+msgstr "The OCR size must be a number"
+
+msgid "Розмір шрифту"
+msgstr "Font size"
+
+msgid "Розмір і оформлення"
+msgstr "Size and appearance"
+
+msgid "Розпізнавання тексту (OCR)"
+msgstr "Text recognition (OCR)"
+
+msgid "Розпізнавати злиті слова без пробілу (напр. «Nexttime» → «Next»)"
+msgstr "Recognize words joined without a space (e.g. “Nexttime” → “Next”)"
+
+msgid "Розпізнаю слова…  ·  ←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати"
+msgstr "Recognizing words…  ·  ←/→ — words  ·  ↑/↓ — lines  ·  Enter — card  ·  Esc — cancel"
+
+msgid "Рухай мишею або стрілками/WASD · Enter/Пробіл — шукати слово · Esc — скасувати"
+msgstr "Move with the mouse or arrows/WASD · Enter/Space — look up the word · Esc — cancel"
+
+msgid "Рушій:"
+msgstr "Engine:"
+
+msgid "Рушій: {engine}; знімок: {shot}×{shot2} px"
+msgstr "Engine: {engine}; screenshot: {shot}×{shot2} px"
+
+msgid "Рідше"
+msgstr "Less common"
+
+msgid "Світла"
+msgstr "Light"
+
+msgid "Сепія"
+msgstr "Sepia"
+
+msgid "Середня кнопка (колесо)"
+msgstr "Middle button (wheel)"
+
+msgid "Синоніми"
+msgstr "Synonyms"
+
+msgid "Синоніми й антоніми"
+msgstr "Synonyms and antonyms"
+
+msgid "Синонімів у згорнутому вигляді"
+msgstr "Synonyms in the collapsed view"
+
+msgid "Скинути гарячі клавіші до стандартних"
+msgstr "Reset hotkeys to defaults"
+
+msgid "Скопіювати переклад"
+msgstr "Copy the translation"
+
+msgid "Скільки слів пам'ятати, %"
+msgstr "Share of words to remember, %"
+
+msgid "Слова з твоїх світів"
+msgstr "Words from your worlds"
+
+msgid "Словник"
+msgstr "Dictionary"
+
+msgid "Словник і переклад"
+msgstr "Dictionary"
+
+msgid "Слово"
+msgstr "Word"
+
+msgid "Слово вже видалене з бібліотеки"
+msgstr "The word was already deleted from the library"
+
+msgid "Слово не знайдено в словниках"
+msgstr "The word was not found in the dictionaries"
+
+msgid "Слово під курсором: {word}"
+msgstr "Word under the cursor: {word}"
+
+msgid "Слово під курсором: НЕ знайдено"
+msgstr "Word under the cursor: NOT found"
+
+msgid "Слово, а для контексту й речення, отримують Google, MyMemory та словники. Знімки екрана не надсилаються. Зайві джерела можна вимкнути на вкладці «Словник і переклад», там само додається ключ DeepL."
+msgstr "Google, MyMemory and the dictionaries receive the word and, for context, the sentence. Screenshots are not sent. Sources you do not need can be turned off on the “Dictionary” tab, where you can also add a DeepL key."
+
+msgid "Слів не знайдено. Esc — скасувати; можна виділити мишею."
+msgstr "No words found. Esc — cancel; you can select with the mouse."
+
+msgid "Спершу перевір на несуттєвій одиночній грі. Не вмикай паузу в онлайн-іграх."
+msgstr "Test it first in an unimportant single-player game. Do not use the pause in online games."
+
+msgid "Спочатку збережи слова або зміни запит пошуку"
+msgstr "Save some words first or change the search"
+
+msgid "Спочатку нові"
+msgstr "Newest first"
+
+msgid "Спочатку познач слова прапорцями"
+msgstr "Tick some words first"
+
+msgid "Спочатку старі"
+msgstr "Oldest first"
+
+msgid "Спробувати"
+msgstr "Try it"
+
+msgid "Спробуй кнопку «Діагностика словника» на вкладці «Додатково»."
+msgstr "Try the “Dictionary diagnostics” button on the “Advanced” tab."
+
+msgid "Спробуй на цьому реченні:"
+msgstr "Try it on this sentence:"
+
+msgid "Стан"
+msgstr "Status"
+
+msgid "Стан:"
+msgstr "Status:"
+
+msgid "Створено колоду з {count} слів — відкрий файл подвійним кліком, Anki додасть картки сама"
+msgstr "Deck created, words: {count}. Double-click the file and Anki adds the cards itself"
+
+msgid "Сторож не підтвердив активну паузу"
+msgstr "The watchdog did not confirm an active pause"
+
+msgid "Сторож паузи завершився"
+msgstr "The pause watchdog has ended"
+
+msgid "Сторож паузи не відповів вчасно"
+msgstr "The pause watchdog did not respond in time"
+
+msgid "Схоже, гра показала «{corrected_from}» — знайдено найближче слово «{base}»"
+msgstr "The game seems to have shown “{corrected_from}” — the closest word found is “{base}”"
+
+msgid "Так"
+msgstr "Yes"
+
+msgid "Також показувати картку, щойно виділено текст у браузері чи PDF"
+msgstr "Also show the card as soon as text is selected in a browser or PDF"
+
+msgid "Тег Anki:"
+msgstr "Anki tag:"
+
+msgid "Тег додається до карток .apkg: в Anki за ним можна відфільтрувати слова з конкретної гри. Назва, вписана тут, ставиться всім експортованим карткам. На картці також буде блок «From the game» з реченням, у якому ти знайшов слово."
+msgstr "The tag is added to .apkg cards, so in Anki you can filter the words of one game. A title entered here is set for all exported cards. The card also has a “From the game” block with the sentence where you found the word."
+
+msgid "Текстовий файл для Anki"
+msgstr "Text file for Anki"
+
+msgid "Тема"
+msgstr "Theme"
+
+msgid "Темна"
+msgstr "Dark"
+
+msgid "Типово 2 потоки й один OCR-прохід за раз. Для слабшого ПК можна вибрати 1. Менший знімок економить CPU, але може погіршити розпізнавання дрібного тексту. Параметри застосовуються до наступного OCR; вже запущений прохід завершується."
+msgstr "By default OCR uses 2 threads and one pass at a time. For a slower PC choose 1. A smaller screenshot saves CPU but may worsen recognition of small text. The options apply from the next OCR; a pass already running finishes."
+
+msgid "Транскрипція"
+msgstr "Transcription"
+
+msgid "Тривалість:"
+msgstr "Duration:"
+
+msgid "Турецька"
+msgstr "Turkish"
+
+msgid "Тягни рамку навколо слова чи рядка  ·  клік — одне слово  ·  Esc / права кнопка — скасувати"
+msgstr "Drag a frame around a word or line  ·  click — one word  ·  Esc / right button — cancel"
+
+msgid "У Python-версії спершу запусти install_offline.bat (в EXE рушій уже є), завантаж модель з каталогу й імпортуй .argosmodel із sentencepiece.model. Потрібна пара English → обрана мова. Моделі займають додаткову пам'ять і місце. Зміна потоків діє після перезапуску. Текст лишається на ПК; автоматичного завантаження моделей немає."
+msgstr "In the Python version, run install_offline.bat first (the EXE already has the engine), download a model from the catalog and import an .argosmodel with sentencepiece.model. The pair English → chosen language is required. Models take extra memory and space. A change of threads applies after a restart. The text stays on this PC; models are never downloaded automatically."
+
+msgid "У бібліотеці {total} слів; додано {added}."
+msgstr "Words in the library: {total}; added: {added}."
+
+msgid "У грі вибери режим «Вікно без рамки» (Borderless): у повноекранному режимі картка може не з'явитися поверх зображення."
+msgstr "Choose the “Borderless window” mode in the game: in fullscreen mode the card may not appear over the picture."
+
+msgid "У рамці не знайдено тексту"
+msgstr "No text found in the frame"
+
+msgid "У рамці немає англійського тексту"
+msgstr "There is no English text in the frame"
+
+msgid "У рамці немає розпізнаного тексту — виділи трохи ширше"
+msgstr "There is no recognized text in the frame — select a slightly wider area"
+
+msgid "У цієї картки ще немає зображення."
+msgstr "This card has no image yet."
+
+msgid "Увімкнено офлайн-режим: перевірка оновлень недоступна."
+msgstr "Offline mode is on: the update check is unavailable."
+
+msgid "Увімкни джерело перекладу або налаштуй DeepL у налаштуваннях мережі."
+msgstr "Enable a translation source or set up DeepL in the network settings."
+
+msgid "Укажи .exe вручну або увімкни автоматичне визначення гри"
+msgstr "Enter the .exe manually or turn on automatic game detection"
+
+msgid "Укажи назву .exe без шляху, наприклад Cyberpunk2077.exe"
+msgstr "Enter the .exe name without a path, for example Cyberpunk2077.exe"
+
+msgid "Укажи назву колоди Anki"
+msgstr "Enter the Anki deck name"
+
+msgid "Укажи точну назву процесу гри, наприклад HogwartsLegacy.exe"
+msgstr "Enter the exact process name of the game, for example HogwartsLegacy.exe"
+
+msgid "Українська"
+msgstr "Ukrainian"
+
+msgid "Усі"
+msgstr "All"
+
+msgid "Усі джерела"
+msgstr "All sources"
+
+msgid "Усі налаштування картки…"
+msgstr "All card settings…"
+
+msgid "Усі слова цього набору пройдено. Можна повернутися до гри."
+msgstr "You have gone through all the words of this set. You can return to the game."
+
+msgid "Усі файли"
+msgstr "All files"
+
+msgid "Файл бібліотеки змінився поза цим вікном. Натисни «Оновити», щоб не втратити нові слова."
+msgstr "The library file changed outside this window. Press “Refresh” so new words are not lost."
+
+msgid "Файл бібліотеки зник. Показано попередні записи; віднови файл перед збереженням."
+msgstr "The library file has disappeared. The previous entries are shown; restore the file before saving."
+
+msgid "Файл має містити список записів із непорожнім полем word."
+msgstr "The file must contain a list of entries with a non-empty word field."
+
+msgid "Файли програми пошкоджені або видалені (перевір карантин антивірусу). Розпакуй архів Word Lookup заново."
+msgstr "The program files are damaged or deleted (check the antivirus quarantine). Extract the Word Lookup archive again."
+
+msgid "Форма слова «{base}»"
+msgstr "Form of the word “{base}”"
+
+msgid "Французька"
+msgstr "French"
+
+msgid "Це не модель перекладу."
+msgstr "This is not a translation model."
+
+msgid "Це службова або звичайна програма; повернись у вікно гри"
+msgstr "This is a system or ordinary program; return to the game window"
+
+msgid "Цей процес уже призупинений іншим інструментом"
+msgstr "This process is already paused by another tool"
+
+msgid "Цю картку видалено з бібліотеки."
+msgstr "This card was deleted from the library."
+
+msgid "Ця комбінація зарезервована системою (копіювання/вставлення)."
+msgstr "This combination is reserved by the system (copy/paste)."
+
+msgid "Час OCR (усі спроби): {time:.2f} с"
+msgstr "OCR time (all attempts): {time:.2f} s"
+
+msgid "Час повторити"
+msgstr "Due for review"
+
+msgid "Часте"
+msgstr "Common"
+
+msgid "Чеська"
+msgstr "Czech"
+
+msgid "Ширина картки (px)"
+msgstr "Card width (px)"
+
+msgid "Ширина області пошуку слова (px)"
+msgstr "Word search area width (px)"
+
+msgid "Шлях до tesseract:"
+msgstr "Path to tesseract:"
+
+msgid "Шлях до програми задовгий для автозапуску Windows. Перенеси папку ближче до кореня диска."
+msgstr "The program path is too long for Windows startup. Move the folder closer to the root of the drive."
+
+msgid "Ще не перевірялось."
+msgstr "Not checked yet."
+
+msgid "Ще раз"
+msgstr "Again"
+
+msgid "Що показувати в картці"
+msgstr "What to show in the card"
+
+msgid "Як шукати слово"
+msgstr "How to look up a word"
+
+msgid "Якщо в грі показується лише переклад без визначень і синонімів (секцій English / English Thesaurus), ця перевірка покаже, чи доступний dictionaryapi.dev з твоєї мережі."
+msgstr "If the game card shows only a translation without definitions and synonyms, this check shows whether dictionaryapi.dev is reachable from your network."
+
+msgid "Якщо миша прив'язана до камери в грі й наведення курсора не працює: натисни цю кнопку (або гарячу клавішу) — з'явиться приціл, який можна рухати фізичною мишею або стрілками/WASD (Shift — швидше), Enter/Пробіл — знайти слово, Esc — скасувати. Працює незалежно від того, чи гра тримає фокус вікна, і незалежно від системного курсора миші."
+msgstr "If the mouse controls the camera in the game and pointing at words does not work, press this button (or the hotkey): a crosshair appears that you can move with the mouse or arrows/WASD (Shift — faster), Enter/Space — look up the word, Esc — cancel. It works whether or not the game holds the window focus, and independently of the system mouse cursor."
+
+msgid "Якщо порожньо — брати назву з заголовка вікна гри (лише Windows)"
+msgstr "If empty, use the title of the game window (Windows only)"
+
+msgid "артикль"
+msgstr "article"
+
+msgid "вигук"
+msgstr "interjection"
+
+msgid "відома гра"
+msgstr "known game"
+
+msgid "детермінатив"
+msgstr "determiner"
+
+msgid "допоміжне дієслово"
+msgstr "auxiliary verb"
+
+msgid "дієслово"
+msgstr "verb"
+
+msgid "з гри: «{context}»"
+msgstr "from the game: “{context}”"
+
+msgid "займенник"
+msgstr "pronoun"
+
+msgid "збільшений"
+msgstr "enlarged"
+
+msgid "звичайний"
+msgstr "normal"
+
+msgid "ключ DeepL недійсний"
+msgstr "the DeepL key is invalid"
+
+msgid "ключ не вказано"
+msgstr "no key is set"
+
+msgid "ключ недійсний"
+msgstr "the key is invalid"
+
+msgid "модальне дієслово"
+msgstr "modal verb"
+
+msgid "натисни комбінацію"
+msgstr "press a combination"
+
+msgid "ні переклад, ні визначення не знайдені"
+msgstr "neither a translation nor definitions were found"
+
+msgid "показати"
+msgstr "show"
+
+msgid "помилка запуску"
+msgstr "startup error"
+
+msgid "порожня відповідь"
+msgstr "empty response"
+
+msgid "порожня відповідь DeepL"
+msgstr "empty DeepL response"
+
+msgid "префікс"
+msgstr "prefix"
+
+msgid "прийменник"
+msgstr "preposition"
+
+msgid "прикметник"
+msgstr "adjective"
+
+msgid "прислівник"
+msgstr "adverb"
+
+msgid "ручний вибір"
+msgstr "manual choice"
+
+msgid "скорочення"
+msgstr "abbreviation"
+
+msgid "словник dictionaryapi.dev недоступний (перевірено: {errors})"
+msgstr "the dictionaryapi.dev dictionary is unavailable (checked: {errors})"
+
+msgid "слів (0 — не кешувати)"
+msgstr "words (0 — no cache)"
+
+msgid "сполучник"
+msgstr "conjunction"
+
+msgid "суфікс"
+msgstr "suffix"
+
+msgid "фраза"
+msgstr "phrase"
+
+msgid "частка"
+msgstr "particle"
+
+msgid "числівник"
+msgstr "numeral"
+
+msgid "іменник"
+msgstr "noun"
+
+msgid "інвертований"
+msgstr "inverted"
+
+msgid "— не задано —"
+msgstr "— not set —"
+
+msgid "…\nEsc — скасувати"
+msgstr "…\nEsc — cancel"
+
+msgid "←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати\nРядок {row}/{count}: {line_text}"
+msgstr "←/→ — words  ·  ↑/↓ — lines  ·  Enter — card  ·  Esc — cancel\nLine {row}/{count}: {line_text}"
+
+msgid "⏸ На паузі"
+msgstr "⏸ Paused"
+
+msgid "⏸ Процес гри призупинений · Esc — відновити.  "
+msgstr "⏸ The game process is paused · Esc — resume.  "
+
+msgid "⏸ Стоп-кадр — екран заморожено, підказки (тултіпи) нікуди не зникнуть.  "
+msgstr "⏸ Frozen frame — the screen is still, tooltips will not disappear.  "
+
+msgid "● Працює"
+msgstr "● Running"
+
+msgid "⚠ Розпізнавання тексту недоступне. Подробиці — на вкладці «Додатково»."
+msgstr "⚠ Text recognition is unavailable. See the “Advanced” tab for details."
+
+msgid "✂  Виділити область на екрані (як скріншот)"
+msgstr "✂  Select an area of the screen (like a screenshot)"
+
+msgid "✓ Datamuse (резервне джерело): {dt:.1f} с — знайдено {count} значень"
+msgstr "✓ Datamuse (backup source): {dt:.1f} s — definitions found: {count}"
+
+msgid "✓ dictionaryapi.dev: {dt:.1f} с — знайдено {count} значень, транскрипція «{phonetic}»"
+msgstr "✓ dictionaryapi.dev: {dt:.1f} s — definitions found: {count}, transcription “{phonetic}”"
+
+msgid "✓ Збережено"
+msgstr "✓ Saved"
+
+msgid "✓ Ключ працює. Використано {used:,} з {limit:,} символів за місяць"
+msgstr "✓ The key works. {used:,} of {limit:,} characters used this month"
+
+msgid "✓ Локальний словник WordNet: працює без інтернету"
+msgstr "✓ Local WordNet dictionary: works without the internet"
+
+msgid "✓ Переклад ({name}): {seconds:.1f} с — «{main}»"
+msgstr "✓ Translation ({name}): {seconds:.1f} s — “{main}”"
+
+msgid "✓ встановлено"
+msgstr "✓ installed"
+
+msgid "✓ знайдено"
+msgstr "✓ found"
+
+msgid "✗ Datamuse (резервне джерело): {seconds:.1f} с — {error}"
+msgstr "✗ Datamuse (backup source): {seconds:.1f} s — {error}"
+
+msgid "✗ Datamuse (резервне джерело): відповів за {dt:.1f} с, без даних"
+msgstr "✗ Datamuse (backup source): responded in {dt:.1f} s, without data"
+
+msgid "✗ dictionaryapi.dev: {seconds:.1f} с — {error}"
+msgstr "✗ dictionaryapi.dev: {seconds:.1f} s — {error}"
+
+msgid "✗ dictionaryapi.dev: відповів за {dt:.1f} с, але без даних"
+msgstr "✗ dictionaryapi.dev: responded in {dt:.1f} s, but without data"
+
+msgid "✗ Локальний словник WordNet: вимкнено або не встановлено"
+msgstr "✗ Local WordNet dictionary: turned off or not installed"
+
+msgid "✗ Не вдалося перевірити: {kind}: {error}"
+msgstr "✗ The check failed: {kind}: {error}"
+
+msgid "✗ Переклад: {kind}: {error}"
+msgstr "✗ Translation: {kind}: {error}"
+
+msgid "✗ не встановлено"
+msgstr "✗ not installed"
+
+msgid "✗ не знайдено"
+msgstr "✗ not found"
+
+msgid "⭐ Зберегти"
+msgstr "⭐ Save"
+
+msgid "⭐ Збережені слова ({count})"
+msgstr "⭐ Saved words ({count})"
+
+msgid "🎯  Керований курсор (миша + клавіатура)"
+msgstr "🎯  Controlled cursor (mouse + keyboard)"
+
+msgid "📋 Скопіювати журнал"
+msgstr "📋 Copy log"
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 import queue
 import time
 from tkinter import messagebox
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_theme import (APP_NAME, SAMPLE_CARD, TRAY_OK)
 from word_lookup_utils import clamp
 from word_lookup_models import (ServiceStatus, Notice,
@@ -43,8 +44,8 @@ class EventController:
                 self.free_cursor.nudge(dx, dy)
         if self._game_pause is not None and not self._game_pause.active:
             ok = self._resume_game()
-            self.toast("Пауза гри завершена (ліміт часу або закриття процесу)" if ok
-                       else "Не підтверджено відновлення гри — перевір журнал", timeout=6)
+            self.toast(tr_ui("Пауза гри завершена (ліміт часу або закриття процесу)") if ok
+                       else tr_ui("Не підтверджено відновлення гри — перевір журнал"), timeout=6)
         self.root.after(self._pump_delay_ms(), self._pump)
 
 
@@ -144,7 +145,8 @@ class EventController:
             self.logger.write(text)
             if path:
                 platform.open_file(path)
-                text += f"\n\nЗнімок із рамками слів: {path}"
+                text += tr_ui("\n\n"
+                              "Знімок із рамками слів: {path}").format(path=path)
             messagebox.showinfo(APP_NAME, text)
         elif isinstance(ev, ControlStatus):
             {"dict": self.dict_var, "ocr": self.ocr_var, "ocr_problem": self.ocr_problem_var,
@@ -157,8 +159,8 @@ class EventController:
             if err:
                 self.anki_sync_status.set(err)
             else:
-                self.anki_sync_status.set(f"Додано: {result['added']} · Оновлено: {result['updated']} · "
-                                          f"Помилок: {result['failed']}")
+                self.anki_sync_status.set(tr_ui("Додано: {added} · Оновлено: {updated} · Помилок: {failed}").format(
+                                              added=result['added'], updated=result['updated'], failed=result['failed']))
                 if result["errors"]:
                     messagebox.showwarning(APP_NAME, "\n".join(result["errors"][:10]), parent=self.saved_win)
         elif isinstance(ev, TrayCommand):

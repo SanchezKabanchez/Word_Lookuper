@@ -1,5 +1,5 @@
 """Saved-word library editor, review and export views."""
-from word_lookup_i18n import _ as tr_ui
+from word_lookup_i18n import _ as tr_ui, labels
 import copy
 import hashlib
 import os
@@ -84,9 +84,9 @@ class LibraryViewMixin:
         body_font = tkfont.Font(root=self.root, font=(FONT, 11))
         specs = []
         for column, label, minimum, sample in (
-            ("check", "Вибір", 54, ""), ("word", "Слово", 145, "understatement"),
-            ("translation", "Переклад", 145, "применшення"),
-            ("state", "Стан", 60, ""), ("source", "Гра", 160, "Example game"),
+            ("check", tr_ui("Вибір"), 54, ""), ("word", tr_ui("Слово"), 145, "understatement"),
+            ("translation", tr_ui("Переклад"), 145, "применшення"),
+            ("state", tr_ui("Стан"), 60, ""), ("source", tr_ui("Гра"), 160, "Example game"),
         ):
             width = max(minimum, header_font.measure(label) + 20, body_font.measure(sample) + 20)
             specs.append((column, label, width))
@@ -96,7 +96,8 @@ class LibraryViewMixin:
         n = len(self.library.load_saved_words())
         if hasattr(self, "saved_btn"):
             due = sum(map(self.library.review_due, self.library.load_saved_words()))
-            self.saved_btn.config(text=f"⭐ Збережені слова ({n})" + (f" · час повторити: {due}" if due else ""))
+            self.saved_btn.config(text=tr_ui("⭐ Збережені слова ({count})").format(count=n) + (tr_ui(" · час повторити: {due}").format(
+                                                                         due=due) if due else ""))
         if getattr(self, "saved_win", None) is not None:
             self._render_saved_list()
 
@@ -119,8 +120,8 @@ class LibraryViewMixin:
         self._editor_dirty = False
         self._loading_editor = False
         self.saved_query = tk.StringVar()
-        self.saved_order = tk.StringVar(value="Спочатку нові")
-        self.saved_state_filter = tk.StringVar(value="Усі")
+        self.saved_order = tk.StringVar(value=tr_ui("Спочатку нові"))
+        self.saved_state_filter = tk.StringVar(value=tr_ui("Усі"))
         self.saved_due_only = tk.BooleanVar(value=False)
         # Classic Tk enforces per-pane minima even while dragging the sash.
         # ttk.Panedwindow permits a zero-width sidebar on Windows.
@@ -144,13 +145,13 @@ class LibraryViewMixin:
         filters = ttk.Frame(left, style="Sidebar.TFrame")
         filters.pack(fill="x", pady=(0, 4))
         self.saved_filter_buttons = {}
-        for label in STATUS_LABELS:
+        for label in labels(STATUS_LABELS):
             button = self._library_filter_control(filters, label, self.saved_state_filter, label)
             self.saved_filter_buttons[label] = button
         self._library_filter_columns = None
         self._layout_library_filters()
         filters.bind("<Configure>", self._layout_library_filters)
-        self.saved_due_button = self._library_filter_control(left, "Час повторити", self.saved_due_only)
+        self.saved_due_button = self._library_filter_control(left, tr_ui("Час повторити"), self.saved_due_only)
         self.saved_due_button.pack(anchor="w", pady=(3, 12))
         list_area = ttk.Frame(left, style="Sidebar.TFrame")
         list_area.pack(fill="both", expand=True)
@@ -191,7 +192,7 @@ class LibraryViewMixin:
         self.saved_selected_var = tk.StringVar()
         ttk.Label(left, textvariable=self.saved_selected_var, style="Sidebar.TLabel").pack(anchor="w", pady=4)
         ttk.Combobox(left, state="readonly", textvariable=self.saved_order,
-                     values=["Спочатку нові", "Спочатку старі", "За абеткою"]).pack(fill="x", pady=4)
+                     values=[tr_ui("Спочатку нові"), tr_ui("Спочатку старі"), tr_ui("За абеткою")]).pack(fill="x", pady=4)
         self.library_storage_info = tk.StringVar()
         storage_label = ttk.Label(left, textvariable=self.library_storage_info,
                                           style="Sidebar.TLabel", wraplength=480, justify="left")
@@ -215,7 +216,7 @@ class LibraryViewMixin:
         ttk.Entry(export, width=18, textvariable=self._var(tk.StringVar, ("anki", "deck"))).pack(side="left", padx=6)
         ttk.Button(export, text=tr_ui("Експорт .txt"), command=self.export_anki_selected).pack(side="right")
         ttk.Button(export, text=tr_ui("Експорт .apkg"), command=self.export_anki_apkg_selected).pack(side="right", padx=5)
-        self.anki_sync_status = tk.StringVar(value="Для передавання відкрий Anki з AnkiConnect на цьому ПК.")
+        self.anki_sync_status = tk.StringVar(value=tr_ui("Для передавання відкрий Anki з AnkiConnect на цьому ПК."))
         ttk.Label(right, textvariable=self.anki_sync_status, foreground="#a2a8b8", wraplength=540).pack(anchor="w", pady=(8, 0))
         for var in (self.saved_query, self.saved_order, self.saved_state_filter, self.saved_due_only):
             var.trace_add("write", lambda *_: self._render_saved_list())
@@ -269,7 +270,7 @@ class LibraryViewMixin:
             self._library_reloading = True
             try:
                 self.saved_query.set("")
-                self.saved_state_filter.set("Усі")
+                self.saved_state_filter.set(tr_ui("Усі"))
                 self.saved_due_only.set(False)
             finally:
                 self._library_reloading = False
@@ -288,7 +289,7 @@ class LibraryViewMixin:
         path = filedialog.askopenfilename(parent=self.saved_win,
             title=tr_ui("Відновити слова зі saved_words.json або резервної копії"),
             initialdir=os.path.dirname(self.library._saved_words_path()),
-            filetypes=[("Бібліотека / резервна копія JSON", "*.json"), ("Усі файли", "*.*")])
+            filetypes=[(tr_ui("Бібліотека / резервна копія JSON"), "*.json"), (tr_ui("Усі файли"), "*.*")])
         if not path:
             return
         try:
@@ -300,7 +301,8 @@ class LibraryViewMixin:
                 "Попередні дані не замінено."), parent=self.saved_win)
             return
         self._reset_library_view(reset_filters=True)
-        self.toast(f"У бібліотеці {result['total']} слів; додано {result['added']}.")
+        self.toast(tr_ui("У бібліотеці {total} слів; додано {added}.").format(
+                       total=result['total'], added=result['added']))
 
     def _hide_saved_window(self):
         if self._commit_or_discard_editor():
@@ -331,7 +333,7 @@ class LibraryViewMixin:
         if not self._loading_editor and any(field.edit_modified()
                                            for field in self.editor_fields.values()):
             self._editor_dirty = True
-            self.editor_message.set("Є незбережені зміни.")
+            self.editor_message.set(tr_ui("Є незбережені зміни."))
         return self._editor_dirty
 
     def _saved_tree_click(self, event):
@@ -377,7 +379,7 @@ class LibraryViewMixin:
             return
         self._loading_editor = True
         self._editor_word = word
-        self.saved_source_preview.set(f"Гра: {entry.get('source', '')}" if entry.get("source") else "")
+        self.saved_source_preview.set(tr_ui("Гра: {source}").format(source=entry.get('source', '')) if entry.get("source") else "")
         self._editor_dirty = False
         for child in self.saved_list_frame.winfo_children():
             child.destroy()
@@ -388,23 +390,23 @@ class LibraryViewMixin:
         ttk.Button(buttons, text=tr_ui("Зберегти (Ctrl+S)"), style="Accent.TButton", command=self.save_saved_details).pack(side="left")
         ttk.Button(buttons, text=tr_ui("Озвучити"), command=lambda: self.speak_saved_word(word)).pack(side="left", padx=6)
         ttk.Button(buttons, text=tr_ui("Видалити"), command=lambda: self.delete_saved_word(word)).pack(side="right")
-        self.editor_message = tk.StringVar(value="Зміни зберігаються кнопкою або Ctrl+S.")
+        self.editor_message = tk.StringVar(value=tr_ui("Зміни зберігаються кнопкою або Ctrl+S."))
         ttk.Label(frame, textvariable=self.editor_message, wraplength=500).pack(anchor="w", padx=12, pady=6)
         row = ttk.Frame(frame)
         row.pack(fill="x", padx=12, pady=6)
         ttk.Label(row, text=tr_ui("Стан:")).pack(side="left")
-        states = {k: v for k, v in STATUS_LABELS.items() if v != "all"}
+        states = {k: v for k, v in labels(STATUS_LABELS).items() if v != "all"}
         inverse = {v: k for k, v in states.items()}
-        self.editor_status = tk.StringVar(value=inverse.get(entry.get("status", "new"), "Нові"))
+        self.editor_status = tk.StringVar(value=inverse.get(entry.get("status", "new"), tr_ui("Нові")))
         ttk.Combobox(row, textvariable=self.editor_status, values=list(states), width=12,
                      state="readonly").pack(side="left", padx=6)
         self.editor_status.trace_add("write", self._mark_editor_dirty)
         self.editor_fields = {}
-        labels = (("translation", "Переклад"), ("definition", "Визначення англійською"),
-                  ("definition_tr", "Переклад визначення"), ("example", "Приклад"),
-                  ("context", "Речення з гри / контекст"), ("context_tr", "Переклад контексту"),
-                  ("source", "Джерело / гра"), ("notes", "Власні нотатки"))
-        for key, label in labels:
+        field_labels = (("translation", tr_ui("Переклад")), ("definition", tr_ui("Визначення англійською")),
+                  ("definition_tr", tr_ui("Переклад визначення")), ("example", tr_ui("Приклад")),
+                  ("context", tr_ui("Речення з гри / контекст")), ("context_tr", tr_ui("Переклад контексту")),
+                  ("source", tr_ui("Джерело / гра")), ("notes", tr_ui("Власні нотатки")))
+        for key, label in field_labels:
             ttk.Label(frame, text=label.upper(), foreground="#a2a8b8", font=(FONT, 9)).pack(anchor="w", padx=12, pady=(14, 5))
             text = tk.Text(frame, height=3 if key == "notes" else 2, width=48, wrap="word",
                            font=(FONT, 14 if key == "translation" else 11), undo=True,
@@ -442,7 +444,7 @@ class LibraryViewMixin:
             event.widget.edit_modified(False)
         if not self._loading_editor:
             self._editor_dirty = True
-            self.editor_message.set("Є незбережені зміни.")
+            self.editor_message.set(tr_ui("Є незбережені зміни."))
 
     def save_saved_details(self):
         if not self._editor_word or not hasattr(self, "editor_fields"):
@@ -455,12 +457,12 @@ class LibraryViewMixin:
         fields = {key: value for key, value in values.items()
                   if value != self._editor_baseline.get(key, "")}
         if self.editor_status.get() != self._editor_status_baseline:
-            fields["status"] = STATUS_LABELS[self.editor_status.get()]
+            fields["status"] = labels(STATUS_LABELS)[self.editor_status.get()]
         try:
             entry = (self.library.update_saved_entry(self._editor_word, fields) if fields
                      else self.library.saved_entry(self._editor_word))
             if entry is None:
-                raise ValueError("Слово вже видалене з бібліотеки")
+                raise ValueError(tr_ui("Слово вже видалене з бібліотеки"))
         except (OSError, ValueError) as e:
             self.editor_message.set(str(e))
             return False
@@ -471,14 +473,14 @@ class LibraryViewMixin:
                 field.delete("1.0", "end")
                 field.insert("1.0", latest)
             field.edit_modified(False)
-        inverse = {value: label for label, value in STATUS_LABELS.items()}
-        self.editor_status.set(inverse.get(entry.get("status", "new"), "Нові"))
+        inverse = {value: label for label, value in labels(STATUS_LABELS).items()}
+        self.editor_status.set(inverse.get(entry.get("status", "new"), tr_ui("Нові")))
         self._editor_baseline = {key: entry.get(key, "") for key in self.editor_fields}
         self._editor_status_baseline = self.editor_status.get()
-        self.saved_source_preview.set(f"Гра: {entry.get('source', '')}" if entry.get("source") else "")
+        self.saved_source_preview.set(tr_ui("Гра: {source}").format(source=entry.get('source', '')) if entry.get("source") else "")
         self._loading_editor = False
         self._editor_dirty = False
-        self.editor_message.set("Збережено")
+        self.editor_message.set(tr_ui("Збережено"))
         self._render_saved_list()
         return True
 
@@ -486,7 +488,7 @@ class LibraryViewMixin:
         if not self._commit_or_discard_editor():
             return
         path = filedialog.askopenfilename(parent=self.saved_win, title=tr_ui("Зображення контексту"),
-                                          filetypes=[("Зображення", "*.png *.jpg *.jpeg *.webp *.bmp")])
+                                          filetypes=[(tr_ui("Зображення"), "*.png *.jpg *.jpeg *.webp *.bmp")])
         if not path:
             return
         name = ""
@@ -495,7 +497,7 @@ class LibraryViewMixin:
             with Image.open(path) as image:
                 name = self.library.save_context_image(image)
             if not name:
-                raise OSError("Не вдалося записати зображення")
+                raise OSError(tr_ui("Не вдалося записати зображення"))
             entry = self.library.saved_entry(self._editor_word)
             old = self.library.context_image_path(entry.get("image_file", ""))
             self.library.update_saved_entry(self._editor_word, {"image_file": name})
@@ -511,7 +513,7 @@ class LibraryViewMixin:
                     os.remove(self.library.context_image_path(name))
                 except OSError:
                     self.logger.exception('word_lookup.replace_saved_image')
-            self.editor_message.set(f"Зображення не додано: {e}")
+            self.editor_message.set(tr_ui("Зображення не додано: {error}").format(error=e))
 
     def open_saved_image(self):
         entry = self.library.saved_entry(self._editor_word) if self._editor_word else None
@@ -519,7 +521,7 @@ class LibraryViewMixin:
         if path and os.path.isfile(path):
             platform.open_file(path)
         elif hasattr(self, "editor_message"):
-            self.editor_message.set("У цієї картки ще немає зображення.")
+            self.editor_message.set(tr_ui("У цієї картки ще немає зображення."))
 
     def speak_saved_word(self, word):
         entry = self.library.saved_entry(word)
@@ -527,8 +529,9 @@ class LibraryViewMixin:
         if audios and AUDIO_OK:
             self.providers.play_audio(audios[0][1])
         else:
-            self.editor_message.set("Для цього слова немає озвучення." if AUDIO_OK else
-                                    f"Озвучення недоступне: бракує pygame. {install_hint('pygame')}")
+            self.editor_message.set(tr_ui("Для цього слова немає озвучення.") if AUDIO_OK else
+                                    tr_ui("Озвучення недоступне: бракує pygame. {hint}").format(
+                                        hint=install_hint('pygame')))
 
     def sync_saved_to_anki(self):
         if not self._commit_or_discard_editor():
@@ -536,11 +539,11 @@ class LibraryViewMixin:
         entries = [e for e in self.library.load_saved_words() if self._saved_check_var(e["word"]).get()]
         entries = copy.deepcopy(entries or self._visible_saved_words())
         if not entries:
-            self.anki_sync_status.set("Немає слів для передавання")
+            self.anki_sync_status.set(tr_ui("Немає слів для передавання"))
             return
         deck = self.settings.data["anki"]["deck"]
         self.anki_sync_btn.state(["disabled"])
-        self.anki_sync_status.set(f"Передаю {len(entries)} записів у Anki…")
+        self.anki_sync_status.set(tr_ui("Передаю {count} записів у Anki…").format(count=len(entries)))
         def worker():
             try:
                 self.events.put(as_event(("anki_sync_done", self.anki.sync_anki_entries(entries, deck), "")))
@@ -560,7 +563,8 @@ class LibraryViewMixin:
         n = sum(1 for e in self.library.load_saved_words() if self._saved_check_var(e["word"]).get())
         if hasattr(self, "saved_selected_var"):
             shown = len(self._visible_saved_words())
-            self.saved_selected_var.set(f"Знайдено: {shown} · Обрано: {n}")
+            self.saved_selected_var.set(tr_ui("Знайдено: {shown} · Обрано: {count}").format(
+                                            shown=shown, count=n))
         if hasattr(self, "saved_tree"):
             for iid, word in self._saved_iids.items():
                 self.saved_tree.set(iid, "check", "☑" if self._saved_check_var(word).get() else "☐")
@@ -571,7 +575,7 @@ class LibraryViewMixin:
         selected = [e for e in self.library.load_saved_words() if self._saved_check_var(e["word"]).get()]
         visible = selected or self._visible_saved_words()
         if not visible:
-            self.toast("Спочатку збережи слова або зміни запит пошуку")
+            self.toast(tr_ui("Спочатку збережи слова або зміни запит пошуку"))
             return
         entries = selected or sorted(filter(self.library.review_due, visible), key=self._due_order)
         if not entries:
@@ -589,10 +593,10 @@ class LibraryViewMixin:
         return (due is None, due.timestamp() if due else 0)
 
     def _visible_saved_words(self):
-        order = {"Спочатку нові": "newest", "Спочатку старі": "oldest", "За абеткою": "az"}
+        order = {tr_ui("Спочатку нові"): "newest", tr_ui("Спочатку старі"): "oldest", tr_ui("За абеткою"): "az"}
         entries = self.library.filter_saved_words(self.library.load_saved_words(), self.saved_query.get(),
                                       order.get(self.saved_order.get(), "newest"))
-        state = STATUS_LABELS[self.saved_state_filter.get()]
+        state = labels(STATUS_LABELS)[self.saved_state_filter.get()]
         return [e for e in entries if (state == "all" or e.get("status", "new") == state)
                 and (not self.saved_due_only.get() or self.library.review_due(e))]
 
@@ -613,31 +617,31 @@ class LibraryViewMixin:
         selected = [e for e in self.library.load_saved_words()
                    if self._saved_check_var(e.get("word", "")).get()]
         if not selected:
-            self.toast("Спочатку познач слова прапорцями")
+            self.toast(tr_ui("Спочатку познач слова прапорцями"))
             return
         if kind == "apkg":
             if not self.anki.apkg_available():
                 messagebox.showinfo(
                     APP_NAME,
-                    "Для готового файлу колоди (.apkg) бракує бібліотеки genanki.\n\n"
-                    f"{install_hint('genanki')}\n\n"
-                    "А поки що можна скористатись кнопкою «Експорт .txt» — "
-                    "вона працює без додаткових бібліотек.")
+                    tr_ui("Для готового файлу колоди (.apkg) бракує бібліотеки genanki.\n\n"
+                          "{hint}\n\n"
+                          "А поки що можна скористатись кнопкою «Експорт .txt» — вона працює без "
+                          "додаткових бібліотек.").format(hint=install_hint('genanki')))
                 return
             path = filedialog.asksaveasfilename(
                 title=tr_ui("Експорт в Anki (готова колода)"), defaultextension=".apkg",
-                filetypes=[("Колода Anki", "*.apkg"), ("Усі файли", "*.*")],
+                filetypes=[(tr_ui("Колода Anki"), "*.apkg"), (tr_ui("Усі файли"), "*.*")],
                 initialfile="word_lookup_anki.apkg")
         else:
             path = filedialog.asksaveasfilename(
                 title=tr_ui("Експорт в Anki"), defaultextension=".txt",
-                filetypes=[("Текстовий файл для Anki", "*.txt"), ("Усі файли", "*.*")],
+                filetypes=[(tr_ui("Текстовий файл для Anki"), "*.txt"), (tr_ui("Усі файли"), "*.*")],
                 initialfile="word_lookup_anki.txt")
         if not path:
             return
         need = sum(1 for e in selected if self.anki._needs_enrich(e))
         if need:  # старі слова без пояснень — дотягуємо (мережа), тож у фоновому потоці
-            self.toast(f"Підтягую переклад і пояснення для {need} слів — зачекай…", timeout=20)
+            self.toast(tr_ui("Підтягую переклад і пояснення для {need} слів — зачекай…").format(need=need), timeout=20)
         threading.Thread(target=self._export_worker, args=(kind, selected, path),
                          daemon=True).start()
 
@@ -657,11 +661,11 @@ class LibraryViewMixin:
             except tk.TclError:
                 self.logger.exception('word_lookup._export_finished')
         if err:
-            self.toast(f"Не вдалося створити файл: {err}", timeout=6)
+            self.toast(tr_ui("Не вдалося створити файл: {error}").format(error=err), timeout=6)
             return
         if kind == "apkg":
-            self.toast(f"Створено колоду з {n} слів — відкрий файл подвійним кліком, "
-                       "Anki додасть картки сама", timeout=6)
+            self.toast(tr_ui("Створено колоду з {count} слів — відкрий файл подвійним кліком, Anki додасть "
+                             "картки сама").format(count=n), timeout=6)
             return
         try:
             with open(path, encoding="utf-8") as f:
@@ -671,27 +675,31 @@ class LibraryViewMixin:
         preview = "\n".join((r if len(r) <= 110 else r[:107] + "…") for r in rows[:3])
         messagebox.showinfo(
             APP_NAME,
-            f"Збережено {n} слів:\n{path}\n\nПерші рядки файлу (слово ⇥ зворотна сторона):\n"
-            f"{preview}\n\nУ вікні імпорту Anki перевір блок зіставлення полів: «Зворотна "
-            "сторона» (Back) має бути прив'язана до стовпця 2. Якщо цих слів у колоді вже "
-            "є — видали старі картки або вибери оновлення існуючих нотаток, інакше Anki "
-            "може їх пропустити й зворотна сторона лишиться порожньою.")
+            tr_ui("Збережено {count} слів:\n"
+                  "{path}\n\n"
+                  "Перші рядки файлу (слово ⇥ зворотна сторона):\n"
+                  "{preview}\n\n"
+                  "У вікні імпорту Anki перевір блок зіставлення полів: «Зворотна сторона» (Back) має бути "
+                  "прив'язана до стовпця 2. Якщо цих слів у колоді вже є — видали старі картки або вибери "
+                  "оновлення існуючих нотаток, інакше Anki може їх пропустити й зворотна сторона лишиться "
+                  "порожньою.").format(count=n, path=path, preview=preview))
 
     def _render_saved_list(self):
         if getattr(self, "_library_reloading", False):
             return
         total = len(self.library.load_saved_words())
-        self.library_title.set(f"Бібліотека · {total} слів")
+        self.library_title.set(tr_ui("Бібліотека · {total} слів").format(total=total))
         selected = self.saved_tree.selection()
         previous = self._saved_iids.get(selected[0]) if selected else self._editor_word
         self.saved_tree.delete(*self.saved_tree.get_children())
         self._saved_iids = {}
-        inverse = {v: k for k, v in STATUS_LABELS.items()}
+        inverse = {v: k for k, v in labels(STATUS_LABELS).items()}
         visible = self._visible_saved_words()
-        info = self.library.saved_words_error() or f"Показано {len(visible)} з {total} слів."
+        info = self.library.saved_words_error() or tr_ui("Показано {count} з {total} слів.").format(
+                                                       count=len(visible), total=total)
         if total and not visible:
-            info += " Натисни «Оновити», щоб скинути фільтри."
-        self.library_storage_info.set(info + "\nФайл: " + self.library._saved_words_path())
+            info += tr_ui(" Натисни «Оновити», щоб скинути фільтри.")
+        self.library_storage_info.set(info + tr_ui("\nФайл: ") + self.library._saved_words_path())
         for entry in visible:
             word = entry["word"]
             iid = self._saved_tree_id(word)
@@ -700,14 +708,14 @@ class LibraryViewMixin:
             self._saved_iids[iid] = word
             self.saved_tree.insert("", "end", iid=iid, values=(
                 "☑" if self._saved_check_var(word).get() else "☐", word,
-                entry.get("translation", ""), inverse.get(entry.get("status", "new"), "Нові"),
+                entry.get("translation", ""), inverse.get(entry.get("status", "new"), tr_ui("Нові")),
                 entry.get("source", "")))
         if previous and self.saved_tree.exists(self._saved_tree_id(previous)):
             self.saved_tree.selection_set(self._saved_tree_id(previous))
             if previous == self._editor_word and not self._editor_dirty and hasattr(self, "editor_status"):
                 self._loading_editor = True
                 entry = self.library.saved_entry(previous)
-                self.editor_status.set(inverse.get(entry.get("status", "new"), "Нові"))
+                self.editor_status.set(inverse.get(entry.get("status", "new"), tr_ui("Нові")))
                 self._editor_status_baseline = self.editor_status.get()
                 self._loading_editor = False
         elif self.saved_tree.get_children() and not self._editor_dirty:
@@ -718,8 +726,8 @@ class LibraryViewMixin:
                 child.destroy()
             self._editor_word = None
             self._editor_dirty = False
-            message = self.library.saved_words_error() or ("Бібліотека порожня. Натисни ⭐ у картці слова чи фрази "
-                "або «Відновити з файлу…», якщо слова були збережені раніше.")
+            message = self.library.saved_words_error() or (tr_ui("Бібліотека порожня. Натисни ⭐ у картці слова чи фрази "
+                "або «Відновити з файлу…», якщо слова були збережені раніше."))
             ttk.Label(self.saved_list_frame, text=message,
                       wraplength=450).pack(padx=12, pady=20)
         self._update_selected_count()
@@ -738,7 +746,7 @@ class LibraryViewMixin:
 
     def delete_saved_word(self, word):
         if not self.library.remove_saved_word(word):
-            self.toast("Не вдалося видалити запис; перевір журнал і доступ до файлу")
+            self.toast(tr_ui("Не вдалося видалити запис; перевір журнал і доступ до файлу"))
             return
         self.saved_checks.pop(word.lower(), None)
         if getattr(self, "_editor_word", None) == word:

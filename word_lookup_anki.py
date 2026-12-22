@@ -1,5 +1,6 @@
 """Anki exports and local AnkiConnect with explicit library dependencies."""
 from __future__ import annotations
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_package import write_package
 from word_lookup_utils import install_hint
 import base64
@@ -55,9 +56,9 @@ class Anki:
             parts.append(f"«{example}»")
         context = self._anki_field(e.get("context", ""))
         if context:
-            parts.append(f"з гри: «{context}»")
+            parts.append(tr_ui("з гри: «{context}»").format(context=context))
         if not parts:
-            return "(переклад відсутній — видали це слово зі списку й збережи ще раз)"
+            return tr_ui("(переклад відсутній — видали це слово зі списку й збережи ще раз)")
         return " — ".join(parts)
 
 
@@ -180,7 +181,7 @@ class Anki:
         example = self._anki_field(e.get("example", ""))
         context = self._anki_field(e.get("context", ""))
         if not (tr or meaning or example or context):
-            tr = "(переклад відсутній — видали це слово зі списку й збережи ще раз)"
+            tr = tr_ui("(переклад відсутній — видали це слово зі списку й збережи ще раз)")
         meaning_html = self._emphasize(meaning, words, "i")
         definition_tr = self._anki_field(e.get("definition_tr", ""))
         if meaning and definition_tr:
@@ -222,14 +223,14 @@ class Anki:
                 "action": action, "version": 6, "params": params}, timeout=8,
                 allow_redirects=False)
             if 300 <= response.status_code < 400:
-                raise AnkiConnectError("AnkiConnect повернув перенаправлення; його відхилено")
+                raise AnkiConnectError(tr_ui("AnkiConnect повернув перенаправлення; його відхилено"))
             response.raise_for_status()
             data = response.json()
         except (requests.RequestException, ValueError) as e:
-            raise AnkiConnectError("Anki недоступна. Запусти Anki з доповненням AnkiConnect "
-                                   "на цьому ж комп'ютері (порт 8765).") from e
+            raise AnkiConnectError(tr_ui("Anki недоступна. Запусти Anki з доповненням AnkiConnect "
+                                   "на цьому ж комп'ютері (порт 8765).")) from e
         if not isinstance(data, dict) or "result" not in data or "error" not in data:
-            raise AnkiConnectError("AnkiConnect повернув некоректну відповідь")
+            raise AnkiConnectError(tr_ui("AnkiConnect повернув некоректну відповідь"))
         if data["error"]:
             raise AnkiConnectError(str(data["error"]))
         return data["result"]
@@ -253,10 +254,10 @@ class Anki:
         entries = self._snapshot_entries(entries)
         deck_name = deck_name.strip()
         if not deck_name:
-            raise ValueError("Укажи назву колоди Anki")
+            raise ValueError(tr_ui("Укажи назву колоди Anki"))
         version = self.anki_call("version")
         if not isinstance(version, int) or version < 6:
-            raise AnkiConnectError("Онови AnkiConnect до версії з підтримкою API 6")
+            raise AnkiConnectError(tr_ui("Онови AnkiConnect до версії з підтримкою API 6"))
         model = "Word Lookup Card"
         names = ["Word", "Translation", "Meaning", "Example", "Context"]
         existing_model = model in self.anki_call("modelNames")
@@ -268,7 +269,7 @@ class Anki:
                                               '{{#Example}}<div class="box">{{Example}}</div>{{/Example}}'
                                               '{{#Context}}<div class="box">{{Context}}</div>{{/Context}}'}])
         if set(self.anki_call("modelFieldNames", modelName=model)) != set(names):
-            raise AnkiConnectError("Модель Word Lookup Card має інші поля; її не змінено")
+            raise AnkiConnectError(tr_ui("Модель Word Lookup Card має інші поля; її не змінено"))
         if existing_model:
             self._upgrade_anki_tts(model)
         self.anki_call("createDeck", deck=deck_name)
@@ -290,7 +291,7 @@ class Anki:
                            html.unescape(re.sub(r"<[^>]+>", "", n.get("fields", {}).get("Word", {}).get("value", "")))
                            .casefold() == word.casefold()]
                 if len(matches) > 1:
-                    raise AnkiConnectError("Знайдено кілька однакових нотаток; вибери їх вручну в Anki")
+                    raise AnkiConnectError(tr_ui("Знайдено кілька однакових нотаток; вибери їх вручну в Anki"))
                 fields = dict(zip(names, self._anki_html_fields(e)))
                 image_path = self.library.context_image_path(e.get("image_file", ""))
                 if image_path and os.path.isfile(image_path):
@@ -298,7 +299,7 @@ class Anki:
                         media = base64.b64encode(f.read()).decode("ascii")
                     stored = self.anki_call("storeMediaFile", filename=e["image_file"], data=media)
                     if stored != e["image_file"]:
-                        raise AnkiConnectError("AnkiConnect не підтвердив запис зображення")
+                        raise AnkiConnectError(tr_ui("AnkiConnect не підтвердив запис зображення"))
                 tags = [tag] + ([self._entry_tag(e)] if self._entry_tag(e) else [])
                 if matches:
                     nid = matches[0]["noteId"]
@@ -310,7 +311,7 @@ class Anki:
                                                    "fields": fields, "tags": tags,
                                                    "options": {"allowDuplicate": False, "duplicateScope": "deck"}})
                     if nid is None:
-                        raise AnkiConnectError("Anki не додала нотатку")
+                        raise AnkiConnectError(tr_ui("Anki не додала нотатку"))
                     result["added"] += 1
             except Exception as e:
                 result["failed"] += 1
@@ -326,7 +327,8 @@ class Anki:
         try:
             import genanki
         except ImportError:
-            raise ImportError(f"Для .apkg потрібна бібліотека genanki. {install_hint('genanki')}")
+            raise ImportError(tr_ui("Для .apkg потрібна бібліотека genanki. {hint}").format(
+                                  hint=install_hint('genanki')))
         model = genanki.Model(
             1746930003, "Word Lookup Card",
             fields=[{"name": "Word"}, {"name": "Translation"}, {"name": "Meaning"},
@@ -354,7 +356,7 @@ class Anki:
                                        guid=genanki.guid_for(word.lower()), **extra))
             added += 1
         if added == 0:
-            raise ValueError("Немає жодного слова з назвою для експорту")
+            raise ValueError(tr_ui("Немає жодного слова з назвою для експорту"))
         media_files = {self.library.context_image_path(e.get("image_file", "")) for e in entries}
         media_files = sorted(p for p in media_files if p and os.path.isfile(p))
         write_package(genanki.Package(deck, media_files=media_files), path)

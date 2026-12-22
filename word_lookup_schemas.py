@@ -1,5 +1,6 @@
 """Versioned disk envelopes; legacy formats are decoded without losing data."""
 from typing import Any
+from word_lookup_i18n import _ as tr_ui
 
 
 class UnsupportedSchema(ValueError):
@@ -9,10 +10,10 @@ class UnsupportedSchema(ValueError):
 def _decode(payload: Any, field: str, kind: str, legacy_type: type) -> Any:
     if isinstance(payload, dict) and "schema" in payload:
         if type(payload["schema"]) is not int or payload["schema"] != 1 or payload.get("kind") != kind:
-            raise UnsupportedSchema("Невідома або новіша схема даних; файл не змінено.")
+            raise UnsupportedSchema(tr_ui("Невідома або новіша схема даних; файл не змінено."))
         payload = payload.get(field)
     if not isinstance(payload, legacy_type):
-        raise ValueError("Неправильний формат збережених даних")
+        raise ValueError(tr_ui("Неправильний формат збережених даних"))
     return payload
 
 
@@ -20,7 +21,7 @@ def decode_words(payload: Any) -> list[dict]:
     values = _decode(payload, "words", "wordlookup.library", list)
     if any(not isinstance(e, dict) or not isinstance(e.get("word"), str) or not e["word"].strip()
            for e in values):
-        raise ValueError("Файл має містити список записів із непорожнім полем word.")
+        raise ValueError(tr_ui("Файл має містити список записів із непорожнім полем word."))
     return values
 
 

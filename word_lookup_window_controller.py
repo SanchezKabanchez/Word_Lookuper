@@ -1,5 +1,6 @@
 from __future__ import annotations
 import tkinter as tk
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_theme import (APP_NAME, SAMPLE_CARD, TRAY_OK)
 from word_lookup_models import (as_event)
 from word_lookup_ui import (Popup, Highlight)
@@ -129,7 +130,7 @@ class WindowController:
         if anchor is None:
             x, y = self.ms.position
             anchor = (x, y, x, y)
-        self.toast_popup = Popup(self, {"kind": "toast", "text": "Завантаження…"}, anchor,
+        self.toast_popup = Popup(self, {"kind": "toast", "text": tr_ui("Завантаження…")}, anchor,
                                  toast=True, timeout=12.0)
 
 
@@ -192,11 +193,11 @@ class WindowController:
             return
         try:
             menu = pystray.Menu(
-                pystray.MenuItem("Відкрити налаштування",
+                pystray.MenuItem(lambda _item: tr_ui("Відкрити налаштування"),
                                  lambda icon, item: self.events.put(as_event(("tray", "show"))), default=True),
-                pystray.MenuItem("Пауза / продовжити",
+                pystray.MenuItem(lambda _item: tr_ui("Пауза / продовжити"),
                                  lambda icon, item: self.events.put(as_event(("tray", "pause")))),
-                pystray.MenuItem("Вийти", lambda icon, item: self.events.put(as_event(("tray", "quit")))))
+                pystray.MenuItem(lambda _item: tr_ui("Вийти"), lambda icon, item: self.events.put(as_event(("tray", "quit")))))
             self.tray = pystray.Icon("WordLookup", make_tray_icon(), APP_NAME, menu)
             self.tray.run_detached()
         except Exception as e:

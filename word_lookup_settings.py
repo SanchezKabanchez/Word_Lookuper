@@ -17,7 +17,7 @@ class PrivacySettingsMixin:
     def save_diagnostic_package(self):
         filename = filedialog.asksaveasfilename(parent=self.root, title=tr_ui("Зберегти діагностичний пакет"),
             defaultextension=".zip", initialfile=f"word-lookup-diagnostics-{__version__}.zip",
-            filetypes=[("Діагностичний пакет ZIP", "*.zip")])
+            filetypes=[(tr_ui("Діагностичний пакет ZIP"), "*.zip")])
         if not filename:
             return
         metadata = environment_info(self.root)  # Tk calls stay on the UI thread.
@@ -27,10 +27,10 @@ class PrivacySettingsMixin:
         def work():
             try:
                 self.diagnostics.export(filename, report, metadata, library)
-                message = "Діагностичний пакет збережено. Переглянь перед надсиланням."
+                message = tr_ui("Діагностичний пакет збережено. Переглянь перед надсиланням.")
             except (OSError, ValueError):
                 self.logger.exception("Збереження діагностичного пакета")
-                message = "Не вдалося записати пакет. Перевір папку й журнал."
+                message = tr_ui("Не вдалося записати пакет. Перевір папку й журнал.")
             self.events.put(Notice(message))
         threading.Thread(target=work, name="diagnostic-export", daemon=True).start()
 
@@ -43,15 +43,15 @@ class PrivacySettingsMixin:
         ttk.Checkbutton(box, text=tr_ui("Офлайн — лише локальний словник, бібліотека й кеш"),
                                variable=self._var(tk.BooleanVar, ("network", "offline"))
                                ).pack(anchor="w", pady=(8, 4))
-        for key, label in (("google", "Google (неофіційні адреси, доступність може змінюватися)"),
-                           ("mymemory", "MyMemory"), ("datamuse", "Datamuse (слова й синоніми)"),
-                           ("dictionaryapi", "dictionaryapi.dev (визначення й аудіо)"),
-                           ("deepl", "DeepL (потрібен увімкнений ключ нижче)")):
+        for key, label in (("google", tr_ui("Google (неофіційні адреси, доступність може змінюватися)")),
+                           ("mymemory", "MyMemory"), ("datamuse", tr_ui("Datamuse (слова й синоніми)")),
+                           ("dictionaryapi", tr_ui("dictionaryapi.dev (визначення й аудіо)")),
+                           ("deepl", tr_ui("DeepL (потрібен увімкнений ключ нижче)"))):
             ttk.Checkbutton(box, text=label, variable=self._var(
                 tk.BooleanVar, ("network", "providers", key))).pack(anchor="w", pady=2)
         buttons = ttk.Frame(box)
         buttons.pack(anchor="w", pady=(8, 0))
-        for label, mode in (("Усі джерела", "all"), ("Лише DeepL", "deepl"), ("Лише локально", "offline")):
+        for label, mode in ((tr_ui("Усі джерела"), "all"), (tr_ui("Лише DeepL"), "deepl"), (tr_ui("Лише локально"), "offline")):
             ttk.Button(buttons, text=label, command=lambda m=mode: self._network_preset(m)
                                ).pack(side="left", padx=(0, 6))
 
@@ -72,7 +72,7 @@ class PrivacySettingsMixin:
         try:
             pyperclip.copy(report)
         except Exception as error:
-            messagebox.showinfo(APP_NAME, f"Не вдалося скопіювати: {error}")
+            messagebox.showinfo(APP_NAME, tr_ui("Не вдалося скопіювати: {error}").format(error=error))
             return
         messagebox.showinfo(APP_NAME, tr_ui("Звіт скопійовано. Переглянь його перед надсиланням."))
 
@@ -86,16 +86,16 @@ class PrivacySettingsMixin:
         try:
             self.support.clear_log()
         except OSError as error:
-            messagebox.showerror(APP_NAME, f"Не вдалося очистити журнал: {error}")
+            messagebox.showerror(APP_NAME, tr_ui("Не вдалося очистити журнал: {error}").format(error=error))
             return
         messagebox.showinfo(APP_NAME, tr_ui("Журнал і його попередню копію очищено."))
 
     def _build_ocr_budget_settings(self, parent):
         box = ttk.LabelFrame(parent, text=tr_ui("Навантаження OCR"), padding=10)
         box.pack(fill="x", pady=(12, 0))
-        options = ((('ocr', 'cpu_threads'), 'Потоків CPU для OCR', 1, 4, 1),
-                   (('ocr', 'max_side'), 'Максимальна сторона OCR-знімка, px', 640, 3200, 160),
-                   (('performance', 'hover_delay_ms'), 'Затримка наведення перед OCR, мс', 100, 1000, 50))
+        options = ((('ocr', 'cpu_threads'), tr_ui('Потоків CPU для OCR'), 1, 4, 1),
+                   (('ocr', 'max_side'), tr_ui('Максимальна сторона OCR-знімка, px'), 640, 3200, 160),
+                   (('performance', 'hover_delay_ms'), tr_ui('Затримка наведення перед OCR, мс'), 100, 1000, 50))
         for row, (path, label, low, high, step) in enumerate(options):
             ttk.Label(box, text=label).grid(row=row, column=0, sticky='w', pady=3)
             ttk.Spinbox(box, from_=low, to=high, increment=step, width=7,

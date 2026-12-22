@@ -32,6 +32,8 @@ def run(path: str) -> None:
     assert lookup('kindness')
     from word_lookup_wordnet import WordNet
     assert WordNet().lookup(['wolves'])['base'] == 'wolf'
+    from word_lookup_i18n import translator
+    assert translator('en').gettext('Головна') == 'Home'
     from datetime import datetime, timezone
     from word_lookup_review import previews
     assert len(previews(None, datetime.now(timezone.utc))) == 4

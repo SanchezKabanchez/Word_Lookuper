@@ -4,6 +4,7 @@ import sys
 import time
 import threading
 from pynput import keyboard
+from word_lookup_i18n import _ as tr_ui
 log = logging.getLogger(__name__).info
 log_exc = logging.getLogger(__name__).exception
 MOD_ORDER = ["ctrl", "alt", "alt_gr", "shift", "cmd"]
@@ -19,7 +20,7 @@ RESERVED = {"ctrl+c", "ctrl+v", "ctrl+x", "ctrl+a", "ctrl+z", "cmd+c", "cmd+v", 
 
 def pretty(combo: str) -> str:
     if not combo:
-        return "— не задано —"
+        return tr_ui("— не задано —")
     out = []
     for p in combo.split("+"):
         if p in PRETTY:
@@ -34,9 +35,9 @@ def combo_problem(combo: str):
     parts = combo.split("+")
     key, mods = parts[-1], parts[:-1]
     if not mods and (len(key) == 1 or key.startswith("vk")):
-        return "Для літер і цифр потрібна хоча б одна клавіша-модифікатор (Ctrl, Alt, Shift)."
+        return tr_ui("Для літер і цифр потрібна хоча б одна клавіша-модифікатор (Ctrl, Alt, Shift).")
     if combo in RESERVED:
-        return "Ця комбінація зарезервована системою (копіювання/вставлення)."
+        return tr_ui("Ця комбінація зарезервована системою (копіювання/вставлення).")
     return None
 
 def norm_key(key):

@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from word_lookup_i18n import N_
 from word_lookup_paths import data_dir
 
 SERVICE = "WordLookup.DeepL"
@@ -11,8 +12,8 @@ _HEADER = b"WordLookup.DeepL.DPAPI.v1\0"
 _PAYLOAD = b"WordLookup.DeepL\0"
 _MAX_FILE = 65536
 _message = ""
-_VAULT_SAVED = "Ключ збережено у Windows Credential Manager."
-_LOCAL_SAVED = "Ключ збережено локально й зашифровано Windows (DPAPI)."
+_VAULT_SAVED = N_("Ключ збережено у Windows Credential Manager.")
+_LOCAL_SAVED = N_("Ключ збережено локально й зашифровано Windows (DPAPI).")
 
 
 def storage_message():
@@ -134,9 +135,9 @@ class ProtectedKeyStore:
         self.local = _dpapi_available()
         self.read_local = reader or (lambda: _read_key_at(self.path))
         self.write_local = writer or (lambda key: _write_key_at(self.path, key, self.read_local))
-        label = ("Windows Credential Manager" if sys.platform.startswith("win") else
-                 "macOS Keychain" if sys.platform == "darwin" else "Secret Service")
-        self.saved_notice = f"Ключ збережено у {label}."
+        self.saved_notice = (_VAULT_SAVED if sys.platform.startswith("win") else
+                             N_("Ключ збережено у macOS Keychain.") if sys.platform == "darwin" else
+                             N_("Ключ збережено у Secret Service."))
         self.message = ""
 
     def load(self):
@@ -187,7 +188,7 @@ class ProtectedKeyStore:
                 vault_cleared = True
                 if local:
                     self.path.unlink(missing_ok=True)
-                self.message = "Ключ видалено зі сховища."
+                self.message = N_("Ключ видалено зі сховища.")
                 return True
         except Exception:
             # OS/backend exceptions can echo the key. Only static feedback escapes.
@@ -198,10 +199,10 @@ class ProtectedKeyStore:
                 if key:
                     self.message = _LOCAL_SAVED
                 elif vault_cleared:
-                    self.message = "Ключ видалено зі сховища."
+                    self.message = N_("Ключ видалено зі сховища.")
                 else:
-                    self.message = ("Ключ очищено з програми. Старий запис Credential Manager "
-                                "не вдалося видалити; він більше не завантажуватиметься.")
+                    self.message = (N_("Ключ очищено з програми. Старий запис Credential Manager "
+                                "не вдалося видалити; він більше не завантажуватиметься."))
                 return True
             except Exception:
                 pass

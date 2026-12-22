@@ -10,6 +10,7 @@ import tempfile
 import uuid
 from typing import Any
 
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_profiles import normalize_game_profiles
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -45,7 +46,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "freeze": {"selection_mode": "keyboard", "hover_highlight": True, "pause_game": False,
                "auto_game": True, "game_exe": "", "pause_seconds": 60, "pause_mode": "lookup"},
     "auto": {"enabled": False, "drag_px": 12, "double_click_s": 0.35},
-    "app": {"start_minimized": False, "check_updates": False, "update_checked": "", "update_found": ""},
+    "app": {"language": "uk", "start_minimized": False, "check_updates": False, "update_checked": "", "update_found": ""},
     "learning": {"capture_context": False, "retention": 90},
 }
 
@@ -62,6 +63,7 @@ LIMITS = {
     ("offline_translation", "cpu_threads"): (1, 4),
 }
 CHOICES = {
+    ("app", "language"): {"uk", "en"},
     ("mouse", "button"): {"none", "middle", "x1", "x2"},
     ("mouse", "modifier"): {"none", "ctrl", "alt", "shift"},
     ("languages", "target"): {"uk", "pl", "de", "fr", "es", "it", "cs", "tr"},
@@ -150,14 +152,15 @@ def load_settings(path: str, defaults: dict | None = None) -> LoadedSettings:
         try:
             file.rename(quarantine)
         except OSError:
-            return LoadedSettings(config, False, "Конфіг пошкоджений; файл збережено, але запис заблоковано.")
-        return LoadedSettings(config, True, f"Пошкоджений конфіг збережено як {quarantine.name}.")
+            return LoadedSettings(config, False, tr_ui("Конфіг пошкоджений; файл збережено, але запис заблоковано."))
+        return LoadedSettings(config, True, tr_ui("Пошкоджений конфіг збережено як {name}.").format(
+                                                name=quarantine.name))
     except OSError:
-        return LoadedSettings(config, False, "Не вдалося прочитати конфіг; запис заблоковано, щоб зберегти дані.")
+        return LoadedSettings(config, False, tr_ui("Не вдалося прочитати конфіг; запис заблоковано, щоб зберегти дані."))
     version = saved.get("version", 1)
     version = version if type(version) is int else 1
     if version > defaults["version"]:
-        return LoadedSettings(config, False, "Конфіг створено новішою версією; цей файл не буде перезаписано.")
+        return LoadedSettings(config, False, tr_ui("Конфіг створено новішою версією; цей файл не буде перезаписано."))
     for target, migrate in MIGRATIONS:
         if version < target:
             migrate(saved)

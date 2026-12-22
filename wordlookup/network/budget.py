@@ -15,6 +15,7 @@ from pathlib import Path
 import tempfile
 import threading
 import time
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_schemas import decode_translations, encode_translations
 
 
@@ -51,7 +52,7 @@ def translation_scope(language):
 def check_cancelled():
     predicate = getattr(_context, "cancelled", None)
     if predicate is not None and predicate():
-        raise LookupCancelled("Пошук скасовано")
+        raise LookupCancelled(tr_ui("Пошук скасовано"))
 
 
 @contextmanager

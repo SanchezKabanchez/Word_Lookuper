@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 import webbrowser
 
-from word_lookup_i18n import _ as tr_ui
+from word_lookup_i18n import LANGUAGES, _ as tr_ui, set_language, ui_language
 from word_lookup_models import UpdateStatus
 from word_lookup_theme import APP_NAME
 from word_lookup_version import __version__
@@ -20,13 +20,14 @@ class AppSettingsMixin:
     def _build_app_controls(self, f):
         box = ttk.LabelFrame(f, text=tr_ui("Програма"), padding=10)
         box.pack(fill="x", pady=(12, 0))
+        self._build_language_choice(box)
         self._build_background_options(box)
         row = ttk.Frame(box)
         row.pack(fill="x", pady=(8, 0))
         self.update_check_btn = ttk.Button(row, text=tr_ui("Перевірити оновлення"),
                                            command=lambda: self.check_updates(manual=True))
         self.update_check_btn.pack(side="left")
-        self.update_var = tk.StringVar(value=f"Версія {__version__}")
+        self.update_var = tk.StringVar(value=tr_ui("Версія {version}").format(version=__version__))
         ttk.Label(row, textvariable=self.update_var, wraplength=360, justify="left"
                   ).pack(side="left", padx=(10, 0))
         ttk.Button(box, text=tr_ui("Відкрити майстер налаштування"), command=self.open_onboarding
@@ -35,6 +36,51 @@ class AppSettingsMixin:
         bottom.pack(fill="x", side="bottom", pady=(14, 0))
         ttk.Button(bottom, text=tr_ui("Згорнути"), command=self.hide_window).pack(side="left")
         ttk.Button(bottom, text=tr_ui("Вийти з програми"), command=self.quit).pack(side="right")
+
+    def _build_language_choice(self, parent):
+        # Both languages in the label: it must be found from either one.
+        row = ttk.Frame(parent)
+        row.pack(anchor="w", pady=(0, 8))
+        ttk.Label(row, text="Мова інтерфейсу / Interface language:").pack(side="left")
+        box = self._combo(row, self._var(tk.StringVar, ("app", "language"), LANGUAGES), LANGUAGES, 14)
+        box.pack(side="left", padx=10)
+        box.bind("<<ComboboxSelected>>", lambda _e: self.root.after_idle(self.change_ui_language))
+
+    def change_ui_language(self):
+        """Build the windows again in the new language; settings and running services stay."""
+        language = self.settings.data["app"]["language"]
+        if language == ui_language():
+            return
+        if not self._commit_or_discard_editor():
+            self._var(tk.StringVar, ("app", "language"), LANGUAGES).set(
+                next(name for name, code in LANGUAGES.items() if code == ui_language()))
+            return
+        self._flush_config_save()
+        if self.recording:
+            self.finish_record()
+        self.dismiss_lookup()
+        guide = self.onboarding.index if self.onboarding else None
+        page = self.notebook.index(self.notebook.select())
+        set_language(language)
+        if self._preview_timer is not None:
+            self.root.after_cancel(self._preview_timer)
+            self._preview_timer = None
+        self._cancel_timers(windows_only=True)
+        for child in self.root.winfo_children():
+            child.destroy()
+        self._setting_vars.clear()
+        self.saved_win = self.onboarding = None
+        self.__dict__.pop("autostart_var", None)
+        self._build_ui()
+        self._refresh_interface()
+        self.notebook.select(page)
+        self._show_available_update(self.settings.data["app"]["update_found"])
+        if self._update_running:
+            self.update_check_btn.state(["disabled"])
+        if self.tray:
+            self.tray.update_menu()
+        if guide is not None:
+            self.open_onboarding(guide)
 
     def _build_background_options(self, parent):
         if autostart.supported():
@@ -63,7 +109,8 @@ class AppSettingsMixin:
             autostart.set_enabled(self.autostart_var.get())
         except (OSError, ValueError) as error:
             self.logger.exception("Зміна автозапуску")
-            messagebox.showerror(APP_NAME, f"Не вдалося змінити автозапуск: {error}")
+            messagebox.showerror(APP_NAME, tr_ui("Не вдалося змінити автозапуск: {error}").format(
+                                               error=error))
         self.autostart_var.set(self._autostart_state())
 
     def _start_update_schedule(self):
@@ -83,7 +130,7 @@ class AppSettingsMixin:
         self._update_running = True
         if manual:
             self.update_check_btn.state(["disabled"])
-            self.update_var.set("Перевіряю…")
+            self.update_var.set(tr_ui("Перевіряю…"))
 
         def work():
             from wordlookup.network.budget import REQUEST_GATE
@@ -96,7 +143,7 @@ class AppSettingsMixin:
                 status = UpdateStatus(error=str(error), manual=manual)
             except Exception:
                 self.logger.exception("Перевірка оновлень")
-                status = UpdateStatus(error="Перевірка не вдалася. Дивись журнал.", manual=manual)
+                status = UpdateStatus(error=tr_ui("Перевірка не вдалася. Дивись журнал."), manual=manual)
             finally:
                 session.close()
             self.events.put(status)
@@ -106,7 +153,8 @@ class AppSettingsMixin:
         self._update_running = False
         self.update_check_btn.state(["!disabled"])
         if status.error:
-            self.update_var.set(status.error if status.manual else f"Версія {__version__}")
+            self.update_var.set(status.error if status.manual else tr_ui("Версія {version}").format(
+                                                                       version=__version__))
             return
         options = self.settings.data["app"]
         first_notice = status.version != options["update_found"]
@@ -115,18 +163,22 @@ class AppSettingsMixin:
         self._schedule_config_save()
         if self._show_available_update(status.version):
             if first_notice and not status.manual:
-                self._notify_from_tray(f"Доступна нова версія {status.version}. Відкрий налаштування, щоб завантажити.")
+                self._notify_from_tray(tr_ui("Доступна нова версія {version}. Відкрий налаштування, щоб "
+                                             "завантажити.").format(
+                                           version=status.version))
         elif not status.version:
-            self.update_var.set(f"Версія {__version__}. Опублікованих випусків ще немає.")
+            self.update_var.set(tr_ui("Версія {version}. Опублікованих випусків ще немає.").format(
+                                    version=__version__))
         else:
-            self.update_var.set(f"Версія {__version__} — найновіша.")
+            self.update_var.set(tr_ui("Версія {version} — найновіша.").format(version=__version__))
 
     def _show_available_update(self, version):
         """The button stays after a restart until this version is installed."""
         available = updates.is_newer(version, __version__)
         if available:
-            self.update_var.set(f"Версія {__version__}. Доступна {version}.")
-            self.update_btn.config(text=f"Завантажити {version}")
+            self.update_var.set(tr_ui("Версія {version}. Доступна {found}.").format(
+                                    version=__version__, found=version))
+            self.update_btn.config(text=tr_ui("Завантажити {version}").format(version=version))
             self.update_btn.pack(side="bottom", fill="x", pady=(8, 0))
         else:
             self.update_btn.pack_forget()

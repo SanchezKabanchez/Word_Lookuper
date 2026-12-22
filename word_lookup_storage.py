@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
 import word_lookup_review
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_schemas import UnsupportedSchema, decode_words, encode_words
 from word_lookup_utils import clamp
 
@@ -89,8 +90,8 @@ class Library:
             self.words = []
         except (OSError, ValueError):
             self.words = []
-            state["error"] = ("Не вдалося прочитати бібліотеку. Файл не змінено. "
-                              "Натисни «Оновити» або «Відновити з файлу…».")
+            state["error"] = (tr_ui("Не вдалося прочитати бібліотеку. Файл не змінено. "
+                              "Натисни «Оновити» або «Відновити з файлу…»."))
             self.logger.write("Не вдалося прочитати бібліотеку; запис заблоковано до перечитування або відновлення.")
         return self.words
 
@@ -102,7 +103,7 @@ class Library:
         self.words = None
         loaded = self.load_saved_words()
         if previous and self.state.get("revision") is None and not self.saved_words_error():
-            self.state["error"] = "Файл бібліотеки зник. Показано попередні записи; віднови файл перед збереженням."
+            self.state["error"] = tr_ui("Файл бібліотеки зник. Показано попередні записи; віднови файл перед збереженням.")
         if self.saved_words_error() and previous is not None:
             self.words = previous
         else:
@@ -136,7 +137,7 @@ class Library:
         except OSError:
             # The commit succeeded. Keep memory committed too, but require a reload
             # before a further write when its revision could not be established.
-            state["error"] = "Бібліотеку записано, але не вдалося перевірити файл. Натисни «Оновити»."
+            state["error"] = tr_ui("Бібліотеку записано, але не вдалося перевірити файл. Натисни «Оновити».")
 
 
     def _preserve_before_restore(self, path):
@@ -168,7 +169,7 @@ class Library:
         """
         incoming = self.read_saved_words_file(source)
         if not incoming:
-            raise ValueError("Вибраний файл не містить збережених слів.")
+            raise ValueError(tr_ui("Вибраний файл не містить збережених слів."))
         path = Path(self._saved_words_path())
         damaged = False
         try:
@@ -193,7 +194,7 @@ class Library:
             if revision is not None:
                 checkpoint = self._preserve_before_restore(path)
             if self._file_revision(path) != revision:
-                raise OSError("Бібліотеку змінила інша копія програми. Закрий її та повтори відновлення.")
+                raise OSError(tr_ui("Бібліотеку змінила інша копія програми. Закрий її та повтори відновлення."))
             self.settings.writer(str(path), encode_words(merged))
         self._adopt_saved_words(merged, self.words)
         self._remember_saved_revision(path)
@@ -271,8 +272,8 @@ class Library:
                         self.logger.write("Список слів не записано: спочатку перечитай або віднови бібліотеку.")
                         return False
                     if self._file_revision(path) != state.get("revision"):
-                        state["error"] = ("Файл бібліотеки змінився поза цим вікном. "
-                                          "Натисни «Оновити», щоб не втратити нові слова.")
+                        state["error"] = (tr_ui("Файл бібліотеки змінився поза цим вікном. "
+                                          "Натисни «Оновити», щоб не втратити нові слова."))
                         self.logger.write("Запис застарілої бібліотеки заблоковано; потрібне перечитування.")
                         return False
                 if path.exists():
@@ -331,7 +332,7 @@ class Library:
             for d in m.get("defs", []):
                 if d.get("d"):
                     pos = m.get("pos", "")
-                    return f"({pos}) {d['d']}" if pos else d["d"]
+                    return f"({tr_ui(pos)}) {d['d']}" if pos else d["d"]
         return ""
 
 
@@ -554,7 +555,7 @@ class Library:
     def update_saved_entry(self, word, fields):
         entry = self.saved_entry(word)
         if entry is None:
-            raise ValueError("Слово вже видалене з бібліотеки")
+            raise ValueError(tr_ui("Слово вже видалене з бібліотеки"))
         old = copy.deepcopy(entry)
         edited = set(entry.get("edited_fields", []))
         for key, value in fields.items():
@@ -570,7 +571,7 @@ class Library:
         if not self._write_saved_words():
             entry.clear()
             entry.update(old)
-            raise OSError("Не вдалося записати зміни. Попередні дані збережено в пам'яті.")
+            raise OSError(tr_ui("Не вдалося записати зміни. Попередні дані збережено в пам'яті."))
         return entry
 
 
@@ -594,7 +595,7 @@ class Library:
             for target, previous in changed:
                 target.clear()
                 target.update(previous)
-            raise OSError("Не вдалося зберегти дозаповнення слів; попередні дані відновлено")
+            raise OSError(tr_ui("Не вдалося зберегти дозаповнення слів; попередні дані відновлено"))
         return len(changed)
 
 
@@ -638,7 +639,7 @@ class Library:
         if not self._write_saved_words():
             entry.clear()
             entry.update(old)
-            raise OSError("Прогрес не записано на диск")
+            raise OSError(tr_ui("Прогрес не записано на диск"))
         return updated
 
 

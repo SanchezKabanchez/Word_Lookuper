@@ -3,6 +3,7 @@ import copy
 import time
 from tkinter import messagebox
 import pyperclip
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_theme import (APP_NAME, ACTIONS, MOUSE_BTN_ALIASES, TRAY_OK)
 from word_lookup_config import DEFAULT_CONFIG
 from word_lookup_utils import clamp
@@ -20,8 +21,8 @@ class InputController:
         if self.recording:
             self.finish_record()
         self.recording = action
-        self.key_btns[action].config(text="Натисни…")
-        self.key_vars[action].set("натисни комбінацію")
+        self.key_btns[action].config(text=tr_ui("Натисни…"))
+        self.key_vars[action].set(tr_ui("натисни комбінацію"))
         self.manager.start_recording(lambda kind, text: self.events.put(as_event(("rec", kind, text))))
 
 
@@ -29,7 +30,7 @@ class InputController:
         action, self.recording = self.recording, None
         self.manager.recorder = None
         if action:
-            self.key_btns[action].config(text="Записати")
+            self.key_btns[action].config(text=tr_ui("Записати"))
             self.key_vars[action].set(pretty(self.settings.data["hotkeys"][action]))
 
 
@@ -37,8 +38,10 @@ class InputController:
         if combo:
             for a, c in self.settings.data["hotkeys"].items():
                 if c == combo and a != action:
-                    label = dict(ACTIONS)[a]
-                    messagebox.showwarning(APP_NAME, f"«{pretty(combo)}» вже призначено для дії:\n{label}")
+                    label = tr_ui(dict(ACTIONS)[a])
+                    messagebox.showwarning(APP_NAME, tr_ui("«{keys}» вже призначено для дії:\n"
+                                                           "{label}").format(
+                                                         keys=pretty(combo), label=label))
                     return False
         self.settings.data["hotkeys"][action] = combo
         self.settings.save_config(self.settings.data)
@@ -63,7 +66,7 @@ class InputController:
             return
         action = self.recording
         if kind == "progress":
-            self.key_vars[action].set((pretty(text) + " + …") if text else "натисни комбінацію")
+            self.key_vars[action].set((pretty(text) + " + …") if text else tr_ui("натисни комбінацію"))
         elif kind == "cancel":
             self.finish_record()
         elif kind == "done":
@@ -155,5 +158,5 @@ class InputController:
                 self.free_cursor.finish(None)
             self.dismiss_lookup()
         self._refresh_status()
-        self.toast("Пауза" if self.paused else "Працює")
+        self.toast(tr_ui("Пауза") if self.paused else tr_ui("Працює"))
 

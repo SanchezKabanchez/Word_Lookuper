@@ -5,6 +5,7 @@ from pathlib import Path
 import threading
 
 from wordlookup.network.budget import check_cancelled
+from word_lookup_i18n import _ as tr_ui
 
 
 # Reentrant because preparation and adapters may both reserve the same slot.
@@ -95,7 +96,7 @@ def create_rapid_engine(threads=2, limit=1600):
     """Construct the supported backend with bounded threads and no idle spin."""
     from importlib.metadata import version
     if version("rapidocr-onnxruntime") != "1.4.4":
-        raise RuntimeError("Для обмеження CPU встанови rapidocr-onnxruntime==1.4.4")
+        raise RuntimeError(tr_ui("Для обмеження CPU встанови rapidocr-onnxruntime==1.4.4"))
     from rapidocr_onnxruntime import RapidOCR
     from rapidocr_onnxruntime.utils.infer_engine import OrtInferSession
     with ocr_slot(), _quiet_onnx_sessions(OrtInferSession):

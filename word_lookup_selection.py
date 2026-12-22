@@ -4,6 +4,7 @@ import queue
 import sys
 import threading
 import tkinter as tk
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_utils import clamp
 from wordlookup.network.budget import LookupCancelled, check_cancelled, network_scope
 from word_lookup_profiles import profile_scope
@@ -198,16 +199,16 @@ class RegionSelector:
         self.rect = c.create_rectangle(0, 0, 0, 0, outline="#ffd43b", width=2, state="hidden")
         self.size = c.create_text(0, 0, text="", fill="#ffd43b", anchor="sw",
                                   font=(FONT, 11, "bold"), state="hidden")
-        hint = ("⏸ Стоп-кадр — екран заморожено, підказки (тултіпи) нікуди не зникнуть.  "
+        hint = (tr_ui("⏸ Стоп-кадр — екран заморожено, підказки (тултіпи) нікуди не зникнуть.  ")
                 if frozen_ok else "") + \
-               ("Розпізнаю слова…  ·  ←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати"
+               (tr_ui("Розпізнаю слова…  ·  ←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати")
                 if self.keyboard_enabled else
-                "Наведи курсор на слово — воно підсвітиться  ·  клік лівою кнопкою — шукати  ·  "
-                "або обведи рамкою кілька слів  ·  Esc / права кнопка — скасувати"
+                tr_ui("Наведи курсор на слово — воно підсвітиться  ·  клік лівою кнопкою — шукати  ·  "
+                "або обведи рамкою кілька слів  ·  Esc / права кнопка — скасувати")
                 if self.hover_enabled else
-                "Тягни рамку навколо слова чи рядка  ·  клік — одне слово  ·  Esc / права кнопка — скасувати")
+                tr_ui("Тягни рамку навколо слова чи рядка  ·  клік — одне слово  ·  Esc / права кнопка — скасувати"))
         if app._game_pause is not None and app._game_pause.active:
-            hint = "⏸ Процес гри призупинений · Esc — відновити.  " + hint
+            hint = tr_ui("⏸ Процес гри призупинений · Esc — відновити.  ") + hint
         self._hint_screen_size = (r.winfo_screenwidth(), r.winfo_screenheight())
         self._hint_text = hint
         self._hint_layout_key = None
@@ -233,7 +234,7 @@ class RegionSelector:
             if self.frozen is not None:
                 threading.Thread(target=self._keyboard_ocr, daemon=True).start()
             else:
-                self._set_keyboard_status("Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею.")
+                self._set_keyboard_status(tr_ui("Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."))
             self._manager.start_raw_mode(self._key_callback)
 
     def _queue_key(self, name):
@@ -289,7 +290,7 @@ class RegionSelector:
         available_h = max(1, area_h - 2 * (margin + pad_y) - 2)
         bounds = canvas.bbox(self.hint)
         if bounds and bounds[3] - bounds[1] > available_h:
-            tail = "…\nEsc — скасувати" if "Esc" in self._hint_text else "…"
+            tail = tr_ui("…\nEsc — скасувати") if "Esc" in self._hint_text else "…"
             low, high = 0, len(self._hint_text)
             while low < high:
                 middle = (low + high + 1) // 2
@@ -326,8 +327,9 @@ class RegionSelector:
         hit = self.navigator.current if self.navigator else None
         if hit:
             self._hint_text = (
-                f"←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати\n"
-                f"Рядок {self.navigator.row + 1}/{len(self.navigator.lines)}: {hit['line_text']}")
+                tr_ui("←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати\n"
+                      "Рядок {row}/{count}: {line_text}").format(
+                    row=self.navigator.row + 1, count=len(self.navigator.lines), line_text=hit['line_text']))
             self._set_hover(hit)
 
     def key(self, name):
@@ -482,9 +484,10 @@ class RegionSelector:
                 if self.navigator.current:
                     self._show_keyboard_word()
                 else:
-                    self._set_keyboard_status("Слів не знайдено. Esc — скасувати; можна виділити мишею.")
+                    self._set_keyboard_status(tr_ui("Слів не знайдено. Esc — скасувати; можна виділити мишею."))
             elif item[0] == "error":
-                self._set_keyboard_status(f"Помилка OCR: {item[1]}  ·  Esc — скасувати")
+                self._set_keyboard_status(tr_ui("Помилка OCR: {item}  ·  Esc — скасувати").format(
+                                              item=item[1]))
             elif item[0] == "key":
                 self.key(item[1])
                 if self.done:

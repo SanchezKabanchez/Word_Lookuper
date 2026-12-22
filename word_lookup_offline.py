@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import threading
 
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_paths import data_dir
 
 
@@ -26,7 +27,7 @@ class OfflineTranslator:
 
     def _load_argos(self):
         if not self.available():
-            raise OfflineUnavailable("Встанови офлайн-додаток через install_offline.bat.")
+            raise OfflineUnavailable(tr_ui("Встанови офлайн-додаток через install_offline.bat."))
         from word_lookup_local_models import ModelCatalog
         threads = min(4, max(1, int(self.settings()["offline_translation"]["cpu_threads"])))
         os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
@@ -34,9 +35,9 @@ class OfflineTranslator:
 
     def translate(self, text: str, source: str, target: str) -> str:
         if not self.settings()["offline_translation"]["enabled"]:
-            raise OfflineUnavailable("Офлайн-перекладач вимкнено.")
+            raise OfflineUnavailable(tr_ui("Офлайн-перекладач вимкнено."))
         if len(text) > 5000:
-            raise ValueError("Завеликий текст для локального перекладу.")
+            raise ValueError(tr_ui("Завеликий текст для локального перекладу."))
         source = "en" if source == "auto" else source
         if source == target:
             return text
@@ -53,10 +54,12 @@ class OfflineTranslator:
                 gc.collect()
                 languages = {language.code: language for language in self._module.get_installed_languages()}
                 if source not in languages or target not in languages:
-                    raise OfflineUnavailable(f"Потрібна встановлена модель {source} → {target}.")
+                    raise OfflineUnavailable(tr_ui("Потрібна встановлена модель {source} → {target}.").format(
+                                                 source=source, target=target))
                 self._translation = languages[source].get_translation(languages[target])
                 if self._translation is None:
-                    raise OfflineUnavailable(f"Немає локального маршруту {source} → {target}.")
+                    raise OfflineUnavailable(tr_ui("Немає локального маршруту {source} → {target}.").format(
+                                                 source=source, target=target))
                 self._pair = pair
             result = self._translation.translate(text)
             self.check_cancelled()

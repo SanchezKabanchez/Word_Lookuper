@@ -1,2 +1,2 @@
 """Application version, shared by logs, builds and network identification."""
-__version__ = "8.7.0"
+__version__ = "8.8.0"

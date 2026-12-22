@@ -9,6 +9,7 @@ from urllib.parse import urljoin, urlsplit
 from wordlookup.network.official import libre_endpoint
 
 import threading
+from word_lookup_i18n import _ as tr_ui
 
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 AUDIO_TYPES = {"audio/mpeg", "audio/mp3", "audio/ogg", "application/ogg", "audio/wav",
@@ -124,14 +125,15 @@ def provider_for_url(url, *, audio=False, config=None):
 def require_network(config, url, *, audio=False, expected=None):
     provider = provider_for_url(url, audio=audio, config=config)
     if not provider or (expected is not None and provider != expected):
-        raise NetworkDisabled("Запит до невідомого джерела або перенаправлення між джерелами заблоковано.")
+        raise NetworkDisabled(tr_ui("Запит до невідомого джерела або перенаправлення між джерелами заблоковано."))
     if (audio and urlsplit(url).hostname == "ssl.gstatic.com"
             and not network_allowed(config, "google")):
-        raise NetworkDisabled("Аудіо Google вимкнено разом із джерелом Google.")
+        raise NetworkDisabled(tr_ui("Аудіо Google вимкнено разом із джерелом Google."))
     if not network_allowed(config, provider):
         if config.get("network", {}).get("offline", False):
-            raise NetworkDisabled("Офлайн-режим: доступні збережені слова, кеш і локальний словник.")
-        raise NetworkDisabled(f"Джерело {provider} вимкнено в налаштуваннях мережі.")
+            raise NetworkDisabled(tr_ui("Офлайн-режим: доступні збережені слова, кеш і локальний словник."))
+        raise NetworkDisabled(tr_ui("Джерело {provider} вимкнено в налаштуваннях мережі.").format(
+                                  provider=provider))
     return provider
 
 
@@ -157,7 +159,7 @@ def remote_request(config, session, gate, method, url, *, audio=False, **kwargs)
                 kwargs["headers"] = {k: v for k, v in headers.items()
                                      if k.lower() not in {"authorization", "cookie"}}
                 if method != "get" and status in {307, 308}:
-                    raise NetworkDisabled("Перенаправлення запиту з даними на інший сервер заблоковано.")
+                    raise NetworkDisabled(tr_ui("Перенаправлення запиту з даними на інший сервер заблоковано."))
         finally:
             response.close()
         kwargs.pop("params", None)
@@ -167,7 +169,7 @@ def remote_request(config, session, gate, method, url, *, audio=False, **kwargs)
             kwargs.pop("json", None)
         url = destination
     import requests
-    raise requests.TooManyRedirects("Забагато перенаправлень джерела словника")
+    raise requests.TooManyRedirects(tr_ui("Забагато перенаправлень джерела словника"))
 
 
 class _MobileTranslationParser(HTMLParser):

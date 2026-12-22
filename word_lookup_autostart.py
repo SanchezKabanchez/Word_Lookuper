@@ -4,6 +4,7 @@ The registry is the only source of truth: Task Manager can also disable the entr
 """
 from pathlib import Path
 import sys
+from word_lookup_i18n import _ as tr_ui
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 APPROVED_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
@@ -67,7 +68,7 @@ def set_enabled(enabled: bool, registry=None) -> None:
         return
     command = launch_command()
     if len(command) > MAX_COMMAND:
-        raise ValueError("Шлях до програми задовгий для автозапуску Windows. Перенеси папку ближче до кореня диска.")
+        raise ValueError(tr_ui("Шлях до програми задовгий для автозапуску Windows. Перенеси папку ближче до кореня диска."))
     with registry.CreateKeyEx(registry.HKEY_CURRENT_USER, RUN_KEY, 0, registry.KEY_SET_VALUE) as handle:
         registry.SetValueEx(handle, VALUE_NAME, 0, registry.REG_SZ, command)
     _delete(registry, APPROVED_KEY, VALUE_NAME)

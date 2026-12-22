@@ -12,6 +12,7 @@ import shutil
 import threading
 import time
 import word_lookup_geometry as geometry
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_geometry import W, STRIP_CHARS
 from wordlookup.network.budget import LookupCancelled, check_cancelled
 from word_lookup_profiles import current_profile
@@ -99,13 +100,14 @@ class Ocr:
                 return "tesseract"
             if self.rapid_ready():
                 return "rapidocr"
-        raise OcrError(f"Не знайдено OCR-рушій. {install_hint('rapidocr-onnxruntime')}")
+        raise OcrError(tr_ui("Не знайдено OCR-рушій. {hint}").format(
+                           hint=install_hint('rapidocr-onnxruntime')))
 
 
     def ocr_tesseract(self, img, scale: float):
         pytesseract = self._configure_tesseract_cmd()
         if pytesseract is None:
-            raise OcrError("pytesseract не встановлено")
+            raise OcrError(tr_ui("pytesseract не встановлено"))
         with ocr_slot():
             settings = self.ocr_settings()
             work, sx, sy = fit_image(img, settings)
@@ -125,10 +127,10 @@ class Ocr:
                     input=payload.getvalue(), capture_output=True, timeout=timeout,
                     env=environment, **flags)
             except subprocess.TimeoutExpired as error:
-                raise OcrError(f"Tesseract перевищив тайм-аут {timeout:g} с") from error
+                raise OcrError(tr_ui("Tesseract перевищив тайм-аут {timeout:g} с").format(timeout=timeout)) from error
             if result.returncode:
                 detail = result.stderr.decode("utf-8", "replace").strip()[-300:]
-                raise OcrError(f"Tesseract: {detail or 'помилка запуску'}")
+                raise OcrError(f"Tesseract: {detail or tr_ui('помилка запуску')}")
             check_cancelled()
             out = []
             rows = csv.DictReader(io.StringIO(result.stdout.decode("utf-8", "replace")),
@@ -180,7 +182,7 @@ class Ocr:
                         return res or []
                 except (ImportError, RuntimeError) as error:
                     raise OcrError(str(error) or
-                        "Встанови rapidocr-onnxruntime==1.4.4 для обмеження CPU") from error
+                        tr_ui("Встанови rapidocr-onnxruntime==1.4.4 для обмеження CPU")) from error
                 self.rapid_run = run
                 self.rapid_settings = key
             return self.rapid_run
@@ -243,14 +245,15 @@ class Ocr:
             right = min(fox + fimg.width, int(x1))
             bottom = min(foy + fimg.height, int(y1))
             if right - left < 4 or bottom - top < 4:
-                raise OcrError("Область надто мала або поза межами знімка")
+                raise OcrError(tr_ui("Область надто мала або поза межами знімка"))
             img = fimg.crop((left - fox, top - foy, right - fox, bottom - foy))
             return img, left, top, right, bottom, 1.0, 1.0
         try:
             import mss
             from PIL import Image
         except ImportError:
-            raise OcrError(f"Знімок екрана недоступний. {install_hint('mss', 'pillow')}")
+            raise OcrError(tr_ui("Знімок екрана недоступний. {hint}").format(
+                               hint=install_hint('mss', 'pillow')))
         try:
             with mss.MSS() as sct:
                 vs = sct.monitors[0]
@@ -258,13 +261,13 @@ class Ocr:
                 right = min(vs["left"] + vs["width"], int(x1))
                 bottom = min(vs["top"] + vs["height"], int(y1))
                 if right - left < 4 or bottom - top < 4:
-                    raise OcrError("Область надто мала або поза екраном")
+                    raise OcrError(tr_ui("Область надто мала або поза екраном"))
                 shot = sct.grab({"left": left, "top": top,
                                  "width": right - left, "height": bottom - top})
         except OcrError:
             raise
         except Exception as e:
-            raise OcrError(f"Не вдалося зробити знімок екрана: {e}")
+            raise OcrError(tr_ui("Не вдалося зробити знімок екрана: {error}").format(error=e))
         img = Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
         return (img, left, top, right, bottom,
                 shot.width / (right - left), shot.height / (bottom - top))
@@ -275,8 +278,8 @@ class Ocr:
         if engine == "tesseract":
             up = (clamp(self.ocr_settings()["upscale"], 1.0, 4.0) if height_px is None
                   else clamp(48 / max(height_px, 1), 1.0, 4.0))
-            return [("звичайний", up, False), ("інвертований", up, True)]
-        return [("звичайний", 1.0, False), ("інвертований", 1.0, True), ("збільшений", 2.0, False)]
+            return [(tr_ui("звичайний"), up, False), (tr_ui("інвертований"), up, True)]
+        return [(tr_ui("звичайний"), 1.0, False), (tr_ui("інвертований"), 1.0, True), (tr_ui("збільшений"), 2.0, False)]
 
 
     def _run_ocr(self, engine, img, up, invert):
@@ -399,7 +402,7 @@ class Ocr:
             raise
         except Exception as e:
             self.logger.exception()
-            raise OcrError(f"Помилка OCR: {type(e).__name__}: {e}")
+            raise OcrError(tr_ui("Помилка OCR: {kind}: {error}").format(kind=type(e).__name__, error=e))
         if hit is None:
             return None
 
@@ -470,7 +473,7 @@ class Ocr:
             raise
         except Exception as e:
             self.logger.exception()
-            raise OcrError(f"Помилка OCR: {type(e).__name__}: {e}")
+            raise OcrError(tr_ui("Помилка OCR: {kind}: {error}").format(kind=type(e).__name__, error=e))
         if not inside:
             return []
         if len(inside) == 1:
