@@ -58,6 +58,9 @@ class AppSettingsMixin:
         if self.recording:
             self.finish_record()
         self.finish_pad_record()
+        for overlay in (self.selector, self.free_cursor):
+            if overlay is not None:  # Its window is about to be destroyed with the others.
+                overlay.finish(None)
         self.dismiss_lookup()
         guide = self.onboarding.index if self.onboarding else None
         page = self.notebook.index(self.notebook.select())

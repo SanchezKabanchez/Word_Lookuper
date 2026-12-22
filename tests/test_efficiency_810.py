@@ -150,3 +150,17 @@ def test_game_button_does_not_close_a_pinned_card(app, card):
     app.popup.toggle_pin()
     app._handle(("pad", "key", "cancel"))
     assert app.popup is None
+
+
+@pytest.mark.parametrize("action, overlay", [("free_cursor", "free_cursor"), ("select_region", "selector")])
+def test_language_change_closes_an_open_overlay(app, monkeypatch, action, overlay):
+    from PIL import Image
+    image = Image.new("RGB", (100, 100))
+    monkeypatch.setattr(app.ocr, "_grab", lambda x0, y0, x1, y1, frozen=None: (image, x0, y0, x1, y1, 1.0, 1.0))
+    app.do_action(action)
+    assert getattr(app, overlay) is not None
+    app.settings.data["app"]["language"] = "en"
+    app.change_ui_language()
+    assert getattr(app, overlay) is None and app.manager.raw_mode_cb is None
+    app.settings.data["app"]["language"] = "uk"
+    app.change_ui_language()

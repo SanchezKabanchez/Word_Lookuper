@@ -5,6 +5,7 @@ import time
 
 import pytest
 import word_lookup as w
+from types import SimpleNamespace
 import word_lookup_gamepad as gamepad
 import word_lookup_gamepad_devices as devices
 from word_lookup_config import load_settings
