@@ -1,0 +1,31 @@
+name: Focus check
+on:
+  push:
+    branches: ['claude/windows-hang-check']
+permissions:
+  contents: read
+jobs:
+  focus:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [old, new]
+    env:
+      PYGAME_HIDE_SUPPORT_PROMPT: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: |
+          python -m pip install -r requirements.lock
+          python -m pip install -r requirements-ocr.txt -c requirements.lock
+      - if: matrix.code == 'old'
+        run: python old.py
+      - name: tests
+        timeout-minutes: 4
+        run: python -m pytest -v -s --tb=short -rs --timeout=60 --timeout-method=thread tests/test_focus_return.py tests/test_clipboard.py -k native

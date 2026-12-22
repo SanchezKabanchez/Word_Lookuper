@@ -3,6 +3,7 @@ import copy
 import time
 from tkinter import messagebox
 import pyperclip
+import word_lookup_clipboard as clipboard
 from word_lookup_i18n import _ as tr_ui
 from word_lookup_theme import (APP_NAME, ACTIONS, MOUSE_BTN_ALIASES, TRAY_OK)
 from word_lookup_config import DEFAULT_CONFIG
@@ -79,9 +80,13 @@ class InputController:
 
 
     def _copy_selection(self) -> str:
+        other = []  # A picture or files: pyperclip knows only text.
         try:
             old = pyperclip.paste()
+            if not old:
+                other = clipboard.snapshot()
         except Exception:
+            self.logger.exception('word_lookup._copy_selection')
             old = ""
         t0 = time.time()
         while self.manager.keys_down() and time.time() - t0 < 0.7:  # чекаємо відпускання клавіш
@@ -91,24 +96,29 @@ class InputController:
                 self.kb.release(MOD_KEYS[name])
         marker = f"__word_lookup_{time.time()}__"
         pyperclip.copy(marker)
-        self.manager.ignore_until = time.time() + 0.8
-        with self.kb.pressed(COPY_MOD):
-            self.kb.press("c")
-            self.kb.release("c")
         text = ""
-        for _ in range(15):
-            time.sleep(0.03)
-            try:
-                cur = pyperclip.paste()
-            except Exception:
-                continue
-            if cur != marker:
-                text = cur
-                break
         try:
-            pyperclip.copy(old)
-        except Exception:
-            self.logger.exception('word_lookup._copy_selection')
+            self.manager.ignore_until = time.time() + 0.8
+            with self.kb.pressed(COPY_MOD):
+                self.kb.press("c")
+                self.kb.release("c")
+            for _ in range(15):
+                time.sleep(0.03)
+                try:
+                    cur = pyperclip.paste()
+                except Exception:
+                    continue
+                if cur != marker:
+                    text = cur
+                    break
+        finally:  # Never leave the marker in the user's clipboard.
+            try:
+                if other:
+                    clipboard.restore(other)
+                else:
+                    pyperclip.copy(old)
+            except Exception:
+                self.logger.exception('word_lookup._copy_selection')
         return text.strip()
 
 
