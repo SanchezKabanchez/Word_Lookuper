@@ -310,7 +310,7 @@ msgstr ""
 msgid "Брати визначення з локального словника, коли онлайн-словник не відповів"
 msgstr ""
 
-#: word_lookup_search_controller.py:462
+#: word_lookup_search_controller.py:468 word_lookup_search_controller.py:387
 msgid "Буфер обміну недоступний: {error}"
 msgstr ""
 
@@ -1182,7 +1182,7 @@ msgstr ""
 msgid "Крок {index} з {count}"
 msgstr ""
 
-#: word_lookup_search_controller.py:489
+#: word_lookup_search_controller.py:495
 msgid "Курсор відкріплено"
 msgstr ""
 
@@ -1330,7 +1330,7 @@ msgstr ""
 msgid "Натисни…"
 msgstr ""
 
-#: word_lookup_search_controller.py:490
+#: word_lookup_search_controller.py:496
 msgid "Не вдалося (працює лише на Windows)"
 msgstr ""
 
@@ -1378,7 +1378,7 @@ msgstr ""
 msgid "Не вдалося записати пакет. Перевір папку й журнал."
 msgstr ""
 
-#: word_lookup_search_controller.py:451
+#: word_lookup_search_controller.py:457
 msgid "Не вдалося запустити пошук"
 msgstr ""
 
@@ -1418,7 +1418,7 @@ msgstr ""
 msgid "Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."
 msgstr ""
 
-#: word_lookup_search_controller.py:439
+#: word_lookup_search_controller.py:445
 msgid "Не вдалося зробити стоп-кадр: {error}"
 msgstr ""
 
@@ -1470,7 +1470,7 @@ msgstr ""
 msgid "Не можна призупинити Word Lookup або системний PID"
 msgstr ""
 
-#: word_lookup_event_controller.py:48 word_lookup_search_controller.py:434
+#: word_lookup_event_controller.py:48 word_lookup_search_controller.py:440
 msgid "Не підтверджено відновлення гри — перевір журнал"
 msgstr ""
 
@@ -1506,7 +1506,7 @@ msgstr ""
 msgid "Немає локального маршруту {source} → {target}."
 msgstr ""
 
-#: word_lookup_search_controller.py:500
+#: word_lookup_search_controller.py:506
 msgid "Немає озвучення"
 msgstr ""
 
@@ -1546,7 +1546,7 @@ msgstr ""
 msgid "Німецька"
 msgstr ""
 
-#: word_lookup_search_controller.py:385
+#: word_lookup_search_controller.py:391
 msgid "Нічого не виділено"
 msgstr ""
 
@@ -1562,7 +1562,7 @@ msgstr ""
 msgid "Область надто мала або поза межами знімка"
 msgstr ""
 
-#: word_lookup_library.py:540 word_lookup_search_controller.py:499
+#: word_lookup_library.py:540 word_lookup_search_controller.py:505
 msgid "Озвучення недоступне: бракує pygame. {hint}"
 msgstr ""
 
@@ -1754,7 +1754,7 @@ msgstr ""
 msgid "Переклад речення"
 msgstr ""
 
-#: word_lookup_search_controller.py:460
+#: word_lookup_search_controller.py:466
 msgid "Переклад скопійовано"
 msgstr ""
 
@@ -1870,7 +1870,7 @@ msgstr ""
 msgid "Помилка OCR: {kind}: {error}"
 msgstr ""
 
-#: word_lookup_jobs.py:186 word_lookup_search_controller.py:373 word_lookup_search_controller.py:406
+#: word_lookup_jobs.py:186 word_lookup_search_controller.py:373 word_lookup_search_controller.py:412
 msgid "Помилка перекладу: {error}"
 msgstr ""
 

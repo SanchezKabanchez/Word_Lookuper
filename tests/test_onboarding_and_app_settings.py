@@ -85,7 +85,10 @@ def test_guide_test_field_starts_an_ordinary_lookup(app, monkeypatch):
     button = next(item for item in widgets(app.onboarding.body)
                   if item.winfo_class() == "TButton" and str(item.cget("text")) == "Знайти")
     button.invoke()
-    assert words == ["wolves"]
+    deadline = time.monotonic() + 5  # The word is checked in the lookup thread.
+    while not words and time.monotonic() < deadline:
+        app.root.update()
+    assert words[0] == "wolves"
 
 
 def test_autostart_switch_shows_the_real_state_after_a_failure(app, monkeypatch):

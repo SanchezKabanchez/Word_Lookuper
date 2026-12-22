@@ -1,3 +1,4 @@
+import contextlib
 import copy
 import gc
 import queue
@@ -51,6 +52,22 @@ def isolated_data(tmp_path, monkeypatch):
     monkeypatch.setattr(w.requests, "get", no_network)
 
 
+class SilentKeyboard:
+    """Record keys instead of sending them: a real Ctrl+C reaches the console that runs the tests."""
+    def __init__(self):
+        self.sent = []
+
+    def press(self, key):
+        self.sent.append(key)
+
+    def release(self, _key):
+        pass
+
+    def pressed(self, *keys):
+        self.sent.extend(keys)
+        return contextlib.nullcontext()
+
+
 @pytest.fixture
 def app():
     # Tk/pynput own cycles; release prior test controllers before X11 client limit.
@@ -70,6 +87,7 @@ def app():
         warnings.warn("Tcl command index read again", stacklevel=1)
         instance.root.tk.call("auto_reset")
         instance.root.tk.call("auto_load", "tk_focusNext")
+    instance.kb = SilentKeyboard()
     instance.root.update()
     yield instance
     instance.quit()

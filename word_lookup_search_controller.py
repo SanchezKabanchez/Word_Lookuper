@@ -379,7 +379,13 @@ class SearchController:
         def stale():
             return token != self.active_token
 
-        text = self._copy_selection()
+        try:
+            text = self._copy_selection()
+        except Exception as error:  # Another program holds the clipboard.
+            self.logger.exception()
+            if not stale():
+                self.post_lookup(token, "toast", tr_ui("Буфер обміну недоступний: {error}").format(error=error))
+            return
         if not text:
             if not stale():
                 self.post_lookup(token, "toast", tr_ui("Нічого не виділено"))

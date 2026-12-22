@@ -192,14 +192,17 @@ def test_copy_action_uses_the_translation_the_card_shows(app, card, monkeypatch)
     assert copied == ["вовки"]
 
 
-def test_busy_clipboard_reports_instead_of_waiting_forever(app, monkeypatch):
+def test_busy_clipboard_is_reported(app, monkeypatch):
     def busy(*_args):
         raise w.pyperclip.PyperclipException("clipboard is locked")
+    # Both: the first real call makes pyperclip replace its two functions.
     monkeypatch.setattr(w.pyperclip, "copy", busy)
+    monkeypatch.setattr(w.pyperclip, "paste", busy)
     messages = []
     monkeypatch.setattr(app, "post_lookup", lambda token, kind, *args: messages.append((kind, *args)))
     app._lookup_selection(5, 5, app._new_token())
-    assert messages and messages[0][0] == "toast"
+    assert [kind for kind, _text in messages] == ["toast"] and "clipboard is locked" in messages[0][1]
+    assert not app.kb.sent
 
 
 def test_quit_from_the_tray_leaves_no_error_in_the_log(tmp_path):
