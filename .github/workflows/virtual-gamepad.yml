@@ -1,0 +1,33 @@
+name: Virtual gamepad check
+on:
+  push:
+    branches: [feature/8.11-dualsense]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the virtual gamepad driver on this temporary machine
+        shell: pwsh
+        run: |
+          Invoke-WebRequest (Invoke-RestMethod https://pypi.org/pypi/vgamepad/0.1.0/json).urls[0].url -OutFile v.tar.gz
+          tar -xzf v.tar.gz
+          $msi = Resolve-Path vgamepad-0.1.0/vgamepad/win/vigem/install/x64/ViGEmBusSetup_x64.msi
+          if ((Get-FileHash $msi).Hash -ne '5abbba8a4a07aaaeb50b4666183b2f243e0e5ad288026d2a9f3595ed237c4b28') { exit 1 }
+          Get-AuthenticodeSignature $msi | Format-List Status, SignerCertificate
+          $p = Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart' -Wait -PassThru
+          "msiexec: $($p.ExitCode)"
+          Get-Service ViGEmBus -ErrorAction SilentlyContinue | Format-List Name, Status
+      - name: Read it
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = "$PWD;$PWD/vgamepad-0.1.0"
+          $env:PYTHONIOENCODING = 'utf-8'
+          python scripts/virtual_gamepad_check.py
+          exit $LASTEXITCODE
