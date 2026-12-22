@@ -5,7 +5,7 @@ import word_lookup as w
 
 def test_idle_poll_slows_only_when_no_interactive_work():
     state = SimpleNamespace(settings=w._settings, events=w.events, diagnostics=w._diagnostics,
-                            instance=None, selector=None, free_cursor=None, popup=None, _game_pause=None, recording=None)
+                            instance=None, selector=None, free_cursor=None, popup=None, _game_pause=None, recording=None, pad_recording=None)
     assert w.App._pump_delay_ms(state) == 120
     for field in ('selector', 'free_cursor', 'popup', '_game_pause', 'recording'):
         setattr(state, field, object())
@@ -19,7 +19,7 @@ def test_event_burst_yields_back_to_tk_instead_of_draining_forever():
     seen, scheduled = [], []
     state = SimpleNamespace(settings=w._settings, events=w.events, diagnostics=w._diagnostics,
                             instance=None, selector=None, free_cursor=None, popup=None, _game_pause=None,
-                            recording=None, _handle=seen.append,
+                            recording=None, pad_recording=None, _handle=seen.append,
                             root=SimpleNamespace(after=lambda delay, callback: scheduled.append(delay)),
                             _pump=lambda: None, _pump_delay_ms=lambda: 10)
     for i in range(500):

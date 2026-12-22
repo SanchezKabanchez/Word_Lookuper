@@ -57,6 +57,7 @@ class AppSettingsMixin:
         self._flush_config_save()
         if self.recording:
             self.finish_record()
+        self.finish_pad_record()
         self.dismiss_lookup()
         guide = self.onboarding.index if self.onboarding else None
         page = self.notebook.index(self.notebook.select())

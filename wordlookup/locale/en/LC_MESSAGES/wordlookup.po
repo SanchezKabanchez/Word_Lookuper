@@ -135,11 +135,17 @@ msgstr "Word Lookup reads English text on the screen and shows the translation, 
 msgid "Word Lookup — звіт {date:%Y-%m-%d %H:%M:%S}"
 msgstr "Word Lookup — report {date:%Y-%m-%d %H:%M:%S}"
 
+msgid "Xbox і сумісні. PlayStation — через Steam Input або DS4Windows. Гра бачить ті самі натискання, тому зручніше з паузою гри."
+msgstr "Xbox and compatible. PlayStation: through Steam Input or DS4Windows. The game receives the same presses, so it is more convenient with the game pause on."
+
 msgid "dictionaryapi.dev (визначення й аудіо)"
 msgstr "dictionaryapi.dev (definitions and audio)"
 
 msgid "pytesseract не встановлено"
 msgstr "pytesseract is not installed"
+
+msgid "{cancel} — закрити · {save} — зберегти · {speak} — озвучити"
+msgstr "{cancel} — close · {save} — save · {speak} — listen"
 
 msgid "{days} дн"
 msgstr "{days} d"
@@ -309,8 +315,14 @@ msgstr "The chosen file contains no saved words."
 msgid "Вибрати знайдені"
 msgstr "Select found"
 
+msgid "Вибрати слово"
+msgstr "Choose the word"
+
 msgid "Вибрати слово клавіатурою / областю на стоп-кадрі"
 msgstr "Choose a word with the keyboard / by area on a frozen frame"
+
+msgid "Вибрати слово на стоп-кадрі"
+msgstr "Choose a word on a frozen frame"
 
 msgid "Вибір"
 msgstr "Select"
@@ -452,6 +464,21 @@ msgstr "Hotkey"
 
 msgid "Гарячі клавіші"
 msgstr "Hotkeys"
+
+msgid "Геймпад"
+msgstr "Gamepad"
+
+msgid "Геймпад вимкнено."
+msgstr "The gamepad is off."
+
+msgid "Геймпад не знайдено. Під'єднай його — програма помітить сама."
+msgstr "No gamepad found. Connect it and the program will notice."
+
+msgid "Геймпад працює лише у Windows."
+msgstr "The gamepad works only on Windows."
+
+msgid "Геймпад під'єднано."
+msgstr "The gamepad is connected."
 
 msgid "Головна"
 msgstr "Home"
@@ -651,6 +678,9 @@ msgstr "General"
 msgid "Закривати через (с, 0 — ні)"
 msgstr "Close after (s, 0 — never)"
 
+msgid "Закрити або скасувати"
+msgstr "Close or cancel"
+
 msgid "Закрити картку"
 msgstr "Close the card"
 
@@ -704,6 +734,9 @@ msgstr "Save profile"
 
 msgid "Зберегти слово"
 msgstr "Save word"
+
+msgid "Зберегти слово з картки"
+msgstr "Save the word from the card"
 
 msgid "Збережено"
 msgstr "Saved"
@@ -797,6 +830,9 @@ msgstr "Controlled cursor"
 
 msgid "Керований курсор клавіатурою (для ігор із захопленою мишею)"
 msgstr "Keyboard-controlled cursor (for games that capture the mouse)"
+
+msgid "Керувати пошуком із геймпада"
+msgstr "Control lookups with a gamepad"
 
 msgid "Кеш"
 msgstr "Cache"
@@ -1182,6 +1218,9 @@ msgstr "Speak"
 msgid "Озвучити слово"
 msgstr "Speak the word"
 
+msgid "Озвучити слово в картці"
+msgstr "Listen to the word in the card"
+
 msgid "Онлайн — нічого не треба встановлювати"
 msgstr "Online — nothing to install"
 
@@ -1503,6 +1542,9 @@ msgstr "Game process by hand (.exe)"
 msgid "Процес завершився під час визначення гри"
 msgstr "The process ended while the game was being detected"
 
+msgid "Під час гри"
+msgstr "While playing"
+
 msgid "Підсвічувати знайдене слово на екрані"
 msgstr "Highlight the found word on the screen"
 
@@ -1548,17 +1590,26 @@ msgstr "Text recognition (OCR)"
 msgid "Розпізнавати злиті слова без пробілу (напр. «Nexttime» → «Next»)"
 msgstr "Recognize words joined without a space (e.g. “Nexttime” → “Next”)"
 
+msgid "Розпізнаю слова…"
+msgstr "Recognizing words…"
+
 msgid "Розпізнаю слова…  ·  ←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати"
 msgstr "Recognizing words…  ·  ←/→ — words  ·  ↑/↓ — lines  ·  Enter — card  ·  Esc — cancel"
 
 msgid "Рухай мишею або стрілками/WASD · Enter/Пробіл — шукати слово · Esc — скасувати"
 msgstr "Move with the mouse or arrows/WASD · Enter/Space — look up the word · Esc — cancel"
 
+msgid "Рухай стіком · {confirm} — шукати слово · {cancel} — скасувати"
+msgstr "Move with the stick · {confirm} — look up the word · {cancel} — cancel"
+
 msgid "Рушій"
 msgstr "Engine"
 
 msgid "Рушій: {engine}; знімок: {shot}×{shot2} px"
 msgstr "Engine: {engine}; screenshot: {shot}×{shot2} px"
+
+msgid "Рядок {row}/{count}: {line_text}"
+msgstr "Line {row}/{count}: {line_text}"
 
 msgid "Рідше"
 msgstr "Less common"
@@ -1583,6 +1634,9 @@ msgstr "Synonyms in the collapsed view"
 
 msgid "Скинути гарячі клавіші до стандартних"
 msgstr "Reset hotkeys to defaults"
+
+msgid "Скинути кнопки геймпада до стандартних"
+msgstr "Reset gamepad buttons to defaults"
 
 msgid "Скопіювати журнал"
 msgstr "Copy log"
@@ -1704,6 +1758,9 @@ msgstr "Duration"
 msgid "Турецька"
 msgstr "Turkish"
 
+msgid "Тут потрібна одна кнопка, а не комбінація."
+msgstr "A single button is needed here, not a combination."
+
 msgid "Тягни рамку навколо слова чи рядка  ·  клік — одне слово  ·  Esc / права кнопка — скасувати"
 msgstr "Drag a frame around a word or line  ·  click — one word  ·  Esc / right button — cancel"
 
@@ -1724,6 +1781,9 @@ msgstr "There is no English text in the frame"
 
 msgid "У рамці немає розпізнаного тексту — виділи трохи ширше"
 msgstr "There is no recognized text in the frame — select a slightly wider area"
+
+msgid "У стоп-кадрі та картці (озвучення й збереження — коли гру призупинено)"
+msgstr "On the frozen frame and in the card (listening and saving work while the game is paused)"
 
 msgid "У цієї картки ще немає зображення."
 msgstr "This card has no image yet."
@@ -1788,6 +1848,12 @@ msgstr "Form of the word “{base}”"
 msgid "Французька"
 msgstr "French"
 
+msgid "Хрестовина або стік — слова й рядки  ·  {confirm} — картка  ·  {cancel} — скасувати"
+msgstr "D-pad or stick — words and lines  ·  {confirm} — card  ·  {cancel} — cancel"
+
+msgid "Хрестовина вже вибирає слово. Обери іншу кнопку."
+msgstr "The D-pad already chooses the word. Pick another button."
+
 msgid "Це заморозка процесу, а не внутрішня пауза гри. Не вмикай в онлайн-іграх; спершу перевір на несуттєвій одиночній грі."
 msgstr "This freezes the process and is not the game's own pause. Do not turn it on in online games; first try it in a single-player game where nothing can be lost."
 
@@ -1802,6 +1868,9 @@ msgstr "This process is already paused by another tool"
 
 msgid "Цю картку видалено з бібліотеки."
 msgstr "This card was deleted from the library."
+
+msgid "Ця кнопка потрібна в грі. Обери комбінацію з двох або більше кнопок, наприклад LB + View."
+msgstr "The game needs this button. Pick a combination of two or more buttons, for example LB + View."
 
 msgid "Ця комбінація зарезервована системою (копіювання/вставлення)."
 msgstr "This combination is reserved by the system (copy/paste)."
@@ -1910,6 +1979,9 @@ msgstr "modal verb"
 
 msgid "натисни комбінацію"
 msgstr "press a combination"
+
+msgid "натисни на геймпаді"
+msgstr "press on the gamepad"
 
 msgid "ні переклад, ні визначення не знайдені"
 msgstr "neither a translation nor definitions were found"

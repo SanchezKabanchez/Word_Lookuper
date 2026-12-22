@@ -141,7 +141,8 @@ class RegionSelector:
         self.navigator = None
         self.profile = dict(getattr(app, "_lookup_profile", {}) or {})
         mode = self.profile.get("selection_mode", self.app.settings.data["freeze"].get("selection_mode", "keyboard"))
-        self.keyboard_enabled = mode == "keyboard"
+        self.pad = bool(getattr(app, "pad_in_use", False))  # A gamepad cannot point like a mouse.
+        self.keyboard_enabled = self.pad or mode == "keyboard"
         self._manager = app.manager
         self._key_callback = self._queue_key
         self._prev_hwnd = platform._foreground_window()  # повернути фокус грі після закриття
@@ -201,7 +202,8 @@ class RegionSelector:
                                   font=(FONT, 11, "bold"), state="hidden")
         hint = (tr_ui("⏸ Стоп-кадр — екран заморожено, підказки (тултіпи) нікуди не зникнуть.  ")
                 if frozen_ok else "") + \
-               (tr_ui("Розпізнаю слова…  ·  ←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати")
+               (tr_ui("Розпізнаю слова…") + "  ·  " + self._pad_hint() if self.pad else
+                tr_ui("Розпізнаю слова…  ·  ←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати")
                 if self.keyboard_enabled else
                 tr_ui("Наведи курсор на слово — воно підсвітиться  ·  клік лівою кнопкою — шукати  ·  "
                 "або обведи рамкою кілька слів  ·  Esc / права кнопка — скасувати")
@@ -323,10 +325,16 @@ class RegionSelector:
         return (first[0] < second[2] and first[2] > second[0]
                 and first[1] < second[3] and first[3] > second[1])
 
+    def _pad_hint(self):
+        return tr_ui("Хрестовина або стік — слова й рядки  ·  {confirm} — картка  ·  {cancel} — скасувати").format(
+            confirm=self.app.pad_label("confirm"), cancel=self.app.pad_label("cancel"))
+
     def _show_keyboard_word(self):
         hit = self.navigator.current if self.navigator else None
         if hit:
-            self._hint_text = (
+            line_text = tr_ui("Рядок {row}/{count}: {line_text}").format(
+                row=self.navigator.row + 1, count=len(self.navigator.lines), line_text=hit['line_text'])
+            self._hint_text = self._pad_hint() + "\n" + line_text if self.pad else (
                 tr_ui("←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати\n"
                       "Рядок {row}/{count}: {line_text}").format(
                     row=self.navigator.row + 1, count=len(self.navigator.lines), line_text=hit['line_text']))

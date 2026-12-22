@@ -10,6 +10,7 @@ import tempfile
 import uuid
 from typing import Any
 
+from word_lookup_gamepad import DEFAULT_GAMEPAD, checked as checked_gamepad
 from word_lookup_i18n import _ as tr_ui
 from word_lookup_profiles import normalize_game_profiles
 
@@ -22,6 +23,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "resume_game": "ctrl+alt+p", "toggle_game_pause": "ctrl+alt+f",
     },
     "mouse": {"button": "middle", "modifier": "none"},
+    "gamepad": copy.deepcopy(DEFAULT_GAMEPAD),
     "languages": {"target": "uk"},
     "sections": {"bilingual": True, "definitions": True, "thesaurus": False},
     "dictionary": {"max_translations": 8, "max_definitions": 1, "max_synonyms": 4,
@@ -167,6 +169,8 @@ def load_settings(path: str, defaults: dict | None = None) -> LoadedSettings:
     saved["version"] = defaults["version"]
     merge_config(config, saved)
     config["game_profiles"] = normalize_game_profiles(saved.get("game_profiles", {}))
+    if "gamepad" in config:
+        config["gamepad"] = checked_gamepad(config["gamepad"])
     hotkeys = saved.get("hotkeys", {})
     for added in ("resume_game", "toggle_game_pause"):  # A new default must not take a combination already in use.
         combo = config["hotkeys"][added]

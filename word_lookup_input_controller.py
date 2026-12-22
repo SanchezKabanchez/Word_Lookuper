@@ -21,6 +21,7 @@ class InputController:
     def start_record(self, action):
         if self.recording:
             self.finish_record()
+        self.finish_pad_record()
         self.recording = action
         self.key_btns[action].config(text=tr_ui("Натисни…"))
         self.key_vars[action].set(tr_ui("натисни комбінацію"))

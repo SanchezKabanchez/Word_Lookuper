@@ -22,9 +22,11 @@ from word_lookup_window_controller import WindowController
 from word_lookup_pause_controller import PauseController
 from word_lookup_event_controller import EventController
 from word_lookup_search_controller import SearchController
+from word_lookup_gamepad_controller import GamepadController
 
 
-class Application(AppViewMixin, InputController, WindowController, PauseController, EventController, SearchController):
+class Application(AppViewMixin, InputController, WindowController, PauseController, EventController, SearchController,
+                  GamepadController):
     def __init__(self, *, settings, cache, library, providers, ocr, anki, logger, diagnostics, support, events, instance=None,
                  start_hidden=False, first_run=False):
         self.settings, self.cache, self.library = settings, cache, library
@@ -77,10 +79,12 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self.manager.set_bindings(self.settings.data["hotkeys"])
         self.manager.on_esc = lambda: self.events.put(as_event(("esc",)))
 
+        self._setup_gamepad()
         bind_layout_shortcuts(self.root)
         self._build_ui()
         self._refresh_interface()
         self.manager.start()
+        self._gamepad_changed()
         self.mouse_listener = mouse.Listener(on_click=self._on_click)
         self.mouse_listener.daemon = True
         self.mouse_listener.start()
@@ -114,6 +118,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
     def _refresh_interface(self):
         self._refresh_hint()
         self._refresh_status()
+        self._refresh_gamepad_status()
         self._refresh_cache_label()
         self.refresh_saved_count()
         self._check_ocr()
@@ -166,6 +171,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self._resume_game()
         self.cache.save_card_cache()
         self._stop_free_cursor_input()
+        self.gamepad.stop()
         if self.tray:
             try:
                 self.tray.stop()

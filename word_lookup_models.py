@@ -123,6 +123,15 @@ class FreeCursorKey(UiEvent):
 
 
 @dataclass(frozen=True, eq=False)
+class GamepadInput(UiEvent):
+    kind: str
+    value: object
+
+    def legacy(self):
+        return "pad", self.kind, self.value
+
+
+@dataclass(frozen=True, eq=False)
 class RecordingStatus(UiEvent):
     state: str
     text: str
@@ -234,6 +243,8 @@ def as_event(value):
         return ActionRequested(value[1])
     if kind == "fc_key":
         return FreeCursorKey(value[1])
+    if kind == "pad":
+        return GamepadInput(value[1], value[2])
     if kind == "rec":
         return RecordingStatus(value[1], value[2])
     if kind in ("press", "release"):

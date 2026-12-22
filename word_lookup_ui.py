@@ -17,6 +17,7 @@ from word_lookup_design import (ACCENT, BG, BORDER, DIM, FAINT, GREEN, ON_ACCENT
 from word_lookup_input import pretty
 from word_lookup_review import AGAIN, EASY, GOOD, GRADES, HARD, in_session, interval_text
 from wordlookup.network.providers import DeeplError
+import word_lookup_gamepad as gamepad
 import word_lookup_platform as platform
 
 from word_lookup_models import as_event
@@ -189,6 +190,10 @@ class Popup:
             if getattr(app, "_game_pause", None) is not None and app._game_pause.active:
                 self.lbl(tr_ui("Гра призупинена · Esc — закрити переклад і відновити гру"),
                          size=-2, color=th["dim"], pady=(0, 6))
+                if app.pad_in_use:
+                    self.lbl(tr_ui("{cancel} — закрити · {save} — зберегти · {speak} — озвучити").format(
+                        cancel=app.pad_label("cancel"), save=app.pad_label("save"), speak=app.pad_label("speak")),
+                        size=-2, color=th["dim"], pady=(0, 6))
             elif card is not SAMPLE_CARD and app.pause_note:
                 self.lbl(app.pause_note, size=-2, color=th["dim"], pady=(0, 6))
         if toast:
@@ -800,7 +805,9 @@ class FreeCursorOverlay:
         self.hint_plate = c.create_rectangle(0, 0, 0, 0, fill="#171a22", outline="#343a48", width=1)
         self.hint = c.create_text(w // 2, 30, fill="#f1f1f5", font=(FONT, 13, "bold"),
                       width=max(1, w - 64), anchor="n", justify="center",
-                      text=tr_ui("Рухай мишею або стрілками/WASD · Enter/Пробіл — шукати слово · "
+                      text=tr_ui("Рухай стіком · {confirm} — шукати слово · {cancel} — скасувати").format(
+                          confirm=app.pad_label("confirm"), cancel=app.pad_label("cancel")) if app.pad_in_use else
+                      tr_ui("Рухай мишею або стрілками/WASD · Enter/Пробіл — шукати слово · "
                            "Esc — скасувати"))
         self._layout_hint()
         c.bind("<Configure>", lambda event: self._layout_hint(event.width))
@@ -1400,11 +1407,43 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                       ).pack(side="right", padx=(0, d.px(8)))
         actions(card, (tr_ui("Скинути гарячі клавіші до стандартних"), self.reset_hotkeys, "refresh"))
 
+        self._build_gamepad_settings(f)
+
         card = section(f, tr_ui("Переклад виділеного тексту"))
         switch(card, tr_ui("Показувати картку одразу, щойно виділено текст"),
                self._var(tk.BooleanVar, ("auto", "enabled"), after=self._refresh_hint),
                tr_ui("Працює там, де текст справді можна виділити: у браузері, PDF, Word. "
                      "У грі користуйся пошуком під курсором."))
+
+    def _build_gamepad_settings(self, f):
+        d = design(f)
+        card = section(f, tr_ui("Геймпад"),
+                       tr_ui("Xbox і сумісні. PlayStation — через Steam Input або DS4Windows. Гра бачить ті самі "
+                             "натискання, тому зручніше з паузою гри."))
+        switch(card, tr_ui("Керувати пошуком із геймпада"),
+               self._var(tk.BooleanVar, ("gamepad", "enabled"), after=self._gamepad_changed))
+        self.pad_status_var = tk.StringVar()
+        note(card, variable=self.pad_status_var)
+        self.pad_vars, self.pad_btns = {}, {}
+        for group, title, names in (("actions", tr_ui("Під час гри"), gamepad.PAD_ACTIONS),
+                                    ("keys", tr_ui("У стоп-кадрі та картці (озвучення й збереження — коли гру призупинено)"),
+                                     gamepad.PAD_KEYS)):
+            line(card)
+            note(card, title)
+            for name, label in names:
+                control, target = row(card, tr_ui(label)), (group, name)
+                self.pad_vars[target] = tk.StringVar(value=gamepad.pretty(self.settings.data["gamepad"][group][name]))
+                if group == "actions":
+                    clear = ttk.Button(control, image=d.icon("close", DIM, 14), style="Ghost.TButton",
+                                       command=lambda t=target: self.set_pad_binding(*t, ""))
+                    clear.pack(side="right", padx=(d.px(2), 0))
+                    Tooltip(clear, tr_ui("Очистити"))
+                button = ttk.Button(control, text=tr_ui("Записати"), command=lambda t=target: self.start_pad_record(*t))
+                button.pack(side="right")
+                self.pad_btns[target] = button
+                ttk.Label(control, textvariable=self.pad_vars[target], style="Key.TLabel", width=19, anchor="center"
+                          ).pack(side="right", padx=(0, d.px(8)))
+        actions(card, (tr_ui("Скинути кнопки геймпада до стандартних"), self.reset_gamepad, "refresh"))
 
     def _tab_look(self, f):
         after = self._refresh_preview

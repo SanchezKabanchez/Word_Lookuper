@@ -7,7 +7,7 @@ from word_lookup_theme import (APP_NAME, SAMPLE_CARD, TRAY_OK)
 from word_lookup_utils import clamp
 from word_lookup_models import (ServiceStatus, Notice,
     as_event, ScopedEvent, ShowCard, UpdateCard, LookupFailure, ShowLoading, HighlightReady,
-    EscapePressed, FreeCursorKey, ActionRequested, RecordingStatus, MouseInput,
+    EscapePressed, FreeCursorKey, ActionRequested, GamepadInput, RecordingStatus, MouseInput,
     DiagnosticReady, ControlStatus, ExportFinished, AnkiSyncFinished, TrayCommand, UpdateStatus)
 import word_lookup_platform as platform
 try:
@@ -53,7 +53,7 @@ class EventController:
     def _pump_delay_ms(self):
         if not self.events.empty():
             return 10
-        if self.selector or self.free_cursor or self.popup or self._game_pause or self.recording:
+        if self.selector or self.free_cursor or self.popup or self._game_pause or self.recording or self.pad_recording:
             return 40
         return int(clamp(self.settings.data.get("performance", {}).get("idle_poll_ms", 120), 80, 500))
 
@@ -110,6 +110,9 @@ class EventController:
             if ev.token == self.active_token:
                 self.show_highlight(ev.hit)
         elif isinstance(ev, EscapePressed):
+            if self.pad_recording:
+                self.finish_pad_record()
+                return
             if self.popup and hasattr(self.popup, "correction_row") and self.popup.correction_row.winfo_ismapped():
                 self.popup.cancel_word_edit()
                 return
@@ -125,12 +128,16 @@ class EventController:
             if self.free_cursor:
                 fast = "shift" in self.manager.down
                 self.free_cursor.key(ev.key, fast)
+        elif isinstance(ev, GamepadInput):
+            self.handle_gamepad(ev.kind, ev.value)
         elif isinstance(ev, ActionRequested):
+            self.pad_in_use = False
             self.do_action(ev.action)
         elif isinstance(ev, RecordingStatus):
             self.handle_rec(ev.state, ev.text)
         elif isinstance(ev, MouseInput) and ev.phase == "press":
             x, y, btn, mods = ev.x, ev.y, ev.button, ev.modifiers
+            self.pad_in_use = False
             keep_preview = (self.popup and self.popup.card is SAMPLE_CARD
                             and self.inside_main_window(x, y))
             if self.popup and not self.popup.pinned and not self.popup.contains(x, y) and not keep_preview:
