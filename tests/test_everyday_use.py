@@ -261,12 +261,6 @@ def test_ukrainian_word_count(app, count, text):
     assert words(count) == text
 
 
-def test_english_word_count(monkeypatch):
-    from word_lookup_i18n import words
-    monkeypatch.setenv("WORD_LOOKUP_UI_LANGUAGE", "en")
-    assert [words(n) for n in (0, 1, 3, 21)] == ["0 words", "1 word", "3 words", "21 words"]
-
-
 def test_program_still_quits_after_a_language_change_with_the_library_open(app, card, monkeypatch):
     w.add_saved_word(card)
     app.open_saved_words()

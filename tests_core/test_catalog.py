@@ -5,6 +5,7 @@ import re
 import string
 
 import pytest
+import word_lookup_i18n
 from scripts import extract_messages
 from scripts.compile_translations import compile_catalog
 import gettext
@@ -78,3 +79,9 @@ def display_literals(source):
 def test_interface_text_goes_through_the_catalog(source):
     if source.name not in LOG_ONLY:
         assert not list(display_literals(source))
+
+
+def test_english_word_count(english, monkeypatch):
+    monkeypatch.setenv("WORD_LOOKUP_UI_LANGUAGE", "en")
+    monkeypatch.setattr(word_lookup_i18n, "translator", lambda _language: english)
+    assert [word_lookup_i18n.words(n) for n in (0, 1, 3, 21)] == ["0 words", "1 word", "3 words", "21 words"]
