@@ -106,6 +106,7 @@ class PadInput:
         self.mode: str | None = None
         self.armed = False
         self.closing = ""  # The button that closes a window, until it is released.
+        self.waiting = ""  # A button that may still turn out to be a part of a combination.
         self.holding, self.drawing = "", False  # The button held to select, and the stick drawing an area.
         self.direction: str | None = None
         self.repeat_at = 0.0
@@ -134,18 +135,24 @@ class PadInput:
         step, self.last = min(max(now - self.last, 0.0), 0.05), now
         if mode != self.mode:  # Whatever opened the window must not move the choice in it.
             self.mode, self.armed, self.direction, self.rest = mode, False, None, [0.0, 0.0]
-            self.holding = ""
+            self.holding = self.waiting = ""
         if self.recording is not None:
             return self._record(pressed)
         result = []
         fired = [combo for combo in self.actions if len(combo) > 1 and combo <= buttons and combo & pressed]
         if fired:
+            if self.holding:
+                result.append(("key", "select_cancel"))
+                self.armed, self.direction = False, None
+            self.holding = self.waiting = self.closing = ""  # These buttons meant the combination.
             result.append(("action", self.actions[max(fired, key=len)]))
             self.used = True
         elif mode:
             for button in sorted(pressed & self.keys.keys()):
                 if self.keys[button] == "cancel":
                     self.closing = button
+                elif self.keys[button] != "select" and any(button in combo and len(combo) > 1 for combo in self.actions):
+                    self.waiting = button
                 else:
                     result.append(("key", self.keys[button]))
                     if self.keys[button] == "select" and mode == "words":
@@ -156,6 +163,10 @@ class PadInput:
             self.closing = ""
             if mode:
                 result.append(("key", "cancel"))
+        if self.waiting and self.waiting not in buttons:
+            if mode:
+                result.append(("key", self.keys[self.waiting]))
+            self.waiting = ""
         if self.holding and self.holding not in buttons:
             result.append(("key", "select_done"))
             self.holding, self.armed, self.direction = "", False, None  # The stick may still be pushed.

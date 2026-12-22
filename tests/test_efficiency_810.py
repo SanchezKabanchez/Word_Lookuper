@@ -164,3 +164,17 @@ def test_language_change_closes_an_open_overlay(app, monkeypatch, action, overla
     assert getattr(app, overlay) is None and app.manager.raw_mode_cb is None
     app.settings.data["app"]["language"] = "uk"
     app.change_ui_language()
+
+
+@pytest.mark.parametrize("result", [("point", 5, 5), ("rect", 0, 0, 50, 50)])
+def test_cancelled_lookup_is_not_logged_as_an_error(app, monkeypatch, result):
+    def cancelled(*_args, **_kwargs):
+        app._new_token()
+        raise w.LookupCancelled("cancelled")
+    monkeypatch.setattr(app.ocr, "ocr_region", cancelled)
+    monkeypatch.setattr(app.ocr, "find_word_at", cancelled)
+    app.settings.data["learning"]["capture_context"] = False
+    logged = []
+    monkeypatch.setattr(app.logger, "exception", lambda *args: logged.append(args))
+    app._region_thread(result, (None, 0, 0), app._new_token())
+    assert not logged

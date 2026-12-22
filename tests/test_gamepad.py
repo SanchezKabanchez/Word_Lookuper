@@ -481,3 +481,31 @@ def test_chosen_words_are_translated_without_another_recognition(app, monkeypatc
     while not (app.popup and app.popup.card.get("translation")) and time.monotonic() < deadline:
         app.root.update()
     assert app.popup.card["translation"].startswith("переклад: The old")
+
+
+@pytest.mark.parametrize("button, alone", [("lb", [("key", "line")]), ("a", [("key", "confirm")]), ("b", [("key", "cancel")]),
+                                           ("rb", [("key", "select"), ("key", "select_done")])])
+def test_button_of_a_combination_does_nothing_else_in_the_frame(button, alone):
+    pad = PadInput()
+    settings = {**DEFAULT_GAMEPAD, "actions": {**DEFAULT_GAMEPAD["actions"], "toggle_game_pause": "back+" + button}}
+    pad.configure(settings)
+
+    def press(*states):
+        return [event for number, state in enumerate(((), *states, ()))
+                for event in pad.feed(state, (0, 0), pad.last + 0.02, "words")]
+    events = press({button}, {button, "back"}, {"back"})
+    if button == "rb":  # The selection has begun; nothing of it may remain.
+        assert events == [("key", "select"), ("key", "select_cancel"), ("action", "toggle_game_pause")]
+    else:
+        assert events == [("action", "toggle_game_pause")]
+    assert press({button}) == alone
+
+
+def test_combination_drops_the_selection_and_keeps_the_frame(frame):
+    selector = frame.selector
+    send(frame, "key", "select")
+    send(frame, "key", "right")
+    send(frame, "key", "select_cancel")
+    assert not selector.marking and not selector.done and not selector.canvas.find_withtag("marked")
+    send(frame, "key", "select_cancel")
+    assert not selector.done and not frame.chosen

@@ -207,6 +207,8 @@ class SearchController:
                 if need_translation and token == self.active_token:
                     try:
                         card["definition_tr"] = self.providers.translate_text(definition)
+                    except LookupCancelled:
+                        return
                     except Exception:
                         self.logger.exception("Переклад визначення після виправлення OCR")
                     card["def_tr_pending"] = False
@@ -262,6 +264,8 @@ class SearchController:
             self.logger.write(str(e))
             if not stale():
                 self.post_lookup(token, "toast", str(e))
+            return
+        except LookupCancelled:
             return
         except Exception as e:
             self.logger.exception()
@@ -324,6 +328,8 @@ class SearchController:
         except OcrError as e:
             if not stale():
                 self.post_lookup(token, "toast", str(e))
+            return
+        except LookupCancelled:
             return
         except Exception as e:
             self.logger.exception()

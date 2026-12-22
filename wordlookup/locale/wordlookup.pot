@@ -150,7 +150,7 @@ msgstr ""
 msgid "MyMemory: ліміт"
 msgstr ""
 
-#: word_lookup_search_controller.py:276
+#: word_lookup_search_controller.py:280
 msgid "OCR не бачить тексту тут — спробуй «Діагностика OCR»"
 msgstr ""
 
@@ -330,7 +330,7 @@ msgstr ""
 msgid "Брати визначення з локального словника, коли онлайн-словник не відповів"
 msgstr ""
 
-#: word_lookup_search_controller.py:471 word_lookup_search_controller.py:390
+#: word_lookup_search_controller.py:477 word_lookup_search_controller.py:396
 msgid "Буфер обміну недоступний: {error}"
 msgstr ""
 
@@ -1242,11 +1242,11 @@ msgstr ""
 msgid "Крок {index} з {count}"
 msgstr ""
 
-#: word_lookup_search_controller.py:498
+#: word_lookup_search_controller.py:504
 msgid "Курсор відкріплено"
 msgstr ""
 
-#: word_lookup_search_controller.py:278
+#: word_lookup_search_controller.py:282
 msgid "Курсор не на слові (OCR бачить поруч {words})"
 msgstr ""
 
@@ -1390,7 +1390,7 @@ msgstr ""
 msgid "Натисни…"
 msgstr ""
 
-#: word_lookup_search_controller.py:499
+#: word_lookup_search_controller.py:505
 msgid "Не вдалося (працює лише на Windows)"
 msgstr ""
 
@@ -1438,7 +1438,7 @@ msgstr ""
 msgid "Не вдалося записати пакет. Перевір папку й журнал."
 msgstr ""
 
-#: word_lookup_search_controller.py:460
+#: word_lookup_search_controller.py:466
 msgid "Не вдалося запустити пошук"
 msgstr ""
 
@@ -1466,7 +1466,7 @@ msgstr ""
 msgid "Не вдалося змінити автозапуск: {error}"
 msgstr ""
 
-#: word_lookup_search_controller.py:219
+#: word_lookup_search_controller.py:221
 msgid "Не вдалося знайти «{word}». Спробуй ще раз."
 msgstr ""
 
@@ -1478,7 +1478,7 @@ msgstr ""
 msgid "Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."
 msgstr ""
 
-#: word_lookup_search_controller.py:448
+#: word_lookup_search_controller.py:454
 msgid "Не вдалося зробити стоп-кадр: {error}"
 msgstr ""
 
@@ -1530,7 +1530,7 @@ msgstr ""
 msgid "Не можна призупинити Word Lookup або системний PID"
 msgstr ""
 
-#: word_lookup_event_controller.py:43 word_lookup_search_controller.py:443
+#: word_lookup_event_controller.py:43 word_lookup_search_controller.py:449
 msgid "Не підтверджено відновлення гри — перевір журнал"
 msgstr ""
 
@@ -1566,7 +1566,7 @@ msgstr ""
 msgid "Немає локального маршруту {source} → {target}."
 msgstr ""
 
-#: word_lookup_search_controller.py:509
+#: word_lookup_search_controller.py:515
 msgid "Немає озвучення"
 msgstr ""
 
@@ -1606,7 +1606,7 @@ msgstr ""
 msgid "Німецька"
 msgstr ""
 
-#: word_lookup_search_controller.py:394
+#: word_lookup_search_controller.py:400
 msgid "Нічого не виділено"
 msgstr ""
 
@@ -1622,7 +1622,7 @@ msgstr ""
 msgid "Область надто мала або поза межами знімка"
 msgstr ""
 
-#: word_lookup_library.py:540 word_lookup_search_controller.py:508
+#: word_lookup_library.py:540 word_lookup_search_controller.py:514
 msgid "Озвучення недоступне: бракує pygame. {hint}"
 msgstr ""
 
@@ -1818,7 +1818,7 @@ msgstr ""
 msgid "Переклад речення"
 msgstr ""
 
-#: word_lookup_search_controller.py:469
+#: word_lookup_search_controller.py:475
 msgid "Переклад скопійовано"
 msgstr ""
 
@@ -1938,7 +1938,7 @@ msgstr ""
 msgid "Помилка OCR: {kind}: {error}"
 msgstr ""
 
-#: word_lookup_jobs.py:186 word_lookup_search_controller.py:376 word_lookup_search_controller.py:415
+#: word_lookup_jobs.py:186 word_lookup_search_controller.py:382 word_lookup_search_controller.py:421
 msgid "Помилка перекладу: {error}"
 msgstr ""
 
@@ -1946,7 +1946,7 @@ msgstr ""
 msgid "Помилка: {error}"
 msgstr ""
 
-#: word_lookup_search_controller.py:110 word_lookup_search_controller.py:269 word_lookup_search_controller.py:331
+#: word_lookup_search_controller.py:110 word_lookup_search_controller.py:273 word_lookup_search_controller.py:337
 msgid "Помилка: {kind}: {error}"
 msgstr ""
 
@@ -2394,15 +2394,15 @@ msgstr ""
 msgid "У грі вибери режим «Вікно без рамки» (Borderless): у повноекранному режимі картка може не з'явитися поверх зображення."
 msgstr ""
 
-#: word_lookup_search_controller.py:336
+#: word_lookup_search_controller.py:342
 msgid "У рамці не знайдено тексту"
 msgstr ""
 
-#: word_lookup_search_controller.py:373
+#: word_lookup_search_controller.py:379
 msgid "У рамці немає англійського тексту"
 msgstr ""
 
-#: word_lookup_search_controller.py:337
+#: word_lookup_search_controller.py:343
 msgid "У рамці немає розпізнаного тексту — виділи трохи ширше"
 msgstr ""
 

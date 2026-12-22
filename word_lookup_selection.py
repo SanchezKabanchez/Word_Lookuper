@@ -494,7 +494,7 @@ class RegionSelector:
         if self.marking:
             if name in ("select_done", "enter"):
                 self._finish_marking()
-            elif name == "esc":
+            elif name in ("esc", "select_cancel"):
                 self._stop_marking()
             elif name in ("left", "right", "up", "down") and self._anchor:
                 self._area = None
