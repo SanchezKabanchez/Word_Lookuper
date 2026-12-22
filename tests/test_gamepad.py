@@ -340,3 +340,23 @@ def test_switch_starts_and_stops_the_reading(app, monkeypatch):
     assert "Xbox" in app.pad_status_var.get()
     switch.set(False)
     assert not app.gamepad.running
+
+
+def test_xbox_gamepad_is_found_read_and_forgotten(monkeypatch):
+    import ctypes
+    present = {2}
+
+    def get_state(slot, reference):
+        if slot not in present:
+            return 1167  # ERROR_DEVICE_NOT_CONNECTED
+        pad = reference._obj.pad
+        pad.buttons, pad.lt, pad.rt, pad.lx, pad.ly = 0x1000 | 0x0040 | 0x0001, 20, 255, -32768, 16384
+        return 0
+    monkeypatch.setattr(ctypes, "WinDLL", lambda *_args, **_kwargs: SimpleNamespace(XInputGetState=get_state), raising=False)
+    monkeypatch.setattr(devices, "SEARCH_AGAIN", 0.0)
+    pads = devices.Gamepads((devices.XInput,))
+    assert pads.read() == ({"a", "l3", "up", "rt"}, (-1.0, 0.5)) and pads.name == "Xbox"
+    present.clear()
+    assert pads.read() is None
+    present.add(0)
+    assert pads.read() is not None
