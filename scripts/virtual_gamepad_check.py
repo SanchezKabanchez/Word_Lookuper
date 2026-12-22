@@ -69,6 +69,7 @@ print(f"delay after a burst: average {sum(delays) / len(delays) * 1000:.1f} ms, 
 pads.close()
 events = []
 monitor = gamepad.GamepadMonitor(lambda *event: events.append(event), lambda: "")
+monitor.configure(gamepad.DEFAULT_GAMEPAD)
 monitor.start()
 pad.reset()
 pad.update()
