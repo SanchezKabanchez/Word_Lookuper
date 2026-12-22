@@ -201,7 +201,7 @@ def test_recovery_button_imports_selected_file_and_shows_all_entries(app, tmp_pa
     monkeypatch.setattr(w.filedialog, "askopenfilename", lambda **_kwargs: str(source))
     app.restore_library_file()
     app.root.update()
-    assert app.library_title.get() == "Бібліотека · 1 слів"
+    assert app.library_title.get() == "Бібліотека · 1 слово"
     assert len(app.saved_tree.get_children()) == 1
     assert w.saved_entry("restored")["notes"] == "synthetic note"
 

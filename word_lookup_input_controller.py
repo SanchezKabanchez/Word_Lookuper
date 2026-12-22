@@ -120,8 +120,8 @@ class InputController:
             return
         if self.popup and self.popup.contains(x, y):
             return  # клік по самій картці (кнопки 🔊, «more») — не запускати повторно
-        if self.inside_main_window(x, y):
-            return  # клік у вікні налаштувань — не текстовий виділений фрагмент
+        if self.over_own_window(x, y):
+            return  # клік у вікні програми — не текстовий виділений фрагмент
         px, py = self.auto_state["press"]
         moved = abs(x - px) + abs(y - py) > int(clamp(self.settings.data["auto"]["drag_px"], 2, 100))
         now = time.time()

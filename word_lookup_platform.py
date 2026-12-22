@@ -197,7 +197,7 @@ def foreground_process_info():
     user.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
     user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     if not pid.value or pid.value in (os.getpid(), os.getppid()):
-        raise RuntimeError(tr_ui("Повернись у гру та натисни Ctrl+Alt+R або Ctrl+Alt+G"))
+        raise NotGameError(tr_ui("Повернись у гру та натисни Ctrl+Alt+R або Ctrl+Alt+G"))
     target = psutil.Process(pid.value)
     with target.oneshot():
         info = {"pid": target.pid, "created": target.create_time(), "name": target.name(),
@@ -210,26 +210,34 @@ def foreground_process_info():
         raise RuntimeError(tr_ui("Процес завершився під час визначення гри"))
     return info
 
+class NotGameError(RuntimeError):
+    """The active window is not the game to pause. `ordinary` means it certainly is not a game."""
+
+    def __init__(self, message, ordinary=True):
+        super().__init__(message)
+        self.ordinary = ordinary
+
+
 def foreground_game(expected_exe=""):
     """Порожня назва — автовизначення; непорожня — точний ручний вибір .exe."""
     global _last_game_detection
     _last_game_detection = {}
     info = foreground_process_info()
     if info["pid"] in (0, os.getpid(), os.getppid()) or non_game_process(info["name"], info["exe"]):
-        raise RuntimeError(tr_ui("Це службова або звичайна програма; повернись у вікно гри"))
+        raise NotGameError(tr_ui("Це службова або звичайна програма; повернись у вікно гри"))
     name = expected_exe.strip().casefold()
     if name:
         if (not name.endswith(".exe") or len(name) <= 4 or ntpath.basename(name) != name
                 or ntpath.splitdrive(name)[0] or non_game_process(name)):
             raise RuntimeError(tr_ui("Укажи точну назву процесу гри, наприклад HogwartsLegacy.exe"))
         if info["name"].casefold() != name:
-            raise RuntimeError(tr_ui("Активне вікно не належить грі, указаній у налаштуваннях"))
+            raise NotGameError(tr_ui("Активне вікно не належить грі, указаній у налаштуваннях"))
         reason = tr_ui("ручний вибір")
     else:
         reason = game_detection_reason(info["name"], info["exe"], registered_game_paths())
         if not reason:
-            raise RuntimeError(tr_ui("Не вдалося впевнено розпізнати гру в активному вікні. "
-                               "Вимкни автовизначення й укажи її .exe вручну."))
+            raise NotGameError(tr_ui("Не вдалося впевнено розпізнати гру в активному вікні. "
+                               "Вимкни автовизначення й укажи її .exe вручну."), ordinary=False)
     import psutil
     if info["status"] == psutil.STATUS_STOPPED:
         raise RuntimeError(tr_ui("Цей процес уже призупинений іншим інструментом"))

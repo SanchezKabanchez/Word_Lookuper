@@ -9,9 +9,9 @@ import time
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
-import pyperclip
 from word_lookup_utils import clamp
-from word_lookup_theme import (ACTIONS, AUDIO_OK, CARD_CONTENT_OPTIONS, ENGINE_NAMES, FONT, KEY, LANG_NAMES, MOUSE_BTN_NAMES, MOUSE_MOD_NAMES, THEMES, THEME_NAMES)
+from word_lookup_theme import (ACTIONS, AUDIO_OK, CARD_CONTENT_OPTIONS, ENGINE_NAMES, FONT, KEY, LANG_NAMES, MOUSE_BTN_NAMES, MOUSE_MOD_NAMES,
+                               SAMPLE_CARD, THEMES, THEME_NAMES)
 from word_lookup_design import (ACCENT, BG, BORDER, DIM, FAINT, GREEN, ON_ACCENT, ORANGE, SURFACE, TEXT,
                                 Tooltip, actions, app_icon_png, dark_title_bar, design, details, line, note, row, section, switch, wrap)
 from word_lookup_input import pretty
@@ -188,6 +188,8 @@ class Popup:
             if getattr(app, "_game_pause", None) is not None and app._game_pause.active:
                 self.lbl(tr_ui("Гра призупинена · Esc — закрити переклад і відновити гру"),
                          size=-2, color=th["dim"], pady=(0, 6))
+            elif card is not SAMPLE_CARD and app.pause_note:
+                self.lbl(app.pause_note, size=-2, color=th["dim"], pady=(0, 6))
         if toast:
             self.lbl(card["text"], size=-1)
         elif card["kind"] == "word":
@@ -264,13 +266,7 @@ class Popup:
             menu.grab_release()
 
     def copy_translation(self):
-        text = self.card.get("translation") or self.app.library._card_primary_translation(self.card)
-        if text:
-            try:
-                pyperclip.copy(text)
-                self.app.toast(tr_ui("Переклад скопійовано"))
-            except Exception as e:
-                self.app.toast(tr_ui("Буфер обміну недоступний: {error}").format(error=e))
+        self.app.copy_card_translation(self.card)
 
     def save_current(self):
         library = self.app.library
@@ -279,6 +275,10 @@ class Popup:
         if library._entry_complete({"translation": library._card_primary_translation(self.card),
                                     "definition": library._card_definition(self.card)}):
             library.add_saved_word(self.card)
+            if library.saved_words_error() or library.saved_entry(self.card["word"]) is None:
+                self.app.toast(library.saved_words_error() or tr_ui(
+                    "Слово не записано на диск. Перевір вільне місце й доступ до папки програми."), timeout=8)
+                return
             self.app.refresh_saved_count()
             self.app.rerender(self)
         elif self.card.get("dict_pending"):
@@ -834,7 +834,8 @@ class FreeCursorOverlay:
             self.app.logger.exception('word_lookup._unclip_tick')
 
     def _redraw(self):
-        x, y, R, gap = self.x, self.y, 14, 5
+        # The canvas starts at the leftmost and topmost monitor, not at the main one.
+        x, y, R, gap = self.x - self.ox, self.y - self.oy, 14, 5
         self.canvas.coords(self.h1, x - R, y, x - gap, y)
         self.canvas.coords(self.h2, x + gap, y, x + R, y)
         self.canvas.coords(self.v1, x, y - R, x, y - gap)
@@ -920,7 +921,8 @@ class ReviewWindow:
             button.grid(row=0, column=column, sticky="ew", padx=(0 if column == 0 else 8, 0))
             self.grade_btns[grade] = button
             self.win.bind(f"<Key-{grade}>", lambda _e, g=grade: self.grade(g))
-        self.win.bind("<space>", lambda _e: self.reveal())
+        # A focused grade button handles its own Space; the next answer must stay hidden.
+        self.win.bind("<space>", lambda e: None if e.widget in self.grade_btns.values() else self.reveal())
         self.win.bind("<Escape>", lambda _e: self.win.destroy())
         self.next_card()
 
@@ -934,6 +936,7 @@ class ReviewWindow:
             child.destroy()
         self.panel.canvas.yview_moveto(0)
         self.revealed = False
+        self.win.focus_set()
         for grade, button in self.grade_btns.items():
             button.config(text=f"{grade} · {self.grade_labels[grade]}")
             button.state(["disabled"])
@@ -989,9 +992,11 @@ class ReviewWindow:
             return "break"
         e = self.pending[0]
         if self.app.library.saved_entry(e["word"]) is None:
-            self._label(tr_ui("Цю картку видалено з бібліотеки."))
             self.pending.pop(0)
+            self.total -= 1
+            self.bar.configure(maximum=max(1, self.total))
             self.next_card()
+            self.app.toast(tr_ui("Цю картку видалено з бібліотеки."), timeout=4)
             return "break"
         try:
             review = self.app.library.record_review(self.app.library.saved_entry(e["word"]), grade)
@@ -1018,11 +1023,17 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
 
     def start_review(self):
         """Review the due words at once; without any, the library explains what to do."""
+        review = getattr(self, "active_review", None)
+        if review is not None and review.win.winfo_exists() and review.pending:
+            review.win.deiconify()
+            review.win.lift()
+            review.win.focus_force()
+            return
         if not self._commit_or_discard_editor():
             return
         due = sorted(filter(self.library.review_due, self.library.load_saved_words()), key=self._due_order)
         if due:
-            self.active_review = self.review_window(self, due)
+            self._open_review(due)
         else:
             self.open_saved_words()
             self.review_saved_words()
@@ -1331,6 +1342,8 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         details(card, tr_ui("Докладніше про паузу"),
                 tr_ui("Пауза діє для пошуку слова/рядка, Ctrl+Alt+R та Ctrl+Alt+G. "
                       "Режим до закриття картки тримає гру до Esc, закриття або ліміту часу. "
+                      "У браузері та інших звичайних програмах пошук працює без паузи. Швидко перемкнути паузу "
+                      "можна гарячою клавішею (типово Ctrl+Alt+F). "
                       "Профіль гри має пріоритет над загальним перемикачем паузи."))
 
     def _build_free_cursor_controls(self, f):

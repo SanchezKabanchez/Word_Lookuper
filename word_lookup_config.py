@@ -19,7 +19,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "lookup_word": "ctrl+alt+d", "select_region": "ctrl+alt+r", "free_cursor": "ctrl+alt+g",
         "unlock_cursor": "ctrl+alt+u", "translate_line": "ctrl+alt+l", "translate_selection": "ctrl+alt+t",
         "speak": "ctrl+alt+s", "copy_translation": "", "toggle_pause": "", "close_popup": "",
-        "resume_game": "ctrl+alt+p",
+        "resume_game": "ctrl+alt+p", "toggle_game_pause": "ctrl+alt+f",
     },
     "mouse": {"button": "middle", "modifier": "none"},
     "languages": {"target": "uk"},
@@ -168,10 +168,11 @@ def load_settings(path: str, defaults: dict | None = None) -> LoadedSettings:
     merge_config(config, saved)
     config["game_profiles"] = normalize_game_profiles(saved.get("game_profiles", {}))
     hotkeys = saved.get("hotkeys", {})
-    if isinstance(hotkeys, dict) and "resume_game" not in hotkeys:
-        resume = config["hotkeys"]["resume_game"]
-        if resume and any(combo == resume for action, combo in config["hotkeys"].items() if action != "resume_game"):
-            config["hotkeys"]["resume_game"] = ""
+    for added in ("resume_game", "toggle_game_pause"):  # A new default must not take a combination already in use.
+        combo = config["hotkeys"][added]
+        if (isinstance(hotkeys, dict) and added not in hotkeys
+                and any(combo == other for action, other in config["hotkeys"].items() if action != added)):
+            config["hotkeys"][added] = ""
     return LoadedSettings(config)
 
 

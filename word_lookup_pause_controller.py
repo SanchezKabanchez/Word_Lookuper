@@ -67,9 +67,31 @@ class PauseController:
             self._resume_game()
 
 
+    def toggle_game_pause(self):
+        """Switch pausing for the active game's profile when it has one, otherwise the common setting."""
+        try:
+            name = platform.foreground_process_info().get("name", "").casefold()
+        except Exception:  # Not Windows, or our own window is active.
+            name = ""
+        profile = self.settings.data["game_profiles"].get(name)
+        if profile is not None:
+            enabled = profile["pause_game"] = not profile.get("pause_game", False)
+            self._schedule_config_save()
+            self._profile_refresh_list(next(iter(self.profile_tree.selection()), ""))
+            if not enabled:
+                self._resume_game()
+        else:
+            variable = self._var(tk.BooleanVar, ("freeze", "pause_game"), after=self._pause_option_changed)
+            enabled = not self.settings.data["freeze"]["pause_game"]
+            variable.set(enabled)
+        text = tr_ui("Пауза гри під час пошуку: увімкнено") if enabled else tr_ui("Пауза гри під час пошуку: вимкнено")
+        self.toast(f"{text} · {name}" if profile is not None else text, timeout=3)
+
+
     def _prepare_game_profile(self):
         """Capture the foreground game once, before an overlay takes focus."""
         self._lookup_profile = {}
+        self.pause_note = ""
         if not self.settings.data.get("game_profiles"):
             return
         try:
@@ -133,6 +155,12 @@ class PauseController:
             if not guard.active:
                 raise RuntimeError(tr_ui("Сторож не підтвердив активну паузу"))
             self.logger.write(f"Гру призупинено: PID {pid}; режим {self._game_pause_mode}; ліміт {limit:.0f} с")
+            return True
+        except platform.NotGameError as e:
+            # A browser or a document: nothing to pause, and the lookup itself works there.
+            self.logger.write(f"Пошук без паузи: {e}")
+            if not e.ordinary:
+                self.pause_note = tr_ui("Гру не розпізнано, тому пошук був без паузи. Укажи її .exe на вкладці «Ігри».")
             return True
         except Exception as e:
             self._resume_game()

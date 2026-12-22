@@ -29,6 +29,14 @@ class WindowController:
             return False
 
 
+    def over_own_window(self, x, y) -> bool:
+        """Any window of the program, unless another program covers it at this point."""
+        try:
+            return self.root.winfo_containing(x, y) is not None
+        except KeyError:  # An open drop-down list has no Python widget.
+            return True
+
+
     def close_all(self):
         for name in ("popup", "highlight"):
             obj = getattr(self, name)
@@ -167,6 +175,7 @@ class WindowController:
 
 
     def show_window(self):
+        self.refresh_due_count()  # Time has passed while the window was hidden.
         self.root.deiconify()
         self.root.lift()
         try:

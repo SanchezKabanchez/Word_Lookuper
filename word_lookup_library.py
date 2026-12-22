@@ -1,5 +1,5 @@
 """Saved-word library editor, review and export views."""
-from word_lookup_i18n import _ as tr_ui, labels
+from word_lookup_i18n import _ as tr_ui, labels, words
 import copy
 import hashlib
 import os
@@ -16,6 +16,8 @@ from word_lookup_utils import install_hint
 
 
 from word_lookup_models import as_event
+
+DUE_CHECK_MS = 60_000
 
 
 class LibraryViewMixin:
@@ -73,7 +75,13 @@ class LibraryViewMixin:
             specs.append((column, label, width))
         return specs
 
-    def refresh_saved_count(self):
+    def _watch_due_count(self):
+        """Words become due while the window stays open."""
+        if self.root.winfo_viewable():
+            self.refresh_due_count()
+        self.root.after(DUE_CHECK_MS, self._watch_due_count)
+
+    def refresh_due_count(self):
         n = len(self.library.load_saved_words())
         due = sum(map(self.library.review_due, self.library.load_saved_words()))
         self.saved_total_var.set(str(n))
@@ -81,6 +89,9 @@ class LibraryViewMixin:
         self.review_btn.configure(style="Accent.TButton" if due else "TButton", image=design(self.root).icon(
             "refresh", ON_ACCENT if due else TEXT, 16))
         self.library_nav.configure(text="  " + tr_ui("Бібліотека") + (f"  ·  {due}" if due else ""))
+
+    def refresh_saved_count(self):
+        self.refresh_due_count()
         # A closed library is read again when it opens; drawing thousands of rows now would only delay a card.
         if getattr(self, "saved_win", None) is not None and self.saved_win.state() != "withdrawn":
             self._render_saved_list()
@@ -212,9 +223,9 @@ class LibraryViewMixin:
         ttk.Button(export, text=tr_ui("Експорт .apkg"), style="Page.TButton", command=self.export_anki_apkg_selected).pack(side="right", padx=5)
         for var in (self.saved_query, self.saved_order, self.saved_state_filter, self.saved_due_only):
             var.trace_add("write", lambda *_: self._render_saved_list())
-        win.bind("<Control-f>", lambda _e: search.focus_set())
+        win.bind("<<Find>>", lambda _e: search.focus_set())
         win.bind("<Escape>", lambda _e: self._hide_saved_window())
-        win.bind("<Control-s>", lambda _e: self.save_saved_details())
+        win.bind("<<Save>>", lambda _e: self.save_saved_details())
         self._saved_iids = {}
         self._render_saved_list()
         self._configure_library_split(column_specs)
@@ -293,8 +304,8 @@ class LibraryViewMixin:
                 "Попередні дані не замінено."), parent=self.saved_win)
             return
         self._reset_library_view(reset_filters=True)
-        self.toast(tr_ui("У бібліотеці {total} слів; додано {added}.").format(
-                       total=result['total'], added=result['added']))
+        self.toast(tr_ui("У бібліотеці {words}; додано {added}.").format(
+                       words=words(result['total']), added=result['added']))
 
     def _hide_saved_window(self):
         if self._commit_or_discard_editor():
@@ -354,7 +365,8 @@ class LibraryViewMixin:
                 if self._commit_or_discard_editor():
                     self.show_saved_details(word)
                 elif self._editor_word:
-                    self.saved_tree.selection_set(self._saved_tree_id(self._editor_word))
+                    edited = self._saved_tree_id(self._editor_word)  # A filter may hide the word being edited.
+                    self.saved_tree.selection_set([edited] if self.saved_tree.exists(edited) else [])
 
     def _open_selected_popup(self):
         selection = self.saved_tree.selection()
@@ -381,7 +393,7 @@ class LibraryViewMixin:
         buttons.pack(fill="x", padx=12)
         ttk.Button(buttons, text=tr_ui("Зберегти (Ctrl+S)"), style="Accent.TButton", command=self.save_saved_details).pack(side="left")
         ttk.Button(buttons, text=tr_ui("Озвучити"), command=lambda: self.speak_saved_word(word)).pack(side="left", padx=6)
-        ttk.Button(buttons, text=tr_ui("Видалити"), command=lambda: self.delete_saved_word(word)).pack(side="right")
+        ttk.Button(buttons, text=tr_ui("Видалити"), command=lambda: self.confirm_delete_saved_word(word)).pack(side="right")
         self.editor_message = tk.StringVar(value=tr_ui("Зміни зберігаються кнопкою або Ctrl+S."))
         ttk.Label(frame, textvariable=self.editor_message, wraplength=500).pack(anchor="w", padx=12, pady=6)
         row = ttk.Frame(frame)
@@ -408,6 +420,7 @@ class LibraryViewMixin:
                            highlightbackground=BORDER, highlightcolor=ACCENT)
             text.pack(fill="x", padx=12)
             text.insert("1.0", entry.get(key, ""))
+            text.edit_reset()  # Otherwise Ctrl+Z would remove the saved text itself.
             text.edit_modified(False)
             text.bind("<<Modified>>", self._mark_editor_dirty)
             self.editor_fields[key] = text
@@ -465,6 +478,7 @@ class LibraryViewMixin:
             if values[key] != latest:
                 field.delete("1.0", "end")
                 field.insert("1.0", latest)
+                field.edit_reset()
             field.edit_modified(False)
         inverse = {value: label for label, value in labels(STATUS_LABELS).items()}
         self.editor_status.set(inverse.get(entry.get("status", "new"), tr_ui("Нові")))
@@ -576,6 +590,13 @@ class LibraryViewMixin:
                                        parent=self.saved_win):
                 return
             entries = sorted(visible, key=self._due_order)
+        self._open_review(entries)
+
+    def _open_review(self, entries):
+        """One review at a time: two windows would grade the same words twice."""
+        previous = getattr(self, "active_review", None)
+        if previous is not None and previous.win.winfo_exists():
+            previous.win.destroy()  # Every answer is already saved.
         self.active_review = self.review_window(self, entries)
 
     @staticmethod
@@ -642,7 +663,10 @@ class LibraryViewMixin:
         err = ""
         try:
             self.anki.enrich_entries(selected)
-            (self.anki.export_anki_apkg if kind == "apkg" else self.anki.export_anki_txt)(selected, path)
+            if kind == "apkg":
+                self.anki.export_anki_apkg(selected, path, self.settings.data["anki"]["deck"].strip() or "Word Lookup")
+            else:
+                self.anki.export_anki_txt(selected, path)
         except Exception as e:
             err = f"{type(e).__name__}: {e}"
         self.events.put(as_event(("export_done", kind, len(selected), path, err)))
@@ -668,20 +692,20 @@ class LibraryViewMixin:
         preview = "\n".join((r if len(r) <= 110 else r[:107] + "…") for r in rows[:3])
         messagebox.showinfo(
             APP_NAME,
-            tr_ui("Збережено {count} слів:\n"
+            tr_ui("Збережено {words}:\n"
                   "{path}\n\n"
                   "Перші рядки файлу (слово ⇥ зворотна сторона):\n"
                   "{preview}\n\n"
                   "У вікні імпорту Anki перевір блок зіставлення полів: «Зворотна сторона» (Back) має бути "
                   "прив'язана до стовпця 2. Якщо цих слів у колоді вже є — видали старі картки або вибери "
                   "оновлення існуючих нотаток, інакше Anki може їх пропустити й зворотна сторона лишиться "
-                  "порожньою.").format(count=n, path=path, preview=preview))
+                  "порожньою.").format(words=words(n), path=path, preview=preview))
 
     def _render_saved_list(self):
         if getattr(self, "_library_reloading", False):
             return
         total = len(self.library.load_saved_words())
-        self.library_title.set(tr_ui("Бібліотека · {total} слів").format(total=total))
+        self.library_title.set(tr_ui("Бібліотека · {words}").format(words=words(total)))
         selected = self.saved_tree.selection()
         previous = self._saved_iids.get(selected[0]) if selected else self._editor_word
         self.saved_tree.delete(*self.saved_tree.get_children())
@@ -733,9 +757,14 @@ class LibraryViewMixin:
                 self.selector.finish(None)
             if self.free_cursor:
                 self.free_cursor.finish(None)
-            self._lookup_profile = {}
+            self._lookup_profile, self.pause_note = {}, ""
             self.dismiss_lookup()
             self.show_lookup(card, None)
+
+    def confirm_delete_saved_word(self, word):
+        if messagebox.askyesno(APP_NAME, tr_ui("Видалити «{word}» разом із нотатками та розкладом повторень?").format(
+                               word=word), parent=self.saved_win):
+            self.delete_saved_word(word)
 
     def delete_saved_word(self, word):
         if not self.library.remove_saved_word(word):

@@ -8,7 +8,7 @@ from pynput import keyboard, mouse
 from word_lookup_i18n import _ as tr_ui
 import word_lookup_lexicon
 from word_lookup_theme import (APP_NAME, FONT, TRAY_OK)
-from word_lookup_input import HotkeyManager, stop_input_listener
+from word_lookup_input import HotkeyManager, bind_layout_shortcuts, stop_input_listener
 from word_lookup_models import (as_event)
 from word_lookup_ui import (ScrolledPanel, ReviewWindow, AppViewMixin)
 try:
@@ -49,6 +49,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self.popup = self.highlight = self.toast_popup = None
         self.selector = None
         self._game_pause = None
+        self.pause_note = ""  # Why the last lookup ran without the requested pause.
         self._game_pause_hwnd = None
         self._game_pause_mode = "snapshot"
         self.free_cursor = None
@@ -76,6 +77,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self.manager.set_bindings(self.settings.data["hotkeys"])
         self.manager.on_esc = lambda: self.events.put(as_event(("esc",)))
 
+        bind_layout_shortcuts(self.root)
         self._build_ui()
         self._refresh_interface()
         self.manager.start()
@@ -94,6 +96,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
             self.root.after(300, self.open_onboarding)
         self._start_update_schedule()
         self.root.after(1500, self._warm_up)
+        self.root.after(60_000, self._watch_due_count)
 
 
     def _warm_up(self):
@@ -173,6 +176,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self.close_all()
         self._cancel_timers()
         self.root.destroy()
+        self._closed = True
         self.kb = self.ms = None
 
 

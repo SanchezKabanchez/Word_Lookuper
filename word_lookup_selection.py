@@ -239,7 +239,7 @@ class RegionSelector:
 
     def _queue_key(self, name):
         resume = self.app.settings.data["hotkeys"].get("resume_game", "")
-        if resume and frozenset(self._manager.down) == frozenset(resume.split("+")):
+        if resume and self._manager.combination(name) == frozenset(resume.split("+")):
             name = "esc"
         self._hq.put(("key", name))
 

@@ -5,7 +5,7 @@ import sys
 import threading
 import time
 import pyperclip
-from word_lookup_i18n import _ as tr_ui
+from word_lookup_i18n import _ as tr_ui, words
 from word_lookup_theme import (AUDIO_OK, TRAY_OK)
 from word_lookup_models import (as_event)
 from word_lookup_profiles import profile_worker
@@ -49,10 +49,17 @@ class SearchController:
 
 
     def test_lookup(self, text=None, widget=None):
-        self._lookup_profile = {}
-        word = self.providers.correct_ocr_word(self.ocr.clean_word((self.test_var.get() if text is None else text).strip())[0])
-        if not word:
+        """Look up what the user typed: one word as a full card, a phrase as its translation."""
+        self._lookup_profile, self.pause_note = {}, ""
+        text = " ".join((self.test_var.get() if text is None else text).split())[:1500]
+        if not text:
             return
+        if not re.search("[A-Za-z]", text):
+            self.toast(tr_ui("Введи англійське слово або речення"), timeout=4)
+            return
+        word = text.strip(STRIP_CHARS).replace("’", "'")
+        if not WORD_RE.fullmatch(word):
+            word = ""
         e = widget or self.test_entry
         anchor = (e.winfo_rootx(), e.winfo_rooty(), e.winfo_rootx() + e.winfo_width(),
                   e.winfo_rooty() + e.winfo_height())
@@ -67,7 +74,11 @@ class SearchController:
                     self.events.put(as_event(("show", partial_card, None, anchor, _t)))
 
             try:
-                card, showed_partial = self.providers.build_word_card_fast(word, on_partial)
+                if word:
+                    with manual_word_scope():  # Typed letters are not an OCR mistake.
+                        card, showed_partial = self.providers.build_word_card_fast(word, on_partial)
+                else:
+                    card, showed_partial = self.providers.text_card(text, self.providers.translate_text(text)), False
             except Exception as ex:
                 if token == self.active_token:
                     self.post_lookup(token, "toast", tr_ui("Помилка: {error}").format(error=ex))
@@ -261,7 +272,7 @@ class SearchController:
             if not stale():
                 self.post_lookup(token, "toast", tr_ui("OCR не бачить тексту тут — спробуй «Діагностика OCR»")
                             if n == 0 else
-                            tr_ui("Курсор не на слові (OCR бачить {count} слів поруч)").format(count=n))
+                            tr_ui("Курсор не на слові (OCR бачить поруч {words})").format(words=words(n)))
             return
         if stale():  # поки йшло розпізнавання, користувач уже перейшов до іншого слова
             return
@@ -440,6 +451,17 @@ class SearchController:
             self.toast(tr_ui("Не вдалося запустити пошук"), timeout=8)
 
 
+    def copy_card_translation(self, card):
+        text = self.library._card_primary_translation(card)
+        if not text:
+            return
+        try:
+            pyperclip.copy(text)
+            self.toast(tr_ui("Переклад скопійовано"))
+        except Exception as error:
+            self.toast(tr_ui("Буфер обміну недоступний: {error}").format(error=error))
+
+
     def do_action(self, name):
         if name == "resume_game":
             if self.selector:
@@ -461,6 +483,8 @@ class SearchController:
             self.start_region_select()
         elif name == "free_cursor":
             self.start_free_cursor()
+        elif name == "toggle_game_pause":
+            self.toggle_game_pause()
         elif name == "unlock_cursor":
             self.toast(tr_ui("Курсор відкріплено") if platform.release_cursor_clip()
                        else tr_ui("Не вдалося (працює лише на Windows)"))
@@ -476,8 +500,7 @@ class SearchController:
                                hint=install_hint('pygame')) if not AUDIO_OK else tr_ui("Немає озвучення"))
         elif name == "copy_translation":
             if self.last_card:
-                pyperclip.copy(self.last_card["translation"])
-                self.toast(tr_ui("Переклад скопійовано"))
+                self.copy_card_translation(self.last_card)
         elif name == "close_popup":
             self.dismiss_lookup()
 

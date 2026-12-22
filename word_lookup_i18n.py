@@ -42,6 +42,17 @@ def N_(message: str) -> str:
     return message
 
 
+def words(count: int) -> str:
+    """A number with the right form of "word": 1 слово, 3 слова, 5 слів."""
+    ukrainian = ui_language() == 'uk'
+    form = N_('слів')
+    if count == 1 or ukrainian and count % 10 == 1 and count % 100 != 11:
+        form = N_('слово')
+    elif ukrainian and count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
+        form = N_('слова')
+    return f"{count} {_(form)}"
+
+
 def labels(mapping: dict[str, Value]) -> dict[str, Value]:
     """Translate the display side of a label-to-setting table."""
     return {_(label): value for label, value in mapping.items()}

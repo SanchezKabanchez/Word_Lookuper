@@ -46,7 +46,8 @@ class EventController:
             ok = self._resume_game()
             self.toast(tr_ui("Пауза гри завершена (ліміт часу або закриття процесу)") if ok
                        else tr_ui("Не підтверджено відновлення гри — перевір журнал"), timeout=6)
-        self.root.after(self._pump_delay_ms(), self._pump)
+        if not getattr(self, "_closed", False):  # "Quit" from the tray has just destroyed the window.
+            self.root.after(self._pump_delay_ms(), self._pump)
 
 
     def _pump_delay_ms(self):
@@ -154,6 +155,9 @@ class EventController:
         elif isinstance(ev, ExportFinished):
             self._export_finished(ev.format, ev.count, ev.path, ev.error)
         elif isinstance(ev, AnkiSyncFinished):
+            if self.saved_win is None:  # The language changed during the transfer.
+                self.toast(ev.error or tr_ui("Передавання в Anki завершено"), timeout=5)
+                return
             self.anki_sync_btn.state(["!disabled"])
             result, err = ev.result, ev.error
             if err:

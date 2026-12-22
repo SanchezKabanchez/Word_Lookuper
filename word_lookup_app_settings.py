@@ -42,7 +42,8 @@ class AppSettingsMixin:
         box = self._combo(row(parent, "Мова інтерфейсу / Interface language"),
                           self._var(tk.StringVar, ("app", "language"), LANGUAGES), LANGUAGES, 14)
         box.pack()
-        box.bind("<<ComboboxSelected>>", lambda _e: self.root.after_idle(self.change_ui_language))
+        # A timer, not an idle task: drawing a card runs idle tasks and must not lose its window.
+        box.bind("<<ComboboxSelected>>", lambda _e: self.root.after(1, self.change_ui_language))
 
     def change_ui_language(self):
         """Build the windows again in the new language; settings and running services stay."""
@@ -67,8 +68,10 @@ class AppSettingsMixin:
         for child in self.root.winfo_children():
             child.destroy()
         self._setting_vars.clear()
-        self.saved_win = self.onboarding = None
-        self.__dict__.pop("autostart_var", None)
+        self.saved_win = self.onboarding = self._editor_word = None
+        self._editor_dirty = False
+        for name in ("autostart_var", "saved_tree", "saved_list_frame", "saved_selected_var", "editor_fields"):
+            self.__dict__.pop(name, None)  # Their widgets no longer exist.
         self._build_ui()
         # Tk variables of the old windows sit in reference cycles; free them in this thread.
         gc.collect()

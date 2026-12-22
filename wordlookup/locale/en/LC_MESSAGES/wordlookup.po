@@ -243,8 +243,8 @@ msgstr "Library"
 msgid "Бібліотека / резервна копія JSON"
 msgstr "Library / JSON backup"
 
-msgid "Бібліотека · {total} слів"
-msgstr "Library · words: {total}"
+msgid "Бібліотека · {words}"
+msgstr "Library · {words}"
 
 msgid "Бібліотека порожня. Натисни ⭐ у картці слова чи фрази або «Відновити з файлу…», якщо слова були збережені раніше."
 msgstr "The library is empty. Press ⭐ in a word or phrase card, or “Restore from file…” if you saved words before."
@@ -269,6 +269,9 @@ msgstr "Hard"
 
 msgid "Варіантів перекладу на частину мови"
 msgstr "Translations per part of speech"
+
+msgid "Введи англійське слово або речення"
+msgstr "Enter an English word or sentence"
 
 msgid "Введи одне англійське слово"
 msgstr "Enter one English word"
@@ -326,6 +329,9 @@ msgstr "View"
 
 msgid "Видалити"
 msgstr "Delete"
+
+msgid "Видалити «{word}» разом із нотатками та розкладом повторень?"
+msgstr "Delete “{word}” with its notes and review schedule?"
 
 msgid "Видалити профіль"
 msgstr "Delete profile"
@@ -473,6 +479,9 @@ msgstr "Game paused · Esc — close the translation and resume the game"
 
 msgid "Гра: {source}"
 msgstr "Game: {source}"
+
+msgid "Гру не розпізнано, тому пошук був без паузи. Укажи її .exe на вкладці «Ігри»."
+msgstr "The game was not recognized, so the lookup ran without a pause. Enter its .exe on the “Games” tab."
 
 msgid "Далі"
 msgstr "Next"
@@ -699,11 +708,11 @@ msgstr "Save word"
 msgid "Збережено"
 msgstr "Saved"
 
-msgid "Збережено {count} слів:\n{path}\n\nПерші рядки файлу (слово ⇥ зворотна сторона):\n{preview}\n\nУ вікні імпорту Anki перевір блок зіставлення полів: «Зворотна сторона» (Back) має бути прив'язана до стовпця 2. Якщо цих слів у колоді вже є — видали старі картки або вибери оновлення існуючих нотаток, інакше Anki може їх пропустити й зворотна сторона лишиться порожньою."
-msgstr "Words saved: {count}\n{path}\n\nFirst lines of the file (word ⇥ back side):\n{preview}\n\nIn the Anki import window, check the field mapping: “Back” must be mapped to column 2. If the deck already has these words, delete the old cards or choose to update existing notes; otherwise Anki may skip them and the back side stays empty."
-
 msgid "Збережено {key}. Застосується при наступному пошуку."
 msgstr "{key} saved. It applies from the next lookup."
+
+msgid "Збережено {words}:\n{path}\n\nПерші рядки файлу (слово ⇥ зворотна сторона):\n{preview}\n\nУ вікні імпорту Anki перевір блок зіставлення полів: «Зворотна сторона» (Back) має бути прив'язана до стовпця 2. Якщо цих слів у колоді вже є — видали старі картки або вибери оновлення існуючих нотаток, інакше Anki може їх пропустити й зворотна сторона лишиться порожньою."
+msgstr "Saved {words}:\n{path}\n\nFirst lines of the file (word ⇥ back side):\n{preview}\n\nIn the Anki import window, check the field mapping: “Back” must be mapped to column 2. If the deck already has these words, delete the old cards or choose to update existing notes; otherwise Anki may skip them and the back side stays empty."
 
 msgid "Зберігати скриншот контексту зі словом"
 msgstr "Save a context screenshot with the word"
@@ -882,8 +891,8 @@ msgstr "Step {index} of {count}"
 msgid "Курсор відкріплено"
 msgstr "Cursor released"
 
-msgid "Курсор не на слові (OCR бачить {count} слів поруч)"
-msgstr "The cursor is not on a word (OCR sees {count} words nearby)"
+msgid "Курсор не на слові (OCR бачить поруч {words})"
+msgstr "The cursor is not on a word (OCR sees {words} nearby)"
 
 msgid "Курсор: {pos}"
 msgstr "Cursor: {pos}"
@@ -1230,8 +1239,14 @@ msgstr "The game pause ended (time limit or the process closed)"
 msgid "Пауза гри під час пошуку (Windows)"
 msgstr "Pause the game during a lookup (Windows)"
 
-msgid "Пауза діє для пошуку слова/рядка, Ctrl+Alt+R та Ctrl+Alt+G. Режим до закриття картки тримає гру до Esc, закриття або ліміту часу. Профіль гри має пріоритет над загальним перемикачем паузи."
-msgstr "The pause applies to word/line lookup, Ctrl+Alt+R and Ctrl+Alt+G. The “until the card is closed” mode holds the game until Esc, closing the card or the time limit. A game profile takes priority over the general pause switch."
+msgid "Пауза гри під час пошуку: вимкнено"
+msgstr "Game pause during lookups: off"
+
+msgid "Пауза гри під час пошуку: увімкнено"
+msgstr "Game pause during lookups: on"
+
+msgid "Пауза діє для пошуку слова/рядка, Ctrl+Alt+R та Ctrl+Alt+G. Режим до закриття картки тримає гру до Esc, закриття або ліміту часу. У браузері та інших звичайних програмах пошук працює без паузи. Швидко перемкнути паузу можна гарячою клавішею (типово Ctrl+Alt+F). Профіль гри має пріоритет над загальним перемикачем паузи."
+msgstr "The pause applies to word/line lookup, Ctrl+Alt+R and Ctrl+Alt+G. The “until the card is closed” mode holds the game until Esc, closing the card or the time limit. In a browser and other ordinary programs lookups run without a pause. A hotkey switches the pause quickly (Ctrl+Alt+F by default). A game profile takes priority over the general pause switch."
 
 msgid "Пауза процесу гри доступна лише у Windows"
 msgstr "Pausing a game process is available on Windows only"
@@ -1265,6 +1280,9 @@ msgstr "Dictionary check"
 
 msgid "Перевіряю…"
 msgstr "Checking…"
+
+msgid "Передавання в Anki завершено"
+msgstr "Transfer to Anki is finished"
 
 msgid "Передати в Anki"
 msgstr "Send to Anki"
@@ -1590,6 +1608,9 @@ msgstr "The word was already deleted from the library"
 msgid "Слово на стоп-кадрі"
 msgstr "A word on a frozen frame"
 
+msgid "Слово не записано на диск. Перевір вільне місце й доступ до папки програми."
+msgstr "The word was not written to disk. Check the free space and access to the program's folder."
+
 msgid "Слово не знайдено в словниках"
 msgstr "The word was not found in the dictionaries"
 
@@ -1689,8 +1710,8 @@ msgstr "Drag a frame around a word or line  ·  click — one word  ·  Esc / ri
 msgid "У Python-версії спершу запусти install_offline.bat (в EXE рушій уже є), завантаж модель з каталогу й імпортуй .argosmodel із sentencepiece.model. Моделі займають додаткову пам'ять і місце; автоматичного завантаження моделей немає."
 msgstr "In the Python version, run install_offline.bat first (the EXE already has the engine), download a model from the catalog and import an .argosmodel with sentencepiece.model. Models take extra memory and disk space; models are never downloaded automatically."
 
-msgid "У бібліотеці {total} слів; додано {added}."
-msgstr "Words in the library: {total}; added: {added}."
+msgid "У бібліотеці {words}; додано {added}."
+msgstr "The library has {words}; added {added}."
 
 msgid "У грі вибери режим «Вікно без рамки» (Borderless): у повноекранному режимі картка може не з'явитися поверх зображення."
 msgstr "Choose the “Borderless window” mode in the game: in fullscreen mode the card may not appear over the picture."
@@ -1715,6 +1736,9 @@ msgstr "Offline mode is on: the update check is unavailable."
 
 msgid "Увімкни джерело перекладу або налаштуй DeepL у налаштуваннях мережі."
 msgstr "Enable a translation source or set up DeepL in the network settings."
+
+msgid "Увімкнути / вимкнути паузу гри під час пошуку"
+msgstr "Turn the game pause during lookups on / off"
 
 msgid "Укажи .exe вручну або увімкни автоматичне визначення гри"
 msgstr "Enter the .exe manually or turn on automatic game detection"
@@ -1917,8 +1941,17 @@ msgstr "manual choice"
 msgid "скорочення"
 msgstr "abbreviation"
 
+msgid "слова"
+msgstr "words"
+
 msgid "словник dictionaryapi.dev недоступний (перевірено: {errors})"
 msgstr "the dictionaryapi.dev dictionary is unavailable (checked: {errors})"
+
+msgid "слово"
+msgstr "word"
+
+msgid "слів"
+msgstr "words"
 
 msgid "сполучник"
 msgstr "conjunction"
