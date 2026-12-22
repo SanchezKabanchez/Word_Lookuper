@@ -18,8 +18,9 @@ def title(h):
     b = ctypes.create_unicode_buffer(80); user.GetWindowTextW(wintypes.HWND(h), b, 80)
     c = ctypes.create_unicode_buffer(80); user.GetClassNameW(wintypes.HWND(h), c, 80); return f"{b.value or '-'}/{c.value}"
 
+@pytest.mark.parametrize("order", ["behind", "raised"])
 @pytest.mark.parametrize("minimizes", ["0", "1"])
-def test_trace(app, tmp_path, minimizes):
+def test_trace(app, tmp_path, minimizes, order):
     app.root.withdraw(); app.root.update()
     script = tmp_path / "w.py"; script.write_text(WINDOW)
     ps, hw = [], {}
@@ -42,10 +43,13 @@ def test_trace(app, tmp_path, minimizes):
         threading.Thread(target=watch, daemon=True).start()
         app.root.deiconify(); app.root.update(); app.root.focus_force(); pump(.5)
         mark("give game focus"); platform._restore_foreground(hw["game"]); pump(.3); mark("hide root"); app.root.withdraw(); pump(.5)
-        mark("open overlay"); o = FreeCursorOverlay(app, (50, 50), lambda *_: None); pump(1)
+        mark("open overlay"); o = FreeCursorOverlay(app, (50, 50), lambda *_: None); pump(.4)
+        mark("click"); user.SetCursorPos(600, 600); user.mouse_event(2, 0, 0, 0, 0); user.mouse_event(4, 0, 0, 0, 0); pump(.8)
         mark("overlay " + str(int(o.win.wm_frame(), 16)) + " prev " + str(o._prev_hwnd == hw["game"]))
+        if order == "raised":  # A new message raises the messenger without the focus.
+            user.SetWindowPos(wintypes.HWND(hw["messenger"]), wintypes.HWND(0), 0, 0, 0, 0, 0x13)
         o.finish(None); mark("finished"); pump(1)
     finally:
         stop.append(1)
         for p in ps: p.kill()
-    for s in seen: print("TRACE", minimizes, *s, flush=True)
+    for s in seen: print("TRACE", minimizes, order, *s, flush=True)
