@@ -2,12 +2,13 @@ from __future__ import annotations
 import queue
 import time
 from tkinter import messagebox
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_theme import (APP_NAME, SAMPLE_CARD, TRAY_OK)
 from word_lookup_utils import clamp
 from word_lookup_models import (ServiceStatus, Notice,
     as_event, ScopedEvent, ShowCard, UpdateCard, LookupFailure, ShowLoading, HighlightReady,
     EscapePressed, FreeCursorKey, ActionRequested, RecordingStatus, MouseInput,
-    DiagnosticReady, ControlStatus, ExportFinished, AnkiSyncFinished, TrayCommand)
+    DiagnosticReady, ControlStatus, ExportFinished, AnkiSyncFinished, TrayCommand, UpdateStatus)
 import word_lookup_platform as platform
 try:
     if TRAY_OK:
@@ -43,9 +44,10 @@ class EventController:
                 self.free_cursor.nudge(dx, dy)
         if self._game_pause is not None and not self._game_pause.active:
             ok = self._resume_game()
-            self.toast("Пауза гри завершена (ліміт часу або закриття процесу)" if ok
-                       else "Не підтверджено відновлення гри — перевір журнал", timeout=6)
-        self.root.after(self._pump_delay_ms(), self._pump)
+            self.toast(tr_ui("Пауза гри завершена (ліміт часу або закриття процесу)") if ok
+                       else tr_ui("Не підтверджено відновлення гри — перевір журнал"), timeout=6)
+        if not getattr(self, "_closed", False):  # "Quit" from the tray has just destroyed the window.
+            self.root.after(self._pump_delay_ms(), self._pump)
 
 
     def _pump_delay_ms(self):
@@ -60,6 +62,9 @@ class EventController:
         ev = as_event(ev)
         if isinstance(ev, ServiceStatus):
             self.translator_settings.handle_status(ev)
+            return
+        if isinstance(ev, UpdateStatus):
+            self._update_checked(ev)
             return
         if isinstance(ev, Notice):
             self.toast(ev.message)
@@ -141,20 +146,25 @@ class EventController:
             self.logger.write(text)
             if path:
                 platform.open_file(path)
-                text += f"\n\nЗнімок із рамками слів: {path}"
+                text += tr_ui("\n\n"
+                              "Знімок із рамками слів: {path}").format(path=path)
             messagebox.showinfo(APP_NAME, text)
         elif isinstance(ev, ControlStatus):
-            {"dict": self.dict_var, "ocr": self.ocr_var, "deepl": self.deepl_var}[ev.control].set(ev.text)
+            {"dict": self.dict_var, "ocr": self.ocr_var, "ocr_problem": self.ocr_problem_var,
+             "deepl": self.deepl_var}[ev.control].set(ev.text)
         elif isinstance(ev, ExportFinished):
             self._export_finished(ev.format, ev.count, ev.path, ev.error)
         elif isinstance(ev, AnkiSyncFinished):
+            if self.saved_win is None:  # The language changed during the transfer.
+                self.toast(ev.error or tr_ui("Передавання в Anki завершено"), timeout=5)
+                return
             self.anki_sync_btn.state(["!disabled"])
             result, err = ev.result, ev.error
             if err:
                 self.anki_sync_status.set(err)
             else:
-                self.anki_sync_status.set(f"Додано: {result['added']} · Оновлено: {result['updated']} · "
-                                          f"Помилок: {result['failed']}")
+                self.anki_sync_status.set(tr_ui("Додано: {added} · Оновлено: {updated} · Помилок: {failed}").format(
+                                              added=result['added'], updated=result['updated'], failed=result['failed']))
                 if result["errors"]:
                     messagebox.showwarning(APP_NAME, "\n".join(result["errors"][:10]), parent=self.saved_win)
         elif isinstance(ev, TrayCommand):

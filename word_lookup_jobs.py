@@ -3,6 +3,7 @@
 Every queued card is a complete snapshot. The application provides explicit
 settings, cache, library, OCR and translation services.
 """
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_models import as_event
 from functools import wraps
 import threading
@@ -182,7 +183,8 @@ class LookupJob:
                 if self.shown_partial:
                     self.emit("update", {"dict_pending": False, "note": self.state.get("note") or str(error)})
                 else:
-                    self.app.post_lookup(self.token, "toast", f"Помилка перекладу: {error}")
+                    self.app.post_lookup(self.token, "toast", tr_ui("Помилка перекладу: {error}").format(
+                                                                  error=error))
 
 
 def run_lookup_result(app, mode, x, y, token, hit, frozen, source, context_image):

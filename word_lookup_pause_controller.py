@@ -1,3 +1,4 @@
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_selection import RegionSelector
 import copy
 import threading
@@ -28,7 +29,7 @@ class PauseController:
             return ""
         name = self.settings.data["freeze"]["game_exe"].strip()
         if not name:
-            raise RuntimeError("Укажи .exe вручну або увімкни автоматичне визначення гри")
+            raise RuntimeError(tr_ui("Укажи .exe вручну або увімкни автоматичне визначення гри"))
         return name
 
 
@@ -37,15 +38,16 @@ class PauseController:
         name = info.get("name", "")
         title = info.get("title", "") or name
         reason = info.get("reason", "")
-        self.game_detection_var.set(f"Визначено: {title[:80]} · {name} · {reason}" if name
-                                    else "Активну гру визначено")
+        self.game_detection_var.set(tr_ui("Визначено: {title} · {name} · {reason}").format(
+                                        title=title[:80], name=name, reason=reason) if name
+                                    else tr_ui("Активну гру визначено"))
 
 
     def schedule_game_detection(self):
         timer = getattr(self, "_game_detect_timer", None)
         if timer is not None:
             self.root.after_cancel(timer)
-        self.game_detection_var.set("Перемкнися у вікно гри — перевірка через 3 секунди. Пауза не вмикається.")
+        self.game_detection_var.set(tr_ui("Перемкнися у вікно гри — перевірка через 3 секунди. Пауза не вмикається."))
         self._game_detect_timer = self.root.after(3000, self._check_active_game)
 
 
@@ -65,9 +67,31 @@ class PauseController:
             self._resume_game()
 
 
+    def toggle_game_pause(self):
+        """Switch pausing for the active game's profile when it has one, otherwise the common setting."""
+        try:
+            name = platform.foreground_process_info().get("name", "").casefold()
+        except Exception:  # Not Windows, or our own window is active.
+            name = ""
+        profile = self.settings.data["game_profiles"].get(name)
+        if profile is not None:
+            enabled = profile["pause_game"] = not profile.get("pause_game", False)
+            self._schedule_config_save()
+            self._profile_refresh_list(next(iter(self.profile_tree.selection()), ""))
+            if not enabled:
+                self._resume_game()
+        else:
+            variable = self._var(tk.BooleanVar, ("freeze", "pause_game"), after=self._pause_option_changed)
+            enabled = not self.settings.data["freeze"]["pause_game"]
+            variable.set(enabled)
+        text = tr_ui("Пауза гри під час пошуку: увімкнено") if enabled else tr_ui("Пауза гри під час пошуку: вимкнено")
+        self.toast(f"{text} · {name}" if profile is not None else text, timeout=3)
+
+
     def _prepare_game_profile(self):
         """Capture the foreground game once, before an overlay takes focus."""
         self._lookup_profile = {}
+        self.pause_note = ""
         if not self.settings.data.get("game_profiles"):
             return
         try:
@@ -110,12 +134,12 @@ class PauseController:
                 except Exception:
                     self.logger.exception("Перевірка власника активної паузи")
                 resumed = self._resume_game()
-                self.toast("Активне вікно змінилося — паузу попередньої гри завершено. Повтори пошук у грі."
-                           if resumed else "Не підтверджено відновлення попередньої гри — перевір журнал",
+                self.toast(tr_ui("Активне вікно змінилося — паузу попередньої гри завершено. Повтори пошук у грі.")
+                           if resumed else tr_ui("Не підтверджено відновлення попередньої гри — перевір журнал"),
                            timeout=8)
                 return False
             if not self._resume_game():
-                self.toast("Попереднє відновлення гри не підтверджено — перевір журнал", timeout=8)
+                self.toast(tr_ui("Попереднє відновлення гри не підтверджено — перевір журнал"), timeout=8)
                 return False
         guard = None
         try:
@@ -129,12 +153,18 @@ class PauseController:
             guard.start()
             self.diagnostics.record("game.pause", pid=pid, active=guard.active, mode=self._game_pause_mode)
             if not guard.active:
-                raise RuntimeError("Сторож не підтвердив активну паузу")
+                raise RuntimeError(tr_ui("Сторож не підтвердив активну паузу"))
             self.logger.write(f"Гру призупинено: PID {pid}; режим {self._game_pause_mode}; ліміт {limit:.0f} с")
+            return True
+        except platform.NotGameError as e:
+            # A browser or a document: nothing to pause, and the lookup itself works there.
+            self.logger.write(f"Пошук без паузи: {e}")
+            if not e.ordinary:
+                self.pause_note = tr_ui("Гру не розпізнано, тому пошук був без паузи. Укажи її .exe на вкладці «Ігри».")
             return True
         except Exception as e:
             self._resume_game()
-            self.toast(f"Не вдалося підтвердити паузу гри: {e}", timeout=8)
+            self.toast(tr_ui("Не вдалося підтвердити паузу гри: {error}").format(error=e), timeout=8)
             return False
 
 
@@ -184,7 +214,7 @@ class PauseController:
                 except tk.TclError:
                     self.logger.exception('word_lookup.start_region_select')
             self._resume_game()
-            self.toast(f"Не вдалося відкрити вибір слова: {e}")
+            self.toast(tr_ui("Не вдалося відкрити вибір слова: {error}").format(error=e))
 
 
     def _region_done(self, result, frozen=None):
@@ -220,7 +250,7 @@ class PauseController:
                 except tk.TclError:
                     self.logger.exception('word_lookup.start_free_cursor')
             self._resume_game()
-            self.toast(f"Не вдалося відкрити керований курсор: {e}")
+            self.toast(tr_ui("Не вдалося відкрити керований курсор: {error}").format(error=e))
             return
         self._fc_mouse_pos = None
         self._fc_delta = [0, 0]
@@ -231,7 +261,7 @@ class PauseController:
             self.manager.start_raw_mode(lambda name: self.events.put(as_event(("fc_key", name))))
         except Exception as e:
             self.free_cursor.finish(None)
-            self.toast(f"Не вдалося підключити керований курсор: {e}")
+            self.toast(tr_ui("Не вдалося підключити керований курсор: {error}").format(error=e))
 
 
     def _on_fc_mouse_move(self, x, y):

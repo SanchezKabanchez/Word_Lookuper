@@ -25,6 +25,8 @@ jobs:
           python -m pip install -r requirements-ocr.txt -c requirements.lock
       - name: Install the recognition model shipped in the EXE
         run: python scripts/fetch_ocr_model.py
+      - name: Build the local dictionary shipped in the EXE
+        run: python scripts/build_wordnet.py
       - name: Exercise full suite on a virtual display
         run: |
           mkdir -p "$RUNNER_TEMP/word-lookup-artifacts"

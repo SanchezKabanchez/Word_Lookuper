@@ -14,6 +14,7 @@ import shutil
 import stat
 import tempfile
 import zipfile
+from word_lookup_i18n import _ as tr_ui
 
 
 @dataclass(frozen=True)
@@ -27,22 +28,22 @@ class Model:
 def read_model(directory: Path) -> Model:
     metadata = directory / 'metadata.json'
     if metadata.stat().st_size > 256 * 1024:
-        raise ValueError('Завеликі метадані локальної моделі.')
+        raise ValueError(tr_ui('Завеликі метадані локальної моделі.'))
     data = json.loads(metadata.read_text(encoding='utf-8-sig'))
     if not isinstance(data, dict):
-        raise ValueError('Некоректні метадані моделі.')
+        raise ValueError(tr_ui('Некоректні метадані моделі.'))
     source, target = data.get('from_code'), data.get('to_code')
     if not all(isinstance(code, str) and re.fullmatch(r'[a-z]{2,3}(?:-[A-Za-z0-9]+)?', code) for code in (source, target)):
-        raise ValueError('Модель не має коректної мовної пари.')
+        raise ValueError(tr_ui('Модель не має коректної мовної пари.'))
     if data.get('type', 'translate') != 'translate':
-        raise ValueError('Це не модель перекладу.')
+        raise ValueError(tr_ui('Це не модель перекладу.'))
     prefix = data.get('target_prefix', '')
     if not isinstance(prefix, str) or len(prefix) > 200:
-        raise ValueError('Некоректний префікс моделі.')
+        raise ValueError(tr_ui('Некоректний префікс моделі.'))
     if not (directory / 'sentencepiece.model').is_file():
-        raise ValueError('Потрібна Argos-модель із sentencepiece.model; BPE-моделі не підтримуються.')
+        raise ValueError(tr_ui('Потрібна Argos-модель із sentencepiece.model; BPE-моделі не підтримуються.'))
     if not (directory / 'model' / 'model.bin').is_file():
-        raise ValueError('Немає CTranslate2 model/model.bin.')
+        raise ValueError(tr_ui('Немає CTranslate2 model/model.bin.'))
     return Model(directory, source, target, prefix)
 
 
@@ -58,7 +59,7 @@ class LocalTranslation:
     def translate(self, text: str) -> str:
         tokens = self.tokenizer.encode(text, out_type=str)
         if len(tokens) > 2048:
-            raise ValueError('Завеликий текст для локальної моделі.')
+            raise ValueError(tr_ui('Завеликий текст для локальної моделі.'))
         kwargs = {'target_prefix': [self.model.prefix.split()]} if self.model.prefix else {}
         result = self.engine.translate_batch([tokens], beam_size=4, max_batch_size=1,
             max_input_length=0, max_decoding_length=min(2048, max(128, 2 * len(tokens) + 32)),
@@ -98,7 +99,7 @@ class ModelCatalog:
 
     def install(self, filename: Path) -> None:
         if filename.suffix.lower() != '.argosmodel' or filename.stat().st_size > 512 * 1024**2:
-            raise ValueError('Вибери .argosmodel розміром до 512 МБ.')
+            raise ValueError(tr_ui('Вибери .argosmodel розміром до 512 МБ.'))
         digest = hashlib.sha256()
         with filename.open('rb') as source:
             for chunk in iter(lambda: source.read(1024 * 1024), b''):
@@ -108,16 +109,16 @@ class ModelCatalog:
         with zipfile.ZipFile(filename) as archive, tempfile.TemporaryDirectory(prefix='.install-', dir=self.directory) as temp:
             entries = archive.infolist()
             if len(entries) > 20_000 or sum(entry.file_size for entry in entries) > 2 * 1024**3:
-                raise ValueError('Завеликий архів моделі.')
+                raise ValueError(tr_ui('Завеликий архів моделі.'))
             for entry in entries:
                 path = PurePosixPath(entry.filename.replace('\\', '/'))
                 if (not path.parts or path.is_absolute() or '..' in path.parts or ':' in path.parts[0]
                         or stat.S_ISLNK(entry.external_attr >> 16)):
-                    raise ValueError('Небезпечний шлях в архіві моделі.')
+                    raise ValueError(tr_ui('Небезпечний шлях в архіві моделі.'))
             metadata = [entry for entry in entries if PurePosixPath(entry.filename).name == 'metadata.json'
                         and len(PurePosixPath(entry.filename).parts) <= 2]
             if len(metadata) != 1:
-                raise ValueError('Архів повинен містити одну модель з metadata.json.')
+                raise ValueError(tr_ui('Архів повинен містити одну модель з metadata.json.'))
             package = PurePosixPath(metadata[0].filename).parent
             root = Path(temp)
             for entry in entries:

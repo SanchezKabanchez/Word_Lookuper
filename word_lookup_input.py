@@ -4,6 +4,7 @@ import sys
 import time
 import threading
 from pynput import keyboard
+from word_lookup_i18n import _ as tr_ui
 log = logging.getLogger(__name__).info
 log_exc = logging.getLogger(__name__).exception
 MOD_ORDER = ["ctrl", "alt", "alt_gr", "shift", "cmd"]
@@ -19,7 +20,7 @@ RESERVED = {"ctrl+c", "ctrl+v", "ctrl+x", "ctrl+a", "ctrl+z", "cmd+c", "cmd+v", 
 
 def pretty(combo: str) -> str:
     if not combo:
-        return "— не задано —"
+        return tr_ui("— не задано —")
     out = []
     for p in combo.split("+"):
         if p in PRETTY:
@@ -34,9 +35,9 @@ def combo_problem(combo: str):
     parts = combo.split("+")
     key, mods = parts[-1], parts[:-1]
     if not mods and (len(key) == 1 or key.startswith("vk")):
-        return "Для літер і цифр потрібна хоча б одна клавіша-модифікатор (Ctrl, Alt, Shift)."
+        return tr_ui("Для літер і цифр потрібна хоча б одна клавіша-модифікатор (Ctrl, Alt, Shift).")
     if combo in RESERVED:
-        return "Ця комбінація зарезервована системою (копіювання/вставлення)."
+        return tr_ui("Ця комбінація зарезервована системою (копіювання/вставлення).")
     return None
 
 def norm_key(key):
@@ -61,6 +62,36 @@ def norm_key(key):
             ch = chr(ord(ch) + 96)
         return "plus" if ch == "+" else ch.lower()
     return f"vk{vk}" if vk is not None else None
+
+# Letter, Windows key code and Cyrillic keysyms (Ukrainian ЙЦУКЕН) of the same physical key.
+SHORTCUTS = (("a", 0x41, ("Cyrillic_ef",), "<<SelectAll>>"), ("c", 0x43, ("Cyrillic_es",), "<<Copy>>"),
+             ("v", 0x56, ("Cyrillic_em",), "<<Paste>>"), ("x", 0x58, ("Cyrillic_che",), "<<Cut>>"),
+             ("z", 0x5A, ("Cyrillic_ya",), "<<Undo>>"), ("y", 0x59, ("Cyrillic_en",), "<<Redo>>"),
+             ("s", 0x53, ("Ukrainian_i", "Cyrillic_yeru"), "<<Save>>"), ("f", 0x46, ("Cyrillic_a",), "<<Find>>"))
+
+
+def layout_shortcut(keysym, keycode, windows=None):
+    """The editing command of a Ctrl combination pressed in a non-Latin layout, else None."""
+    windows = sys.platform.startswith("win") if windows is None else windows
+    if len(keysym) == 1 and keysym.isascii():
+        return None  # Tk recognizes Latin letters itself.
+    return next((command for _letter, code, names, command in SHORTCUTS
+                 if keysym.lower() in map(str.lower, names) or windows and keycode == code), None)
+
+
+def bind_layout_shortcuts(root):
+    """Tk knows Ctrl+C and others only by Latin letters; make them work in the Ukrainian layout too."""
+    root.event_add("<<Save>>", "<Control-s>", "<Control-S>")
+    root.event_add("<<Find>>", "<Control-f>", "<Control-F>")
+
+    def translate(event):
+        command = layout_shortcut(event.keysym, event.keycode)
+        if command and not isinstance(event.widget, str):
+            event.widget.event_generate(command)
+            return "break"
+        return None
+    root.bind_all("<Control-KeyPress>", translate, add="+")
+
 
 def stop_input_listener(listener, timeout=1.0):
     """Stop an owned pynput listener and release its OS resources within a bound.
@@ -149,6 +180,11 @@ class HotkeyManager:
         self._prune(time.time())
         return bool(self.down)
 
+    def combination(self, name) -> frozenset:
+        """The key just pressed with its modifiers; movement keys held in a game do not count."""
+        down = frozenset(self.down)
+        return down if name in MODS else (down & MODS) | {name}
+
     def _prune(self, now):
         for k in [k for k, t in self.down.items() if now - t > self.STALE_AFTER]:
             del self.down[k]
@@ -173,7 +209,7 @@ class HotkeyManager:
             self.on_esc()
         if not first or now < self.ignore_until:
             return
-        action = self.bindings.get(frozenset(self.down))
+        action = self.bindings.get(self.combination(n))
         if action:
             self.on_action(action)
 

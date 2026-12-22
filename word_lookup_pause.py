@@ -9,6 +9,7 @@ import sys
 import tempfile
 import threading
 import time
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_paths import data_dir
 
 logger = logging.getLogger(__name__)
@@ -232,16 +233,16 @@ class GamePauseGuard:
         try:
             line = self.lines.get(timeout=4)
         except queue.Empty:
-            raise RuntimeError("Сторож паузи не відповів вчасно")
+            raise RuntimeError(tr_ui("Сторож паузи не відповів вчасно"))
         if line != expected:
-            raise RuntimeError(line or "Сторож паузи завершився")
+            raise RuntimeError(line or tr_ui("Сторож паузи завершився"))
 
     def start(self):
         if self.process is not None:
-            raise RuntimeError("Пауза вже запущена")
+            raise RuntimeError(tr_ui("Пауза вже запущена"))
         import psutil
         if self.pid == os.getpid() or self.pid <= 0:
-            raise ValueError("Не можна призупинити Word Lookup або системний PID")
+            raise ValueError(tr_ui("Не можна призупинити Word Lookup або системний PID"))
         parent = psutil.Process()
         flags = subprocess.CREATE_NO_WINDOW if sys.platform.startswith("win") else 0
         self.process = subprocess.Popen(

@@ -7,9 +7,9 @@ from pathlib import Path
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
     messages = {}
-    for source in sorted(root.glob('word_lookup*.py')):
+    for source in sorted([*root.glob('word_lookup*.py'), *root.glob('wordlookup/network/*.py')]):
         for node in ast.walk(ast.parse(source.read_text(encoding='utf-8'))):
-            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {'_', 'tr_ui'}
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {'_', 'tr_ui', 'N_'}
                     and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
                 messages.setdefault(node.args[0].value, []).append(source.name + ':' + str(node.lineno))
     header = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n'

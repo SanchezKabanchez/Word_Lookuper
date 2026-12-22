@@ -1,11 +1,15 @@
+import contextlib
 import copy
 import gc
 import queue
+import time
+import warnings
 
 import pytest
 import word_lookup as w
 import word_lookup_secrets as secrets
 import word_lookup_window_controller as windows
+import word_lookup_wordnet as wordnet
 
 
 @pytest.fixture(autouse=True)
@@ -37,6 +41,8 @@ def isolated_data(tmp_path, monkeypatch):
     monkeypatch.setattr(w, "_cache_new", 0)
     monkeypatch.setattr(w, "events", queue.Queue())
     monkeypatch.setattr(w, "_last_game_detection", {})
+    # Online dictionary tests must not depend on the optional local database.
+    monkeypatch.setattr(wordnet, "DATABASE", tmp_path / "missing.sqlite3")
     # Do not add a real Windows taskbar icon for every short-lived test window.
     monkeypatch.setattr(windows, "TRAY_OK", False)
     # Tests must not accidentally depend on an external translation service.
@@ -46,11 +52,42 @@ def isolated_data(tmp_path, monkeypatch):
     monkeypatch.setattr(w.requests, "get", no_network)
 
 
+class SilentKeyboard:
+    """Record keys instead of sending them: a real Ctrl+C reaches the console that runs the tests."""
+    def __init__(self):
+        self.sent = []
+
+    def press(self, key):
+        self.sent.append(key)
+
+    def release(self, _key):
+        pass
+
+    def pressed(self, *keys):
+        self.sent.extend(keys)
+        return contextlib.nullcontext()
+
+
 @pytest.fixture
 def app():
     # Tk/pynput own cycles; release prior test controllers before X11 client limit.
     gc.collect()
-    instance = w.App()
+    try:
+        instance = w.App()
+    except w.tk.TclError as error:
+        # Hosted Windows runners occasionally cannot read an installed Tcl file ("No error").
+        # Nothing of the application exists yet; repeat only this failure, and only once.
+        if "couldn't read file" not in str(error):
+            raise
+        warnings.warn(f"Tcl start repeated: {str(error).splitlines()[0]}", stacklevel=1)
+        time.sleep(1)
+        instance = w.App()
+    # The same runner fault leaves Tcl without its index of on-demand commands, silently.
+    if not instance.root.tk.getboolean(instance.root.tk.call("auto_load", "tk_focusNext")):
+        warnings.warn("Tcl command index read again", stacklevel=1)
+        instance.root.tk.call("auto_reset")
+        instance.root.tk.call("auto_load", "tk_focusNext")
+    instance.kb = SilentKeyboard()
     instance.root.update()
     yield instance
     instance.quit()

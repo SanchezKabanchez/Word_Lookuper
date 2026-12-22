@@ -28,6 +28,8 @@ flatbuffers==25.12.19
     # via onnxruntime
 frozendict==2.5.1
     # via genanki
+fsrs==6.3.4
+    # via -r requirements.txt
 genanki==0.13.1
     # via -r requirements.txt
 idna==3.20
@@ -164,6 +166,8 @@ six==1.17.0
     #   rapidocr-onnxruntime
 tqdm==4.70.1
     # via rapidocr-onnxruntime
+typing-extensions==4.16.0
+    # via fsrs
 urllib3==2.8.0
     # via requests
 zipp==4.1.2 ; python_full_version < '3.12'

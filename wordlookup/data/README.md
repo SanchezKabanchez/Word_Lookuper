@@ -28,3 +28,14 @@ guarantee. No translation definitions are included in this frequency list.
 
 `word_lookup_lexicon.py` also moves the project's existing irregular-form facts
 into a local module; these are independent of the subtitle frequency data.
+
+# Local dictionary
+
+`wordnet.sqlite3` is built by `scripts/build_wordnet.py` and is not stored in Git.
+
+- Source: [Open English WordNet, 2026 edition](https://github.com/globalwordnet/english-wordnet/releases/tag/2026-edition).
+- Attribution: the Open English WordNet team; derived from Princeton WordNet 3.1, Copyright 2011 Princeton University.
+- SHA-256 of `english-wordnet-2026.xml.gz`: `4be64823834af267cb311995bcd46fca7a64f1c7d5b5f21c3fd747f78b861c5c`.
+- License: **CC BY 4.0** and the WordNet License, in [LICENSE-WORDNET.txt](LICENSE-WORDNET.txt).
+- Changes: converted to SQLite; only lemmas, irregular forms, one pronunciation per word, definitions, the first
+  example, synonyms and antonyms are kept.

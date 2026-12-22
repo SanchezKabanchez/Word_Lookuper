@@ -19,6 +19,9 @@ pytest*.xml
 /wordlookup/models/*
 !/wordlookup/models/README.md
 
+# Built by scripts/build_wordnet.py.
+/wordlookup/data/wordnet.sqlite3
+
 /build/
 /dist/
 *.egg-info/
@@ -27,3 +30,6 @@ htmlcov/
 coverage.xml
 .mypy_cache/
 .ruff_cache/
+
+# Compiled by scripts/compile_translations.py.
+*.mo

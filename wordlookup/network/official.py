@@ -1,6 +1,7 @@
 """Official translation APIs with explicit settings and HTTP dependencies."""
 from html import unescape
 from urllib.parse import urlsplit
+from word_lookup_i18n import _ as tr_ui
 
 
 class ProviderRateLimited(Exception):
@@ -17,7 +18,7 @@ def libre_endpoint(base: str) -> str:
     if (not parsed.hostname or not valid_port or parsed.username or parsed.password or parsed.query
             or parsed.fragment or parsed.scheme not in {"https", "http"}
             or (parsed.scheme == "http" and not local)):
-        raise ValueError("LibreTranslate потребує HTTPS або локального HTTP-сервера.")
+        raise ValueError(tr_ui("LibreTranslate потребує HTTPS або локального HTTP-сервера."))
     return base.strip().rstrip("/") + "/translate"
 
 
@@ -47,19 +48,19 @@ class OfficialTranslators:
     @staticmethod
     def _result(response, *, cloud=False) -> str:
         if response.status_code == 429:
-            raise ProviderRateLimited("Ліміт офіційного API перекладу.")
+            raise ProviderRateLimited(tr_ui("Ліміт офіційного API перекладу."))
         response.raise_for_status()
         data = response.json()
         if not isinstance(data, dict):
-            raise ValueError("Неправильний формат відповіді API.")
+            raise ValueError(tr_ui("Неправильний формат відповіді API."))
         if cloud:
             content = data.get("data")
             translations = content.get("translations", []) if isinstance(content, dict) else []
             if not isinstance(translations, list) or not translations:
-                raise ValueError("Google Cloud не повернув переклад.")
+                raise ValueError(tr_ui("Google Cloud не повернув переклад."))
             text = translations[0].get("translatedText") if isinstance(translations[0], dict) else None
         else:
             text = data.get("translatedText")
         if not isinstance(text, str) or not text.strip():
-            raise ValueError("API не повернув переклад.")
+            raise ValueError(tr_ui("API не повернув переклад."))
         return unescape(text.strip())

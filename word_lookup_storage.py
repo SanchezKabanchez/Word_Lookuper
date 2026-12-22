@@ -9,9 +9,11 @@ import tempfile
 import time
 import threading
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
+import word_lookup_review
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_schemas import UnsupportedSchema, decode_words, encode_words
 from word_lookup_utils import clamp
 
@@ -88,8 +90,8 @@ class Library:
             self.words = []
         except (OSError, ValueError):
             self.words = []
-            state["error"] = ("Не вдалося прочитати бібліотеку. Файл не змінено. "
-                              "Натисни «Оновити» або «Відновити з файлу…».")
+            state["error"] = (tr_ui("Не вдалося прочитати бібліотеку. Файл не змінено. "
+                              "Натисни «Оновити» або «Відновити з файлу…»."))
             self.logger.write("Не вдалося прочитати бібліотеку; запис заблоковано до перечитування або відновлення.")
         return self.words
 
@@ -101,7 +103,7 @@ class Library:
         self.words = None
         loaded = self.load_saved_words()
         if previous and self.state.get("revision") is None and not self.saved_words_error():
-            self.state["error"] = "Файл бібліотеки зник. Показано попередні записи; віднови файл перед збереженням."
+            self.state["error"] = tr_ui("Файл бібліотеки зник. Показано попередні записи; віднови файл перед збереженням.")
         if self.saved_words_error() and previous is not None:
             self.words = previous
         else:
@@ -135,7 +137,7 @@ class Library:
         except OSError:
             # The commit succeeded. Keep memory committed too, but require a reload
             # before a further write when its revision could not be established.
-            state["error"] = "Бібліотеку записано, але не вдалося перевірити файл. Натисни «Оновити»."
+            state["error"] = tr_ui("Бібліотеку записано, але не вдалося перевірити файл. Натисни «Оновити».")
 
 
     def _preserve_before_restore(self, path):
@@ -167,7 +169,7 @@ class Library:
         """
         incoming = self.read_saved_words_file(source)
         if not incoming:
-            raise ValueError("Вибраний файл не містить збережених слів.")
+            raise ValueError(tr_ui("Вибраний файл не містить збережених слів."))
         path = Path(self._saved_words_path())
         damaged = False
         try:
@@ -192,7 +194,7 @@ class Library:
             if revision is not None:
                 checkpoint = self._preserve_before_restore(path)
             if self._file_revision(path) != revision:
-                raise OSError("Бібліотеку змінила інша копія програми. Закрий її та повтори відновлення.")
+                raise OSError(tr_ui("Бібліотеку змінила інша копія програми. Закрий її та повтори відновлення."))
             self.settings.writer(str(path), encode_words(merged))
         self._adopt_saved_words(merged, self.words)
         self._remember_saved_revision(path)
@@ -270,8 +272,8 @@ class Library:
                         self.logger.write("Список слів не записано: спочатку перечитай або віднови бібліотеку.")
                         return False
                     if self._file_revision(path) != state.get("revision"):
-                        state["error"] = ("Файл бібліотеки змінився поза цим вікном. "
-                                          "Натисни «Оновити», щоб не втратити нові слова.")
+                        state["error"] = (tr_ui("Файл бібліотеки змінився поза цим вікном. "
+                                          "Натисни «Оновити», щоб не втратити нові слова."))
                         self.logger.write("Запис застарілої бібліотеки заблоковано; потрібне перечитування.")
                         return False
                 if path.exists():
@@ -330,7 +332,7 @@ class Library:
             for d in m.get("defs", []):
                 if d.get("d"):
                     pos = m.get("pos", "")
-                    return f"({pos}) {d['d']}" if pos else d["d"]
+                    return f"({tr_ui(pos)}) {d['d']}" if pos else d["d"]
         return ""
 
 
@@ -553,7 +555,7 @@ class Library:
     def update_saved_entry(self, word, fields):
         entry = self.saved_entry(word)
         if entry is None:
-            raise ValueError("Слово вже видалене з бібліотеки")
+            raise ValueError(tr_ui("Слово вже видалене з бібліотеки"))
         old = copy.deepcopy(entry)
         edited = set(entry.get("edited_fields", []))
         for key, value in fields.items():
@@ -569,7 +571,7 @@ class Library:
         if not self._write_saved_words():
             entry.clear()
             entry.update(old)
-            raise OSError("Не вдалося записати зміни. Попередні дані збережено в пам'яті.")
+            raise OSError(tr_ui("Не вдалося записати зміни. Попередні дані збережено в пам'яті."))
         return entry
 
 
@@ -593,7 +595,7 @@ class Library:
             for target, previous in changed:
                 target.clear()
                 target.update(previous)
-            raise OSError("Не вдалося зберегти дозаповнення слів; попередні дані відновлено")
+            raise OSError(tr_ui("Не вдалося зберегти дозаповнення слів; попередні дані відновлено"))
         return len(changed)
 
 
@@ -602,35 +604,43 @@ class Library:
             return False
         now = now or datetime.now(timezone.utc)
         review = entry.get("review")
-        due = review.get("due") if isinstance(review, dict) else None
-        if not due:
-            return True
-        try:
-            dt = datetime.fromisoformat(due)
-            return dt.replace(tzinfo=dt.tzinfo or timezone.utc) <= now
-        except (ValueError, TypeError):
-            return True
+        due = word_lookup_review.parse_time(review.get("due")) if isinstance(review, dict) else None
+        return due is None or due <= now
+
+
+    def _retention(self):
+        return int(clamp(self.settings.data.get("learning", {}).get("retention", 90), 80, 95))
+
+
+    def review_previews(self, entry, now=None):
+        """The interval each answer would give, for the review buttons."""
+        return word_lookup_review.previews(entry.get("review"), now or datetime.now(timezone.utc), self._retention())
+
+
+    def _preserve_before_fsrs(self):
+        """Keep the former schedule outside the five rotating backups, once."""
+        reviews = [entry.get("review") for entry in self.load_saved_words()]
+        if any(map(word_lookup_review.uses_fsrs, reviews)) or not any(reviews):
+            return
+        path = Path(self._saved_words_path())
+        if path.exists():
+            snapshot = self._preserve_before_restore(path)
+            self.logger.write(f"Перехід на розклад FSRS: копію бібліотеки збережено як {snapshot.name}")
 
 
     @_saved_transaction
-    def record_review(self, entry, known, now=None):
-        """Простий розклад 1, 3, 7, 14, 30 днів; помилка — повторити через 10 хв."""
-        now = now or datetime.now(timezone.utc)
+    def record_review(self, entry, grade, now=None):
+        """Оцінка 1–4 (ще раз, важко, добре, легко) за алгоритмом FSRS."""
+        updated = word_lookup_review.reviewed(entry.get("review"), grade, now or datetime.now(timezone.utc),
+                                              self._retention())
+        self._preserve_before_fsrs()
         old = copy.deepcopy(entry)
-        stats = entry.get("review")
-        if not isinstance(stats, dict):
-            stats = entry["review"] = {}
-        streak = int(clamp(stats.get("streak", 0), 0, 1000)) + 1 if known else 0
-        interval = (1, 3, 7, 14, 30)[min(streak - 1, 4)] if known else 0
-        stats.update(streak=streak, attempts=int(clamp(stats.get("attempts", 0), 0, 1000000)) + 1,
-                     last=now.isoformat(), due=(now + (timedelta(days=interval) if known else
-                                                     timedelta(minutes=10))).isoformat())
-        entry["status"] = "learning"
+        entry["review"], entry["status"] = updated, "learning"
         if not self._write_saved_words():
             entry.clear()
             entry.update(old)
-            raise OSError("Прогрес не записано на диск")
-        return stats
+            raise OSError(tr_ui("Прогрес не записано на диск"))
+        return updated
 
 
     def context_image_path(self, name):

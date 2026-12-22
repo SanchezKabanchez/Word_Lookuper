@@ -3,6 +3,7 @@ from collections import deque
 import copy
 import hashlib
 
+from word_lookup_i18n import N_
 from word_lookup_secrets import provider_key_store
 
 KEY_SECTIONS = ("deepl", "googlecloud", "libretranslate")
@@ -66,7 +67,7 @@ class CredentialPreferences:
                 secure = store.store(key)
             except Exception:
                 secure = False
-            message = store.message if secure else "Захищене сховище недоступне; ключ працює лише в цьому сеансі."
+            message = store.message if secure else N_("Захищене сховище недоступне; ключ працює лише в цьому сеансі.")
             state.update(digest=digest, message=message)
             if not secure:
                 self.log(provider + ": " + message)

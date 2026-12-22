@@ -111,12 +111,13 @@ def test_ui_auto_mode_disables_exe_field_and_readonly_check_never_pauses(app, ac
     assert app._check_active_game()
 
 
-def test_detection_failure_never_starts_guard_or_overlay(app, active_window, monkeypatch):
+def test_unrecognized_program_is_never_paused_but_the_lookup_opens(app, active_window, monkeypatch):
     w.cfg["freeze"]["pause_game"] = True
     active_window.update(name="Random.exe", exe=r"D:\Unknown\Random.exe")
     called = []
     monkeypatch.setattr(w, "GamePauseGuard", lambda *a: called.append("guard"))
     monkeypatch.setattr(w, "RegionSelector", lambda *a: called.append("overlay"))
     app.start_region_select()
-    assert called == []
-    assert app._game_pause is None
+    app.selector = None
+    assert called == ["overlay"]
+    assert app._game_pause is None and app.pause_note

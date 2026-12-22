@@ -10,6 +10,7 @@ import tempfile
 import uuid
 from typing import Any
 
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_profiles import normalize_game_profiles
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -18,16 +19,17 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "lookup_word": "ctrl+alt+d", "select_region": "ctrl+alt+r", "free_cursor": "ctrl+alt+g",
         "unlock_cursor": "ctrl+alt+u", "translate_line": "ctrl+alt+l", "translate_selection": "ctrl+alt+t",
         "speak": "ctrl+alt+s", "copy_translation": "", "toggle_pause": "", "close_popup": "",
-        "resume_game": "ctrl+alt+p",
+        "resume_game": "ctrl+alt+p", "toggle_game_pause": "ctrl+alt+f",
     },
     "mouse": {"button": "middle", "modifier": "none"},
     "languages": {"target": "uk"},
     "sections": {"bilingual": True, "definitions": True, "thesaurus": False},
-    "dictionary": {"max_translations": 8, "max_definitions": 1, "max_synonyms": 4},
+    "dictionary": {"max_translations": 8, "max_definitions": 1, "max_synonyms": 4,
+                   "offline_definitions": True},
     "ocr": {"engine": "auto", "tesseract_cmd": "", "region_w": 480, "region_h": 100,
             "upscale": 2.0, "highlight": True, "split_merged_words": True, "cpu_threads": 2,
             "max_side": 1600, "tesseract_timeout": 8},
-    "performance": {"hover_delay_ms": 250, "capture_active_monitor": True, "idle_poll_ms": 120},
+    "performance": {"hover_delay_ms": 250, "capture_active_monitor": True, "idle_poll_ms": 120, "warm_up": False},
     "popup": {"theme": "dark", "font_size": 10, "width": 400, "opacity": 1.0, "timeout": 60,
               "highlight_color": "#ffd43b", "btn_speak": True, "sentence": True,
               "sentence_translation": True, "translate_definition": True, "phonetic": True,
@@ -44,12 +46,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "freeze": {"selection_mode": "keyboard", "hover_highlight": True, "pause_game": False,
                "auto_game": True, "game_exe": "", "pause_seconds": 60, "pause_mode": "lookup"},
     "auto": {"enabled": False, "drag_px": 12, "double_click_s": 0.35},
-    "app": {"start_minimized": False}, "learning": {"capture_context": False},
+    "app": {"language": "uk", "start_minimized": False, "check_updates": False, "update_checked": "", "update_found": ""},
+    "learning": {"capture_context": False, "retention": 90},
 }
 
 LIMITS = {
     ("dictionary", "max_translations"): (1, 20), ("dictionary", "max_definitions"): (1, 6),
-    ("dictionary", "max_synonyms"): (1, 20), ("ocr", "region_w"): (200, 2000),
+    ("dictionary", "max_synonyms"): (1, 20), ("learning", "retention"): (80, 95), ("ocr", "region_w"): (200, 2000),
     ("ocr", "region_h"): (40, 600), ("ocr", "upscale"): (1., 4.), ("ocr", "cpu_threads"): (1, 4),
     ("ocr", "max_side"): (640, 3200), ("ocr", "tesseract_timeout"): (1, 30),
     ("performance", "hover_delay_ms"): (100, 1000), ("performance", "idle_poll_ms"): (80, 500),
@@ -60,6 +63,7 @@ LIMITS = {
     ("offline_translation", "cpu_threads"): (1, 4),
 }
 CHOICES = {
+    ("app", "language"): {"uk", "en"},
     ("mouse", "button"): {"none", "middle", "x1", "x2"},
     ("mouse", "modifier"): {"none", "ctrl", "alt", "shift"},
     ("languages", "target"): {"uk", "pl", "de", "fr", "es", "it", "cs", "tr"},
@@ -148,14 +152,15 @@ def load_settings(path: str, defaults: dict | None = None) -> LoadedSettings:
         try:
             file.rename(quarantine)
         except OSError:
-            return LoadedSettings(config, False, "Конфіг пошкоджений; файл збережено, але запис заблоковано.")
-        return LoadedSettings(config, True, f"Пошкоджений конфіг збережено як {quarantine.name}.")
+            return LoadedSettings(config, False, tr_ui("Конфіг пошкоджений; файл збережено, але запис заблоковано."))
+        return LoadedSettings(config, True, tr_ui("Пошкоджений конфіг збережено як {name}.").format(
+                                                name=quarantine.name))
     except OSError:
-        return LoadedSettings(config, False, "Не вдалося прочитати конфіг; запис заблоковано, щоб зберегти дані.")
+        return LoadedSettings(config, False, tr_ui("Не вдалося прочитати конфіг; запис заблоковано, щоб зберегти дані."))
     version = saved.get("version", 1)
     version = version if type(version) is int else 1
     if version > defaults["version"]:
-        return LoadedSettings(config, False, "Конфіг створено новішою версією; цей файл не буде перезаписано.")
+        return LoadedSettings(config, False, tr_ui("Конфіг створено новішою версією; цей файл не буде перезаписано."))
     for target, migrate in MIGRATIONS:
         if version < target:
             migrate(saved)
@@ -163,10 +168,11 @@ def load_settings(path: str, defaults: dict | None = None) -> LoadedSettings:
     merge_config(config, saved)
     config["game_profiles"] = normalize_game_profiles(saved.get("game_profiles", {}))
     hotkeys = saved.get("hotkeys", {})
-    if isinstance(hotkeys, dict) and "resume_game" not in hotkeys:
-        resume = config["hotkeys"]["resume_game"]
-        if resume and any(combo == resume for action, combo in config["hotkeys"].items() if action != "resume_game"):
-            config["hotkeys"]["resume_game"] = ""
+    for added in ("resume_game", "toggle_game_pause"):  # A new default must not take a combination already in use.
+        combo = config["hotkeys"][added]
+        if (isinstance(hotkeys, dict) and added not in hotkeys
+                and any(combo == other for action, other in config["hotkeys"].items() if action != added)):
+            config["hotkeys"][added] = ""
     return LoadedSettings(config)
 
 

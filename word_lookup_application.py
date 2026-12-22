@@ -5,8 +5,10 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import filedialog, colorchooser
 from pynput import keyboard, mouse
+from word_lookup_i18n import _ as tr_ui
+import word_lookup_lexicon
 from word_lookup_theme import (APP_NAME, FONT, TRAY_OK)
-from word_lookup_input import HotkeyManager, stop_input_listener
+from word_lookup_input import HotkeyManager, bind_layout_shortcuts, stop_input_listener
 from word_lookup_models import (as_event)
 from word_lookup_ui import (ScrolledPanel, ReviewWindow, AppViewMixin)
 try:
@@ -23,7 +25,8 @@ from word_lookup_search_controller import SearchController
 
 
 class Application(AppViewMixin, InputController, WindowController, PauseController, EventController, SearchController):
-    def __init__(self, *, settings, cache, library, providers, ocr, anki, logger, diagnostics, support, events, instance=None):
+    def __init__(self, *, settings, cache, library, providers, ocr, anki, logger, diagnostics, support, events, instance=None,
+                 start_hidden=False, first_run=False):
         self.settings, self.cache, self.library = settings, cache, library
         self.providers, self.ocr, self.anki = providers, ocr, anki
         self.logger, self.diagnostics, self.support, self.events = logger, diagnostics, support, events
@@ -46,6 +49,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self.popup = self.highlight = self.toast_popup = None
         self.selector = None
         self._game_pause = None
+        self.pause_note = ""  # Why the last lookup ran without the requested pause.
         self._game_pause_hwnd = None
         self._game_pause_mode = "snapshot"
         self.free_cursor = None
@@ -64,6 +68,8 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self.busy = threading.Lock()
         self.recording = None
         self.tray = None
+        self.onboarding = None
+        self._update_running = False
         self.press_state = {"pos": (0, 0), "t": 0.0}
         self.auto_state = {"press": (0, 0), "last_release": 0.0}
 
@@ -71,12 +77,9 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         self.manager.set_bindings(self.settings.data["hotkeys"])
         self.manager.on_esc = lambda: self.events.put(as_event(("esc",)))
 
+        bind_layout_shortcuts(self.root)
         self._build_ui()
-        self._refresh_hint()
-        self._refresh_status()
-        self._refresh_cache_label()
-        self.refresh_saved_count()
-        self._check_ocr()
+        self._refresh_interface()
         self.manager.start()
         self.mouse_listener = mouse.Listener(on_click=self._on_click)
         self.mouse_listener.daemon = True
@@ -86,8 +89,34 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
 
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.after(40, self._pump)
-        if self.settings.data["app"]["start_minimized"]:
-            self.root.after(300, self.hide_window)
+        if start_hidden or (self.settings.data["app"]["start_minimized"] and not first_run):
+            self.root.withdraw()
+            self.root.after(300, self._settle_hidden_start)
+        elif first_run:
+            self.root.after(300, self.open_onboarding)
+        self._start_update_schedule()
+        self.root.after(1500, self._warm_up)
+        self.root.after(60_000, self._watch_due_count)
+
+
+    def _warm_up(self):
+        """Read what the first card needs outside the interface thread, after the window is ready."""
+        def work():
+            try:
+                word_lookup_lexicon.lookup("word")
+                if self.settings.data["performance"]["warm_up"]:
+                    self.ocr.warm_up()
+            except Exception:
+                self.logger.exception("Підготовка до першого пошуку")
+        threading.Thread(target=work, name="warm-up", daemon=True).start()
+
+
+    def _refresh_interface(self):
+        self._refresh_hint()
+        self._refresh_status()
+        self._refresh_cache_label()
+        self.refresh_saved_count()
+        self._check_ocr()
 
 
     def run(self):
@@ -98,7 +127,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
 
 
     def pick_color(self):
-        res = colorchooser.askcolor(color=self.settings.data["popup"]["highlight_color"], title="Колір підсвічування")
+        res = colorchooser.askcolor(color=self.settings.data["popup"]["highlight_color"], title=tr_ui("Колір підсвічування"))
         if res and res[1]:
             self.settings.data["popup"]["highlight_color"] = res[1]
             self.settings.save_config(self.settings.data)
@@ -106,11 +135,20 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
 
 
     def browse_tesseract(self):
-        path = filedialog.askopenfilename(title="Вкажи tesseract (.exe)")
+        path = filedialog.askopenfilename(title=tr_ui("Вкажи tesseract (.exe)"))
         if path:
             self.settings.data["ocr"]["tesseract_cmd"] = path
             self.settings.save_config(self.settings.data)
             self._check_ocr()
+
+
+    def open_onboarding(self, step=0):
+        if self.onboarding is not None:
+            self.onboarding.win.lift()
+            self.onboarding.win.focus_set()
+            return
+        from word_lookup_onboarding import OnboardingWindow
+        self.onboarding = OnboardingWindow(self, step)
 
 
     def _language_changed(self):
@@ -136,6 +174,13 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         for listener in (self.manager.listener, self.mouse_listener):
             stop_input_listener(listener)
         self.close_all()
+        self._cancel_timers()
+        self.root.destroy()
+        self._closed = True
+        self.kb = self.ms = None
+
+
+    def _cancel_timers(self, *, windows_only=False):
         # Cancel each job through the widget that registered its Tcl command.
         # Cancelling a Toplevel job through root would leave a duplicate entry
         # in the child's command list and break destruction of that child.
@@ -144,15 +189,14 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
             owners.update((name, widget) for name in (widget._tclCommands or ()))
             for child in widget.winfo_children():
                 collect(child)
-        collect(self.root)
+        for widget in self.root.winfo_children() if windows_only else (self.root,):
+            collect(widget)
         for timer in self.root.tk.call("after", "info"):
             script = self.root.tk.call("after", "info", timer)[0]
             command = self.root.tk.splitlist(script)[0]
             owner = owners.get(command)
             if owner is not None:
                 owner.after_cancel(timer)
-        self.root.destroy()
-        self.kb = self.ms = None
 
 
     def post_lookup(self, token, kind, *args):

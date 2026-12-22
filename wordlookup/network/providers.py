@@ -11,10 +11,12 @@ from functools import wraps
 from wordlookup.network.budget import (REQUEST_GATE, LookupCancelled, check_cancelled, scoped_task_until,
     current_translation_language, translation_scope, scoped_task, correct_ocr_word as _explicit_ocr_word)
 from wordlookup.network.policy import (remote_request, mobile_translation, network_allowed as _network_allowed, LockedSession)
+from word_lookup_i18n import N_, _ as tr_ui
 from word_lookup_lexicon import (IRREGULAR_FORMS, IRREGULAR_AMBIGUOUS,
     correct_ocr as _local_correct_ocr, base_forms as _local_base_forms, manual_word_active)
 from wordlookup.network.official import OfficialTranslators, ProviderRateLimited as RateLimited
 from word_lookup_offline import OfflineTranslator
+from word_lookup_wordnet import WordNet, order_bases
 from word_lookup_models import TranslationOutcome, LAST_TRANSLATOR
 from word_lookup_utils import clamp
 from word_lookup_version import __version__
@@ -23,13 +25,13 @@ DM_POS = {"n": "noun", "v": "verb", "adj": "adjective", "adv": "adverb", "u": ""
 
 HEADERS = {"User-Agent": f"WordLookup/{__version__} (+https://github.com/SanchezKabanchez/Word_Lookuper)"}
 UA_POS = {
-    "noun": "іменник", "verb": "дієслово", "adjective": "прикметник",
-    "adverb": "прислівник", "pronoun": "займенник", "preposition": "прийменник",
-    "conjunction": "сполучник", "interjection": "вигук", "exclamation": "вигук",
-    "article": "артикль", "abbreviation": "скорочення", "particle": "частка",
-    "numeral": "числівник", "determiner": "детермінатив", "prefix": "префікс",
-    "suffix": "суфікс", "phrase": "фраза", "auxiliary verb": "допоміжне дієслово",
-    "modal verb": "модальне дієслово", "contraction": "скорочення",
+    "noun": N_("іменник"), "verb": N_("дієслово"), "adjective": N_("прикметник"),
+    "adverb": N_("прислівник"), "pronoun": N_("займенник"), "preposition": N_("прийменник"),
+    "conjunction": N_("сполучник"), "interjection": N_("вигук"), "exclamation": N_("вигук"),
+    "article": N_("артикль"), "abbreviation": N_("скорочення"), "particle": N_("частка"),
+    "numeral": N_("числівник"), "determiner": N_("детермінатив"), "prefix": N_("префікс"),
+    "suffix": N_("суфікс"), "phrase": N_("фраза"), "auxiliary verb": N_("допоміжне дієслово"),
+    "modal verb": N_("модальне дієслово"), "contraction": N_("скорочення"),
 }
 _FORM_OF_RE = re.compile(r"\b(past|participle|plural|comparative|superlative|tense|inflection)\b.{0,60}\bof\b",
                          re.I)
@@ -62,6 +64,7 @@ class Providers:
         self.cooldowns = {}
         self.cooldown_lock = threading.RLock()
         self.official = OfficialTranslators(lambda: settings.data, lambda *a, **k: self._remote_post(*a, **k), self._target_language)
+        self.wordnet = WordNet()
         self.offline = OfflineTranslator(lambda: settings.data, check_cancelled)
         self.chain = (("Argos (локально)", self._p_argos), ("Google Cloud", self.official.google_cloud),
                       ("LibreTranslate", self.official.libre_translate), ("Google", self._p_gtx),
@@ -106,13 +109,13 @@ class Providers:
                           {"client": "gtx", "sl": sl, "tl": self._target_language(),
                            "dt": ["t", "bd"] if want_dict else ["t"], "q": text})
         if not isinstance(data, list) or not data or not isinstance(data[0], list):
-            raise ValueError("Google GTX: несумісний формат відповіді")
+            raise ValueError(tr_ui("Google GTX: несумісний формат відповіді"))
         segments = data[0]
         if any(not isinstance(seg, list) or not seg or not isinstance(seg[0], str) for seg in segments):
-            raise ValueError("Google GTX: несумісний формат сегментів")
+            raise ValueError(tr_ui("Google GTX: несумісний формат сегментів"))
         main = "".join(seg[0] for seg in segments)
         if not main:
-            raise ValueError("Google GTX: порожня відповідь")
+            raise ValueError(tr_ui("Google GTX: порожня відповідь"))
         groups = []
         if want_dict and len(data) > 1 and data[1]:
             for entry in data[1]:
@@ -139,7 +142,7 @@ class Providers:
                 first = first[0]
             main = first if isinstance(first, str) else ""
         if not main:
-            raise ValueError("порожня відповідь")
+            raise ValueError(tr_ui("порожня відповідь"))
         return main, groups
 
 
@@ -149,7 +152,7 @@ class Providers:
         if not text or sl == self._target_language():
             return text, []
         if len(text) > 5000:
-            raise ValueError("Завеликий текст для мобільного перекладача")
+            raise ValueError(tr_ui("Завеликий текст для мобільного перекладача"))
 
         response = self._remote_get("https://translate.google.com/m", params={
             "sl": sl, "tl": self._target_language(), "q": text}, timeout=8)
@@ -159,7 +162,7 @@ class Providers:
             response.raise_for_status()
             out = mobile_translation(response.text)
             if not out:
-                raise ValueError("Мобільний перекладач не повернув переклад")
+                raise ValueError(tr_ui("Мобільний перекладач не повернув переклад"))
             return out, []
         finally:
             response.close()
@@ -189,7 +192,7 @@ class Providers:
                               {"q": chunk, "langpair": f"{sl}|{tl}"})
             out = (data.get("responseData") or {}).get("translatedText") or ""
             if str(data.get("responseStatus")) == "429" or "MYMEMORY WARNING" in out.upper():
-                raise RateLimited("MyMemory: ліміт")
+                raise RateLimited(tr_ui("MyMemory: ліміт"))
             parts.append(out)
             if want_dict and len(chunks) == 1 and out:
                 seen, alts = {out.lower()}, []
@@ -262,12 +265,12 @@ class Providers:
                 return main, groups, name
         if not available:
             if self.settings.data.get("network", {}).get("offline", False):
-                raise TranslateError("Офлайн-режим: цього перекладу немає в кеші. Увімкни Argos і встанови локальну модель.")
-            raise TranslateError("Увімкни джерело перекладу або налаштуй DeepL у налаштуваннях мережі.")
+                raise TranslateError(tr_ui("Офлайн-режим: цього перекладу немає в кеші. Увімкни Argos і встанови локальну модель."))
+            raise TranslateError(tr_ui("Увімкни джерело перекладу або налаштуй DeepL у налаштуваннях мережі."))
         if limited:
-            raise TranslateError("Джерела перекладу тимчасово обмежили запити з твоєї адреси. Спробуй за кілька "
-                                 "хвилин або зміни мережу (VPN, мобільний інтернет).", limited=True)
-        raise TranslateError("Переклад недоступний — перевір інтернет-з'єднання.")
+            raise TranslateError(tr_ui("Джерела перекладу тимчасово обмежили запити з твоєї адреси. Спробуй за кілька "
+                                 "хвилин або зміни мережу (VPN, мобільний інтернет)."), limited=True)
+        raise TranslateError(tr_ui("Переклад недоступний — перевір інтернет-з'єднання."))
 
 
     def correct_ocr_word(self, word):
@@ -337,6 +340,41 @@ class Providers:
         return {"base": base, "phonetic": "", "audios": [], "meanings": meanings}
 
 
+    def local_definitions_ready(self) -> bool:
+        return bool(self.settings.data["dictionary"].get("offline_definitions", True)) and self.wordnet.available()
+
+
+    def local_dictionary(self, word: str) -> dict:
+        """Стаття з локального WordNet, без жодного запиту. Без аудіо."""
+        empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
+        if not self.local_definitions_ready():
+            return empty
+        candidates = [word, *order_bases(word, self.base_form_candidates(word))]
+        try:
+            found = self.wordnet.lookup(candidates)
+            if found and re.search(r"(?:ing|ed)$", word.lower()) and found["base"].lower() == word.lower():
+                # "running" has its own article, but in a sentence it is often the verb "run".
+                verb = self.wordnet.lookup(order_bases(word, [c for c in _local_base_forms(word) if c != word.lower()]))
+                found["meanings"] += [m for m in (verb or empty)["meanings"] if m["pos"] == "verb"]
+        except Exception:  # A damaged optional database must not break a lookup.
+            self.logger.exception("Локальний словник WordNet")
+            return empty
+        if not found:
+            return empty
+        for meaning in found["meanings"]:
+            meaning["pos"] = self.pos_name(meaning["pos"])
+        return {**found, "dictionary_source": "wordnet"}
+
+
+    def _with_local_definitions(self, card):
+        """A cached translation saved without definitions still gets the local ones."""
+        if card.get("kind") == "word" and not card.get("meanings") and self.cache._dictionary_required():
+            info = self.local_dictionary(card["word"])
+            if info["meanings"]:
+                card.update(info)
+        return card
+
+
     def _freedictionary_lookup(self, word: str) -> dict:
         """Транскрипція, аудіо, визначення, приклади, синоніми (dictionaryapi.dev)."""
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
@@ -401,7 +439,8 @@ class Providers:
             return {"base": cand, "phonetic": phonetic.strip("/ "),
                     "audios": chosen, "meanings": meanings}
         if errors:
-            raise RuntimeError(f"словник dictionaryapi.dev недоступний (перевірено: {', '.join(errors)})")
+            raise RuntimeError(tr_ui("словник dictionaryapi.dev недоступний (перевірено: {errors})").format(
+                                   errors=', '.join(errors)))
         return empty
 
 
@@ -465,8 +504,8 @@ class Providers:
 
 
     def _english_lookup(self, word: str) -> dict:
-        """dictionaryapi.dev, а якщо він недоступний або нічого не знайшов — запасне джерело
-        Datamuse. Якщо і те, і те не знайшли ЖОДНОГО реального слова — востаннє пробує
+        """dictionaryapi.dev, а якщо він недоступний або нічого не знайшов — локальний WordNet,
+        потім Datamuse. Якщо і те, і те не знайшли ЖОДНОГО реального слова — востаннє пробує
         виправити ймовірну помилку OCR (нечітким пошуком) і повторює пошук для нього."""
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
         err = None
@@ -478,6 +517,9 @@ class Providers:
             primary, err = empty, str(e)
         if primary["meanings"]:
             return primary
+        local = self.local_dictionary(word)
+        if local["meanings"]:
+            return local
         try:
             fallback = self.datamuse_dictionary(word)
         except LookupCancelled:
@@ -500,7 +542,7 @@ class Providers:
                 retry["corrected_from"] = word
                 return retry
         if err:
-            raise RuntimeError(err + " Резервне джерело (Datamuse) теж не знайшло визначень.")
+            raise RuntimeError(err + tr_ui(" Резервне джерело (Datamuse) теж не знайшло визначень."))
         return empty
 
 
@@ -536,21 +578,21 @@ class Providers:
         if r.status_code in (429, 456):  # забагато запитів / вичерпано місячний ліміт
             raise RateLimited(f"DeepL HTTP {r.status_code}")
         if r.status_code in (401, 403):
-            raise DeeplError("ключ DeepL недійсний")
+            raise DeeplError(tr_ui("ключ DeepL недійсний"))
         r.raise_for_status()
         out = " ".join(t.get("text", "") for t in (r.json().get("translations") or [])).strip()
         if not out:
-            raise DeeplError("порожня відповідь DeepL")
+            raise DeeplError(tr_ui("порожня відповідь DeepL"))
         return out
 
 
     def deepl_usage(self):
         """(використано, ліміт) символів за поточний місяць — для перевірки ключа."""
         if not self.settings.data["deepl"]["key"].strip():
-            raise DeeplError("ключ не вказано")
+            raise DeeplError(tr_ui("ключ не вказано"))
         r = self._remote_get(self._deepl_base() + "/v2/usage", headers=self._deepl_headers(), timeout=6)
         if r.status_code in (401, 403):
-            raise DeeplError("ключ недійсний")
+            raise DeeplError(tr_ui("ключ недійсний"))
         r.raise_for_status()
         j = r.json()
         return int(j.get("character_count", 0)), int(j.get("character_limit", 0))
@@ -636,7 +678,8 @@ class Providers:
         except TranslateError as e:
             return TranslationOutcome("", [], str(e), e.limited)
         except Exception as e:
-            return TranslationOutcome("", [], f"Переклад недоступний ({type(e).__name__})")
+            return TranslationOutcome("", [], tr_ui("Переклад недоступний ({kind})").format(
+                                                  kind=type(e).__name__))
 
 
     @_language_scoped
@@ -653,6 +696,15 @@ class Providers:
         return self._google_word(word)
 
 
+    def _after_dictionary_failure(self, word, error):
+        """Local definitions replace a failed online article, but stay marked as incomplete."""
+        info = self.local_dictionary(word)
+        if info["meanings"]:
+            return {**info, "_dictionary_complete": False}, ""
+        return info, (str(error) if isinstance(error, RuntimeError) else
+                      tr_ui("Англійський словник не відповів — можливо, повільна мережа."))
+
+
     @_language_scoped
     def build_word_card(self, word: str, context: str = "") -> dict:
         """Повна картка за один виклик: чекає і переклад, і словник одночасно."""
@@ -663,10 +715,11 @@ class Providers:
         cached = self.cache._cached_card_for_lookup(key)
         if cached is not None:
             cached["word"] = word
-            return cached
+            return self._with_local_definitions(cached)
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
         dictionary_sources = self.cache._dictionary_sources() if self.cache._dictionary_required() else []
-        dictionary_enabled = bool(dictionary_sources)
+        dictionary_enabled = bool(dictionary_sources) or (
+            self.cache._dictionary_required() and self.local_definitions_ready())
         pool = ThreadPoolExecutor(max_workers=2) if dictionary_enabled else None
         stopped = threading.Event()
         try:
@@ -684,8 +737,7 @@ class Providers:
                 except LookupCancelled:
                     raise
                 except Exception as e:
-                    info, dict_note = empty, (str(e) if isinstance(e, RuntimeError) else
-                                              "Англійський словник не відповів за 9 с — можливо, повільна мережа.")
+                    info, dict_note = self._after_dictionary_failure(word, e)
         finally:
             stopped.set()
             if pool is not None:
@@ -697,7 +749,7 @@ class Providers:
                 main, groups, note, limited = main2, groups2, note2, limited2
                 translated = corrected
         if not main and not groups and not info["meanings"]:
-            raise TranslateError(note or dict_note or "Слово не знайдено в словниках", limited=limited)
+            raise TranslateError(note or dict_note or tr_ui("Слово не знайдено в словниках"), limited=limited)
         dictionary_sources = [source for source in dictionary_sources if self.network_allowed(source)]
         card = {"kind": "word", "word": word, "translation": main, "groups": groups, "translator": translated.provider,
                 "note": note, "dict_note": dict_note, "_dictionary_complete": bool(dictionary_sources),
@@ -721,10 +773,11 @@ class Providers:
         cached = self.cache._cached_card_for_lookup(key)
         if cached is not None:
             cached["word"] = word
-            return cached, False
+            return self._with_local_definitions(cached), False
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
         dictionary_sources = self.cache._dictionary_sources() if self.cache._dictionary_required() else []
-        dictionary_enabled = bool(dictionary_sources)
+        dictionary_enabled = bool(dictionary_sources) or (
+            self.cache._dictionary_required() and self.local_definitions_ready())
         pool = ThreadPoolExecutor(max_workers=1) if dictionary_enabled else None
         stopped = threading.Event()
         try:
@@ -741,8 +794,7 @@ class Providers:
             except LookupCancelled:
                 raise
             except Exception as e:
-                info, dict_note = empty, (str(e) if isinstance(e, RuntimeError) else
-                                          "Англійський словник не відповів — можливо, повільна мережа.")
+                info, dict_note = self._after_dictionary_failure(word, e)
         finally:
             stopped.set()
             if pool is not None:
@@ -754,7 +806,7 @@ class Providers:
                 main, groups, note, limited = main2, groups2, note2, limited2
                 translated = corrected
         if not main and not groups and not info["meanings"]:
-            raise TranslateError(note or dict_note or "Слово не знайдено в словниках", limited=limited)
+            raise TranslateError(note or dict_note or tr_ui("Слово не знайдено в словниках"), limited=limited)
         dictionary_sources = [source for source in dictionary_sources if self.network_allowed(source)]
         full = {**partial, "translation": main, "groups": groups, "note": note, "translator": translated.provider,
                 "dict_note": dict_note, "dict_pending": False, "_dictionary_complete": bool(dictionary_sources),

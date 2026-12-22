@@ -3,6 +3,8 @@ import copy
 import time
 from tkinter import messagebox
 import pyperclip
+import word_lookup_clipboard as clipboard
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_theme import (APP_NAME, ACTIONS, MOUSE_BTN_ALIASES, TRAY_OK)
 from word_lookup_config import DEFAULT_CONFIG
 from word_lookup_utils import clamp
@@ -20,8 +22,8 @@ class InputController:
         if self.recording:
             self.finish_record()
         self.recording = action
-        self.key_btns[action].config(text="Натисни…")
-        self.key_vars[action].set("натисни комбінацію")
+        self.key_btns[action].config(text=tr_ui("Натисни…"))
+        self.key_vars[action].set(tr_ui("натисни комбінацію"))
         self.manager.start_recording(lambda kind, text: self.events.put(as_event(("rec", kind, text))))
 
 
@@ -29,7 +31,7 @@ class InputController:
         action, self.recording = self.recording, None
         self.manager.recorder = None
         if action:
-            self.key_btns[action].config(text="Записати")
+            self.key_btns[action].config(text=tr_ui("Записати"))
             self.key_vars[action].set(pretty(self.settings.data["hotkeys"][action]))
 
 
@@ -37,8 +39,10 @@ class InputController:
         if combo:
             for a, c in self.settings.data["hotkeys"].items():
                 if c == combo and a != action:
-                    label = dict(ACTIONS)[a]
-                    messagebox.showwarning(APP_NAME, f"«{pretty(combo)}» вже призначено для дії:\n{label}")
+                    label = tr_ui(dict(ACTIONS)[a])
+                    messagebox.showwarning(APP_NAME, tr_ui("«{keys}» вже призначено для дії:\n"
+                                                           "{label}").format(
+                                                         keys=pretty(combo), label=label))
                     return False
         self.settings.data["hotkeys"][action] = combo
         self.settings.save_config(self.settings.data)
@@ -63,7 +67,7 @@ class InputController:
             return
         action = self.recording
         if kind == "progress":
-            self.key_vars[action].set((pretty(text) + " + …") if text else "натисни комбінацію")
+            self.key_vars[action].set((pretty(text) + " + …") if text else tr_ui("натисни комбінацію"))
         elif kind == "cancel":
             self.finish_record()
         elif kind == "done":
@@ -76,9 +80,13 @@ class InputController:
 
 
     def _copy_selection(self) -> str:
+        other = []  # A picture or files: pyperclip knows only text.
         try:
             old = pyperclip.paste()
+            if not old:
+                other = clipboard.snapshot()
         except Exception:
+            self.logger.exception('word_lookup._copy_selection')
             old = ""
         t0 = time.time()
         while self.manager.keys_down() and time.time() - t0 < 0.7:  # чекаємо відпускання клавіш
@@ -88,24 +96,29 @@ class InputController:
                 self.kb.release(MOD_KEYS[name])
         marker = f"__word_lookup_{time.time()}__"
         pyperclip.copy(marker)
-        self.manager.ignore_until = time.time() + 0.8
-        with self.kb.pressed(COPY_MOD):
-            self.kb.press("c")
-            self.kb.release("c")
         text = ""
-        for _ in range(15):
-            time.sleep(0.03)
-            try:
-                cur = pyperclip.paste()
-            except Exception:
-                continue
-            if cur != marker:
-                text = cur
-                break
         try:
-            pyperclip.copy(old)
-        except Exception:
-            self.logger.exception('word_lookup._copy_selection')
+            self.manager.ignore_until = time.time() + 0.8
+            with self.kb.pressed(COPY_MOD):
+                self.kb.press("c")
+                self.kb.release("c")
+            for _ in range(15):
+                time.sleep(0.03)
+                try:
+                    cur = pyperclip.paste()
+                except Exception:
+                    continue
+                if cur != marker:
+                    text = cur
+                    break
+        finally:  # Never leave the marker in the user's clipboard.
+            try:
+                if other:
+                    clipboard.restore(other)
+                else:
+                    pyperclip.copy(old)
+            except Exception:
+                self.logger.exception('word_lookup._copy_selection')
         return text.strip()
 
 
@@ -117,8 +130,8 @@ class InputController:
             return
         if self.popup and self.popup.contains(x, y):
             return  # клік по самій картці (кнопки 🔊, «more») — не запускати повторно
-        if self.inside_main_window(x, y):
-            return  # клік у вікні налаштувань — не текстовий виділений фрагмент
+        if self.over_own_window(x, y):
+            return  # клік у вікні програми — не текстовий виділений фрагмент
         px, py = self.auto_state["press"]
         moved = abs(x - px) + abs(y - py) > int(clamp(self.settings.data["auto"]["drag_px"], 2, 100))
         now = time.time()
@@ -155,5 +168,5 @@ class InputController:
                 self.free_cursor.finish(None)
             self.dismiss_lookup()
         self._refresh_status()
-        self.toast("Пауза" if self.paused else "Працює")
+        self.toast(tr_ui("Пауза") if self.paused else tr_ui("Працює"))
 

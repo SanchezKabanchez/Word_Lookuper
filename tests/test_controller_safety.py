@@ -72,7 +72,7 @@ def test_window_title_uses_pointer_sized_handles(monkeypatch):
 
 def test_focus_restore_reports_windows_refusal(monkeypatch,caplog):
     import ctypes
-    api=SimpleNamespace(SetForegroundWindow=NativeFunction(lambda hwnd: 0))
+    api=SimpleNamespace(IsIconic=NativeFunction(lambda hwnd: 0),SetForegroundWindow=NativeFunction(lambda hwnd: 0))
     monkeypatch.setattr(ctypes,'windll',SimpleNamespace(user32=api),raising=False)
     monkeypatch.setattr(w.sys,'platform','win32')
     with caplog.at_level('INFO'):
@@ -84,7 +84,7 @@ def test_focus_restore_reports_windows_refusal(monkeypatch,caplog):
 
 def test_focus_restore_does_not_warn_when_target_already_has_focus(monkeypatch,capsys):
     import ctypes
-    api=SimpleNamespace(SetForegroundWindow=NativeFunction(lambda hwnd: 0))
+    api=SimpleNamespace(IsIconic=NativeFunction(lambda hwnd: 0),SetForegroundWindow=NativeFunction(lambda hwnd: 0))
     monkeypatch.setattr(ctypes,'windll',SimpleNamespace(user32=api),raising=False)
     monkeypatch.setattr(w.sys,'platform','win32')
     monkeypatch.setattr(w,'_foreground_window',lambda:123)

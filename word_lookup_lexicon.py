@@ -10,6 +10,7 @@ from contextvars import ContextVar
 from pathlib import Path
 import re
 import string
+from word_lookup_i18n import _ as tr_ui
 
 _manual_word = ContextVar("word_lookup_manual_word", default=False)
 
@@ -238,8 +239,8 @@ def lookup(word):
     result = {"base_forms": base_forms(token)} if token in IRREGULAR_FORMS else {}
     if found:
         rank, count = found
-        label = ("Дуже часте" if rank <= 1000 else "Часте" if rank <= 5000
-                 else "Поширене" if rank <= 15000 else "Рідше")
+        label = (tr_ui("Дуже часте") if rank <= 1000 else tr_ui("Часте") if rank <= 5000
+                 else tr_ui("Поширене") if rank <= 15000 else tr_ui("Рідше"))
         result.update(frequency_rank=rank, frequency_count=count,
                       frequency_label=label, base_forms=base_forms(token))
     return result

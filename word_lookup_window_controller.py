@@ -1,5 +1,7 @@
 from __future__ import annotations
 import tkinter as tk
+from word_lookup_design import app_icon_png
+from word_lookup_i18n import _ as tr_ui
 from word_lookup_theme import (APP_NAME, SAMPLE_CARD, TRAY_OK)
 from word_lookup_models import (as_event)
 from word_lookup_ui import (Popup, Highlight)
@@ -11,19 +13,9 @@ except (ImportError, RuntimeError):
 
 
 def make_tray_icon():
-    from PIL import Image, ImageDraw, ImageFont
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((2, 2, 62, 62), radius=14, fill=(59, 130, 246, 255))
-    try:
-        try:
-            font = ImageFont.load_default(size=38)
-        except TypeError:
-            font = ImageFont.load_default()
-        d.text((32, 32), "A", fill="white", font=font, anchor="mm")
-    except Exception:
-        d.ellipse((20, 20, 44, 44), fill="white")
-    return img
+    from io import BytesIO
+    from PIL import Image
+    return Image.open(BytesIO(app_icon_png(64)))
 
 class WindowController:
     def inside_main_window(self, x, y) -> bool:
@@ -35,6 +27,14 @@ class WindowController:
                     and r.winfo_rooty() <= y <= r.winfo_rooty() + r.winfo_height())
         except Exception:
             return False
+
+
+    def over_own_window(self, x, y) -> bool:
+        """Any window of the program, unless another program covers it at this point."""
+        try:
+            return self.root.winfo_containing(x, y) is not None
+        except KeyError:  # An open drop-down list has no Python widget.
+            return True
 
 
     def close_all(self):
@@ -129,7 +129,7 @@ class WindowController:
         if anchor is None:
             x, y = self.ms.position
             anchor = (x, y, x, y)
-        self.toast_popup = Popup(self, {"kind": "toast", "text": "Завантаження…"}, anchor,
+        self.toast_popup = Popup(self, {"kind": "toast", "text": tr_ui("Завантаження…")}, anchor,
                                  toast=True, timeout=12.0)
 
 
@@ -138,7 +138,7 @@ class WindowController:
         # previous lookup must not replace it or keep its game paused.
         self._lookup_profile = {}
         self.dismiss_lookup()
-        b = self.preview_btn
+        b = self.header_preview if self.header_preview.winfo_ismapped() else self.preview_btn
         anchor = (b.winfo_rootx(), b.winfo_rooty(), b.winfo_rootx() + b.winfo_width(),
                   b.winfo_rooty() + b.winfo_height())
         self.show_lookup(SAMPLE_CARD, None, anchor)
@@ -164,7 +164,18 @@ class WindowController:
             self.root.iconify()
 
 
+    def _settle_hidden_start(self, attempts=40):
+        """The icon appears asynchronously; use the taskbar only if it never does."""
+        if self.root.state() != "withdrawn" or (self.tray and self.tray.visible):
+            return
+        if self.tray and attempts:
+            self.root.after(250, lambda: self._settle_hidden_start(attempts - 1))
+        else:
+            self.root.iconify()
+
+
     def show_window(self):
+        self.refresh_due_count()  # Time has passed while the window was hidden.
         self.root.deiconify()
         self.root.lift()
         try:
@@ -182,11 +193,11 @@ class WindowController:
             return
         try:
             menu = pystray.Menu(
-                pystray.MenuItem("Відкрити налаштування",
+                pystray.MenuItem(lambda _item: tr_ui("Відкрити налаштування"),
                                  lambda icon, item: self.events.put(as_event(("tray", "show"))), default=True),
-                pystray.MenuItem("Пауза / продовжити",
+                pystray.MenuItem(lambda _item: tr_ui("Пауза / продовжити"),
                                  lambda icon, item: self.events.put(as_event(("tray", "pause")))),
-                pystray.MenuItem("Вийти", lambda icon, item: self.events.put(as_event(("tray", "quit")))))
+                pystray.MenuItem(lambda _item: tr_ui("Вийти"), lambda icon, item: self.events.put(as_event(("tray", "quit")))))
             self.tray = pystray.Icon("WordLookup", make_tray_icon(), APP_NAME, menu)
             self.tray.run_detached()
         except Exception as e:

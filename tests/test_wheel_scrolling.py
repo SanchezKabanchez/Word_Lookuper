@@ -31,7 +31,7 @@ def top_control(app, panel, widget_type, **options):
     return widget
 
 
-@pytest.mark.parametrize("index", range(4))
+@pytest.mark.parametrize("index", range(6))
 def test_wheel_over_buttons_scrolls_each_active_tab_only(app, index):
     panels = [app.root.nametowidget(path) for path in app.notebook.tabs()]
     panel = panels[index]

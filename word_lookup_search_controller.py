@@ -5,6 +5,7 @@ import sys
 import threading
 import time
 import pyperclip
+from word_lookup_i18n import _ as tr_ui, words
 from word_lookup_theme import (AUDIO_OK, TRAY_OK)
 from word_lookup_models import (as_event)
 from word_lookup_profiles import profile_worker
@@ -29,26 +30,37 @@ class SearchController:
         """Перевірка йде у фоновому потоці — tesseract_ready() запускає subprocess,
         і навіть із тайм-аутом краще не тримати на цьому головний потік Tk."""
         self.ocr.engine_cache["t"] = 0.0
-        self.ocr_var.set("Перевіряю…")
+        self.ocr_var.set(tr_ui("Перевіряю…"))
 
         def work():
             t, r = self.ocr.tesseract_ready(), self.ocr.rapid_ready()
-            txt = (f"Tesseract: {'✓ знайдено' if t else '✗ не знайдено'}    "
-                   f"RapidOCR: {'✓ встановлено' if r else '✗ не встановлено'}")
+            txt = (f"Tesseract: {tr_ui('✓ знайдено') if t else tr_ui('✗ не знайдено')}    "
+                   f"RapidOCR: {tr_ui('✓ встановлено') if r else tr_ui('✗ не встановлено')}")
             if not getattr(sys, "frozen", False):
                 txt += f"\nPython: {sys.executable}"
             if not t and not r:
-                txt += f"\nПотрібен хоча б один рушій. {install_hint('rapidocr-onnxruntime')}"
+                txt += tr_ui("\n"
+                             "Потрібен хоча б один рушій. {hint}").format(
+                           hint=install_hint('rapidocr-onnxruntime'))
             self.events.put(as_event(("ocr_status", txt)))
+            self.events.put(as_event(("ocr_problem", "" if t or r else
+                tr_ui("⚠ Розпізнавання тексту недоступне. Подробиці — на вкладці «Додатково»."))))
         threading.Thread(target=work, daemon=True).start()
 
 
-    def test_lookup(self):
-        self._lookup_profile = {}
-        word = self.providers.correct_ocr_word(self.ocr.clean_word(self.test_var.get().strip())[0])
-        if not word:
+    def test_lookup(self, text=None, widget=None):
+        """Look up what the user typed: one word as a full card, a phrase as its translation."""
+        self._lookup_profile, self.pause_note = {}, ""
+        text = " ".join((self.test_var.get() if text is None else text).split())[:1500]
+        if not text:
             return
-        e = self.test_entry
+        if not re.search("[A-Za-z]", text):
+            self.toast(tr_ui("Введи англійське слово або речення"), timeout=4)
+            return
+        word = text.strip(STRIP_CHARS).replace("’", "'")
+        if not WORD_RE.fullmatch(word):
+            word = ""
+        e = widget or self.test_entry
         anchor = (e.winfo_rootx(), e.winfo_rooty(), e.winfo_rootx() + e.winfo_width(),
                   e.winfo_rooty() + e.winfo_height())
         token = self._new_token()
@@ -62,10 +74,14 @@ class SearchController:
                     self.events.put(as_event(("show", partial_card, None, anchor, _t)))
 
             try:
-                card, showed_partial = self.providers.build_word_card_fast(word, on_partial)
+                if word:
+                    with manual_word_scope():  # Typed letters are not an OCR mistake.
+                        card, showed_partial = self.providers.build_word_card_fast(word, on_partial)
+                else:
+                    card, showed_partial = self.providers.text_card(text, self.providers.translate_text(text)), False
             except Exception as ex:
                 if token == self.active_token:
-                    self.post_lookup(token, "toast", f"Помилка: {ex}")
+                    self.post_lookup(token, "toast", tr_ui("Помилка: {error}").format(error=ex))
                 return
             if token != self.active_token:
                 return
@@ -80,7 +96,8 @@ class SearchController:
         """Через 3 с робить знімок навколо курсора й показує, що бачить OCR."""
         def work():
             for n in (3, 2, 1):
-                self.events.put(as_event(("toast", f"Діагностика OCR: наведи курсор на текст… {n}")))
+                self.events.put(as_event(("toast", tr_ui("Діагностика OCR: наведи курсор на текст… {count}").format(
+                                                       count=n))))
                 time.sleep(1)
             x, y = self.ms.position
             dbg, hit, err = {}, None, None
@@ -90,7 +107,7 @@ class SearchController:
                 err = str(e)
             except Exception as e:
                 self.logger.exception()
-                err = f"Помилка: {type(e).__name__}: {e}"
+                err = tr_ui("Помилка: {kind}: {error}").format(kind=type(e).__name__, error=e)
             dbg["time"] = self.ocr.last["time"]
             self.events.put(as_event(("diag", diag_report(self.settings, dbg, hit, err, (x, y)))))
         threading.Thread(target=work, daemon=True).start()
@@ -98,7 +115,7 @@ class SearchController:
 
     def diagnose_dict(self):
         """Перевіряє переклад і dictionaryapi.dev на слові 'hello' окремо один від одного."""
-        self.events.put(as_event(("dict_diag", "Перевіряю…")))
+        self.events.put(as_event(("dict_diag", tr_ui("Перевіряю…"))))
 
         def work():
             lines = []
@@ -106,39 +123,47 @@ class SearchController:
             t0 = time.time()
             try:
                 main, groups, name = self.providers.translate_with_fallback("hello", "en", True)
-                lines.append(f"✓ Переклад ({name}): {time.time() - t0:.1f} с — "
-                             f"«{main}»" + (f", {len(groups)} груп" if groups else ""))
+                lines.append(tr_ui("✓ Переклад ({name}): {seconds:.1f} с — «{main}»").format(
+                                 name=name, seconds=time.time() - t0, main=main) + (tr_ui(", {count} груп").format(count=len(groups)) if groups else ""))
             except Exception as e:
-                lines.append(f"✗ Переклад: {type(e).__name__}: {e}")
+                lines.append(tr_ui("✗ Переклад: {kind}: {error}").format(kind=type(e).__name__, error=e))
 
             t0 = time.time()
             try:
                 info = self.providers._freedictionary_lookup("hello")
                 dt = time.time() - t0
                 if info["meanings"]:
-                    lines.append(f"✓ dictionaryapi.dev: {dt:.1f} с — знайдено "
-                                 f"{len(info['meanings'])} значень, транскрипція "
-                                 f"«{info['phonetic'] or '—'}»")
+                    lines.append(tr_ui("✓ dictionaryapi.dev: {dt:.1f} с — знайдено {count} значень, "
+                                       "транскрипція «{phonetic}»").format(
+                                     dt=dt, count=len(info['meanings']), phonetic=info['phonetic'] or '—'))
                 else:
-                    lines.append(f"✗ dictionaryapi.dev: відповів за {dt:.1f} с, але без даних")
+                    lines.append(tr_ui("✗ dictionaryapi.dev: відповів за {dt:.1f} с, але без даних").format(
+                                     dt=dt))
             except Exception as e:
-                lines.append(f"✗ dictionaryapi.dev: {time.time() - t0:.1f} с — {e}")
+                lines.append(tr_ui("✗ dictionaryapi.dev: {seconds:.1f} с — {error}").format(
+                                 seconds=time.time() - t0, error=e))
 
             t0 = time.time()
             try:
                 info2 = self.providers.datamuse_dictionary("hello")
                 dt = time.time() - t0
                 if info2["meanings"]:
-                    lines.append(f"✓ Datamuse (резервне джерело): {dt:.1f} с — знайдено "
-                                 f"{len(info2['meanings'])} значень")
+                    lines.append(tr_ui("✓ Datamuse (резервне джерело): {dt:.1f} с — знайдено {count} "
+                                       "значень").format(
+                                     dt=dt, count=len(info2['meanings'])))
                 else:
-                    lines.append(f"✗ Datamuse (резервне джерело): відповів за {dt:.1f} с, без даних")
+                    lines.append(tr_ui("✗ Datamuse (резервне джерело): відповів за {dt:.1f} с, без даних").format(
+                                     dt=dt))
             except Exception as e:
-                lines.append(f"✗ Datamuse (резервне джерело): {time.time() - t0:.1f} с — {e}")
+                lines.append(tr_ui("✗ Datamuse (резервне джерело): {seconds:.1f} с — {error}").format(
+                                 seconds=time.time() - t0, error=e))
 
-            if not info["meanings"] and not info2["meanings"]:
-                lines.append("Обидва джерела визначень недоступні — лишиться тільки переклад. "
-                             "Спробуй ще раз пізніше або зміни мережу (VPN/мобільний інтернет).")
+            local = self.providers.local_dictionary("hello")
+            lines.append(tr_ui("✓ Локальний словник WordNet: працює без інтернету") if local["meanings"] else
+                         tr_ui("✗ Локальний словник WordNet: вимкнено або не встановлено"))
+            if not info["meanings"] and not info2["meanings"] and not local["meanings"]:
+                lines.append(tr_ui("Жодне джерело визначень не працює — лишиться тільки переклад. "
+                             "Спробуй ще раз пізніше або зміни мережу (VPN/мобільний інтернет)."))
             self.events.put(as_event(("dict_diag", "\n".join(lines))))
         threading.Thread(target=work, daemon=True).start()
 
@@ -188,7 +213,8 @@ class SearchController:
                         self.events.put(as_event(("update", token, word, card)))
             except Exception:
                 self.logger.exception("Повторний пошук слова")
-                self.post_lookup(token, "toast", f"Не вдалося знайти «{word}». Спробуй ще раз.")
+                self.post_lookup(token, "toast", tr_ui("Не вдалося знайти «{word}». Спробуй ще раз.").format(
+                                                     word=word))
         def run():
             with manual_word_scope(), network_scope(lambda: token != self.active_token):
                 work()
@@ -237,15 +263,16 @@ class SearchController:
         except Exception as e:
             self.logger.exception()
             if not stale():
-                self.post_lookup(token, "toast", f"Помилка: {type(e).__name__}: {e}")
+                self.post_lookup(token, "toast", tr_ui("Помилка: {kind}: {error}").format(
+                                                     kind=type(e).__name__, error=e))
             return
         if hit is None:
             n = self.ocr.last["count"]
             self.logger.write(f"Слово не знайдено (OCR розпізнав слів: {n})")
             if not stale():
-                self.post_lookup(token, "toast", "OCR не бачить тексту тут — спробуй «Діагностика OCR»"
+                self.post_lookup(token, "toast", tr_ui("OCR не бачить тексту тут — спробуй «Діагностика OCR»")
                             if n == 0 else
-                            f"Курсор не на слові (OCR бачить {n} слів поруч)")
+                            tr_ui("Курсор не на слові (OCR бачить поруч {words})").format(words=words(n)))
             return
         if stale():  # поки йшло розпізнавання, користувач уже перейшов до іншого слова
             return
@@ -298,12 +325,13 @@ class SearchController:
         except Exception as e:
             self.logger.exception()
             if not stale():
-                self.post_lookup(token, "toast", f"Помилка: {type(e).__name__}: {e}")
+                self.post_lookup(token, "toast", tr_ui("Помилка: {kind}: {error}").format(
+                                                     kind=type(e).__name__, error=e))
             return
         if not words:
             if not stale():
-                self.post_lookup(token, "toast", "У рамці не знайдено тексту" if self.ocr.last["count"] == 0
-                            else "У рамці немає розпізнаного тексту — виділи трохи ширше")
+                self.post_lookup(token, "toast", tr_ui("У рамці не знайдено тексту") if self.ocr.last["count"] == 0
+                            else tr_ui("У рамці немає розпізнаного тексту — виділи трохи ширше"))
             return
         if stale():
             return
@@ -339,10 +367,10 @@ class SearchController:
                     self.events.put(as_event(("show", card, None, (x0, y0, x1, y1), token)))
             else:
                 if not stale():
-                    self.post_lookup(token, "toast", "У рамці немає англійського тексту")
+                    self.post_lookup(token, "toast", tr_ui("У рамці немає англійського тексту"))
         except Exception as e:
             if not stale():
-                self.post_lookup(token, "toast", f"Помилка перекладу: {e}")
+                self.post_lookup(token, "toast", tr_ui("Помилка перекладу: {error}").format(error=e))
 
 
     @cancellable_lookup
@@ -351,10 +379,16 @@ class SearchController:
         def stale():
             return token != self.active_token
 
-        text = self._copy_selection()
+        try:
+            text = self._copy_selection()
+        except Exception as error:  # Another program holds the clipboard.
+            self.logger.exception()
+            if not stale():
+                self.post_lookup(token, "toast", tr_ui("Буфер обміну недоступний: {error}").format(error=error))
+            return
         if not text:
             if not stale():
-                self.post_lookup(token, "toast", "Нічого не виділено")
+                self.post_lookup(token, "toast", tr_ui("Нічого не виділено"))
             return
         text = " ".join(text.split())[:1500]
         anchor = (x, y, x, y)
@@ -375,7 +409,7 @@ class SearchController:
                 card = self.providers.text_card(text, self.providers.translate_text(text))
         except Exception as e:
             if not stale():
-                self.post_lookup(token, "toast", f"Помилка перекладу: {e}")
+                self.post_lookup(token, "toast", tr_ui("Помилка перекладу: {error}").format(error=e))
             return
         if not stale():
             self.events.put(as_event(("show", card, None, anchor, token)))
@@ -403,12 +437,12 @@ class SearchController:
                         width, height = root.winfo_screenwidth(), root.winfo_screenheight()
                     frozen = self.ocr._grab(sx, sy, sx + width, sy + height)[:3]
                     if not self._after_capture_pause():
-                        self.toast("Не підтверджено відновлення гри — перевір журнал", timeout=8)
+                        self.toast(tr_ui("Не підтверджено відновлення гри — перевір журнал"), timeout=8)
                         return
                 except Exception as error:
                     self._resume_game()
                     self.logger.exception("Стоп-кадр для пошуку під курсором")
-                    self.toast(f"Не вдалося зробити стоп-кадр: {error}", timeout=8)
+                    self.toast(tr_ui("Не вдалося зробити стоп-кадр: {error}").format(error=error), timeout=8)
                     return
         else:
             # Clipboard copying needs the source app running and never pauses it.
@@ -420,7 +454,18 @@ class SearchController:
         except Exception:
             self._resume_game()
             self.logger.exception("Запуск пошуку")
-            self.toast("Не вдалося запустити пошук", timeout=8)
+            self.toast(tr_ui("Не вдалося запустити пошук"), timeout=8)
+
+
+    def copy_card_translation(self, card):
+        text = self.library._card_primary_translation(card)
+        if not text:
+            return
+        try:
+            pyperclip.copy(text)
+            self.toast(tr_ui("Переклад скопійовано"))
+        except Exception as error:
+            self.toast(tr_ui("Буфер обміну недоступний: {error}").format(error=error))
 
 
     def do_action(self, name):
@@ -444,9 +489,11 @@ class SearchController:
             self.start_region_select()
         elif name == "free_cursor":
             self.start_free_cursor()
+        elif name == "toggle_game_pause":
+            self.toggle_game_pause()
         elif name == "unlock_cursor":
-            self.toast("Курсор відкріплено" if platform.release_cursor_clip()
-                       else "Не вдалося (працює лише на Windows)")
+            self.toast(tr_ui("Курсор відкріплено") if platform.release_cursor_clip()
+                       else tr_ui("Не вдалося (працює лише на Windows)"))
         elif name == "translate_selection":
             self._start_lookup("selection")
         elif name == "speak":
@@ -455,11 +502,11 @@ class SearchController:
             if audios and AUDIO_OK:
                 self.providers.play_audio(audios[0][1])
             else:
-                self.toast(f"Озвучення недоступне: бракує pygame. {install_hint('pygame')}" if not AUDIO_OK else "Немає озвучення")
+                self.toast(tr_ui("Озвучення недоступне: бракує pygame. {hint}").format(
+                               hint=install_hint('pygame')) if not AUDIO_OK else tr_ui("Немає озвучення"))
         elif name == "copy_translation":
             if self.last_card:
-                pyperclip.copy(self.last_card["translation"])
-                self.toast("Переклад скопійовано")
+                self.copy_card_translation(self.last_card)
         elif name == "close_popup":
             self.dismiss_lookup()
 

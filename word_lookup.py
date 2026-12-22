@@ -132,13 +132,13 @@ def diag_report(dbg, hit, err, pos):
 
 
 class App(Application):
-    def __init__(self, instance=None):
+    def __init__(self, instance=None, *, start_hidden=False, first_run=False):
         super().__init__(settings=_settings, cache=_cache, library=_library, providers=_providers,
             ocr=_ocr, anki=_anki, logger=_app_log, diagnostics=_diagnostics, support=_support,
-            events=events, instance=instance)
+            events=events, instance=instance, start_hidden=start_hidden, first_run=first_run)
 
 
-def main(instance=None, *, startup_started=None):
+def main(instance=None, *, startup_started=None, start_hidden=False):
     global cfg
     started = time.perf_counter() if startup_started is None else startup_started
     imported = time.perf_counter()
@@ -151,6 +151,9 @@ def main(instance=None, *, startup_started=None):
             instance.request_activation()
             return
         install_exception_hooks(_app_log)
+        # Checked before anything is written; an older profile must not see the guide.
+        first_run = not start_hidden and not any(os.path.exists(path) for path in (
+            config_path(), _library._saved_words_path(), _cache._cache_path()))
         cfg = _settings.load_config()
         _settings.data = cfg
         for recovery_status in recover_paused_games():
@@ -161,7 +164,7 @@ def main(instance=None, *, startup_started=None):
         log(f"Запуск Word Lookup {__version__}: {sys.platform}, Python {sys.version.split()[0]}")
         _cache.load_card_cache()
         cached = time.perf_counter()
-        application = App(instance=instance)
+        application = App(instance=instance, start_hidden=start_hidden, first_run=first_run)
         reported = False
         def report_ready(event):
             nonlocal reported
@@ -173,7 +176,8 @@ def main(instance=None, *, startup_started=None):
                         f"налаштування/відновлення {configured - imported:.3f}, "
                         f"кеш {cached - configured:.3f}")
                 application.root.after_idle(record)
-        application.root.bind("<Map>", report_ready, add=True)
+        if application.root.state() != "withdrawn":
+            application.root.bind("<Map>", report_ready, add=True)
         if _settings.notice:
             application.toast(_settings.notice, timeout=8)
         application.run()
@@ -184,7 +188,7 @@ def main(instance=None, *, startup_started=None):
 _COMPAT_BINDINGS = {}
 expose(globals(), _COMPAT_BINDINGS, _settings, ('load_config', 'save_config', '_key_digest'))
 expose(globals(), _COMPAT_BINDINGS, _cache, ('_cache_path', 'load_card_cache', 'cache_disk_kb', 'save_card_cache', 'clear_card_cache', 'cached_word_card', '_clean_context', '_cache_key', '_cache_word_card', '_dictionary_required', '_dictionary_fetch_enabled', '_dictionary_sources', '_cached_card_for_lookup'))
-expose(globals(), _COMPAT_BINDINGS, _library, ('_saved_words_path', '_file_revision', '_read_saved_file', 'read_saved_words_file', 'saved_words_error', 'load_saved_words', 'reload_saved_words', '_adopt_saved_words', '_remember_saved_revision', '_preserve_before_restore', 'restore_saved_words', '_saved_backups', '_backup_image_names', 'context_image_in_use', '_prune_saved_backups', '_write_saved_words', 'saved_entry', '_entry_complete', 'is_word_saved', '_card_example', '_card_definition', '_clean_sentence', '_anki_tag', '_common_prefix', 'align_word_span', 'split_around_word', '_first_definition_text', '_card_primary_translation', 'primary_translations', 'add_saved_word', 'remove_saved_word', 'filter_saved_words', 'saved_word_card', 'update_saved_entry', 'merge_saved_enrichments', 'review_due', 'record_review', 'context_image_path', 'save_context_image', 'context_photo'))
+expose(globals(), _COMPAT_BINDINGS, _library, ('_saved_words_path', '_file_revision', '_read_saved_file', 'read_saved_words_file', 'saved_words_error', 'load_saved_words', 'reload_saved_words', '_adopt_saved_words', '_remember_saved_revision', '_preserve_before_restore', 'restore_saved_words', '_saved_backups', '_backup_image_names', 'context_image_in_use', '_prune_saved_backups', '_write_saved_words', 'saved_entry', '_entry_complete', 'is_word_saved', '_card_example', '_card_definition', '_clean_sentence', '_anki_tag', '_common_prefix', 'align_word_span', 'split_around_word', '_first_definition_text', '_card_primary_translation', 'primary_translations', 'add_saved_word', 'remove_saved_word', 'filter_saved_words', 'saved_word_card', 'update_saved_entry', 'merge_saved_enrichments', 'review_due', 'record_review', 'review_previews', 'context_image_path', 'save_context_image', 'context_photo'))
 _COMPAT_BINDINGS['cfg'] = [(_settings, 'data')]
 _COMPAT_BINDINGS['atomic_json_write'] = [(_settings, 'writer')]
 _COMPAT_BINDINGS['_credential_state'] = [(_settings, 'credential_state')]
@@ -199,7 +203,7 @@ _COMPAT_BINDINGS['_cache_new'] = [(_cache, 'new_count')]
 _COMPAT_BINDINGS['_card_cache_generation'] = [(_cache, 'generation')]
 _COMPAT_BINDINGS['_saved_words'] = [(_library, 'words')]
 _COMPAT_BINDINGS['_saved_words_state'] = [(_library, 'state')]
-expose(globals(), _COMPAT_BINDINGS, _providers, ('_target_language', 'pos_name', 'network_allowed', '_remote_get', '_remote_post', '_http_json', '_max_tr', '_p_gtx', '_p_chrome', '_p_deep', '_chunks', '_p_mymemory', '_p_argos', 'provider_cooldown', 'set_provider_cooldown', 'clear_provider_cooldown', 'translate_with_fallback', 'correct_ocr_word', 'base_form_candidates', '_datamuse_get', 'datamuse_dictionary', '_freedictionary_lookup', '_datamuse_spellcheck', '_looks_like_form_of', 'english_dictionary', '_english_lookup', '_deepl_configured', '_deepl_active', '_deepl_base', '_deepl_headers', 'deepl_translate', 'deepl_usage', '_try_deepl', 'translate_text', 'clean_hud_line', 'text_card', '_google_word', '_translate_word', 'build_word_card', 'build_word_card_fast', 'play_audio'))
+expose(globals(), _COMPAT_BINDINGS, _providers, ('_target_language', 'pos_name', 'network_allowed', '_remote_get', '_remote_post', '_http_json', '_max_tr', '_p_gtx', '_p_chrome', '_p_deep', '_chunks', '_p_mymemory', '_p_argos', 'provider_cooldown', 'set_provider_cooldown', 'clear_provider_cooldown', 'translate_with_fallback', 'correct_ocr_word', 'base_form_candidates', '_datamuse_get', 'datamuse_dictionary', '_freedictionary_lookup', '_datamuse_spellcheck', '_looks_like_form_of', 'english_dictionary', '_english_lookup', '_deepl_configured', '_deepl_active', '_deepl_base', '_deepl_headers', 'deepl_translate', 'deepl_usage', '_try_deepl', 'translate_text', 'local_dictionary', 'clean_hud_line', 'text_card', '_google_word', '_translate_word', 'build_word_card', 'build_word_card_fast', 'play_audio'))
 expose(globals(), _COMPAT_BINDINGS, _ocr, ('_default_tesseract', '_configure_tesseract_cmd', 'tesseract_ready', 'rapid_ready', 'pick_engine', '_pick_engine_uncached', 'ocr_tesseract', '_char_w', 'split_line_words', '_speed_up_rapid', '_rapid_engine', '_line_gaps', '_gap_segments', '_ctc_words', 'ocr_rapid', 'pick_word', 'clean_word', '_grab', '_attempts', '_run_ocr', '_find_word_gap', '_reocr_crop', '_split_merged_word', '_find_word_at', 'find_word_at', 'cluster_lines', 'ocr_region', '_ends_sentence', '_sentence_around', '_ocr_wide', '_pick_anchor', 'find_sentence', '_sentence_from_words', 'ocr_settings'))
 expose(globals(), _COMPAT_BINDINGS, _anki, ('_snapshot_entries', '_anki_field', '_anki_back', 'export_anki_txt', '_needs_enrich', 'enrich_entry', 'enrich_entries', 'apkg_available', '_emphasize', '_anki_html_fields', '_entry_tag', '_anki_identity', 'anki_call', '_upgrade_anki_tts', 'sync_anki_entries', 'export_anki_apkg'))
 _COMPAT_BINDINGS['SESSION'] = [(_providers, 'session')]

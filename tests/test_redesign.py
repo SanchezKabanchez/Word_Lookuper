@@ -6,17 +6,18 @@ import threading
 import pytest
 
 import word_lookup as w
+import word_lookup_design as design
 
 
 def test_dark_yellow_app_and_library_keep_editable_fields(app, card):
-    assert app.root.cget("background") == "#111318"
+    assert app.root.cget("background") == design.BG
     w.add_saved_word(card)
     app.open_saved_words()
     app.show_saved_details(card["word"])
     app.root.update()
-    assert app.library_title.get() == "Бібліотека · 1 слів"
+    assert app.library_title.get() == "Бібліотека · 1 слово"
     assert set(app.editor_fields) >= {"translation", "definition", "notes", "context"}
-    assert app.editor_fields["notes"].cget("background") == "#1d2029"
+    assert app.editor_fields["notes"].cget("background") == design.BG
     assert app.saved_tree.item(app._saved_tree_id(card["word"]), "values")[-1] == card["source"]
 
 

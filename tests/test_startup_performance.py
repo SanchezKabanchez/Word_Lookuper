@@ -21,7 +21,7 @@ def run(app):
             assert app.root.winfo_ismapped()
             assert app.manager.listener.running
             assert app.mouse_listener.running
-            assert app.notebook.index('end') == 4
+            assert app.notebook.index('end') == 6
             print('startup-ready-without-unused-runtimes', flush=True)
         finally:
             app.quit()
