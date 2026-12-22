@@ -1,4 +1,4 @@
-# Word Lookup 8.10.0
+# Word Lookup 8.11.0
 
 [Українською](README.md)
 
@@ -30,8 +30,8 @@ Use the **Borderless window** mode in the game; the card may not appear over a f
 All shortcuts can be changed on the “Keys and mouse” tab.
 
 **Gamepad** (Xbox and compatible): L3 + R3 freezes the frame, the D-pad or the left stick chooses a word, A opens the
-card, B closes it. The buttons can be changed on the same tab. DualShock and DualSense work through Steam Input or
-DS4Windows. The game receives the same presses, so a gamepad is more convenient with the game pause on.
+card, B closes it. The buttons can be changed on the same tab. DualSense and DualShock 4 work directly,
+by cable or Bluetooth: ✕ opens the card, ○ closes it. The game receives the same presses, so a gamepad is more convenient with the game pause on.
 
 **Reviews:** “Review words” takes the words that are due. Answer 1 again, 2 hard, 3 good or 4 easy; each button shows
 when the word returns.

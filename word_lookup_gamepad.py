@@ -1,24 +1,27 @@
-"""Gamepad input through XInput, a part of Windows; the decisions do not depend on the device."""
+"""What gamepad buttons mean. The devices themselves are in word_lookup_gamepad_devices."""
 from __future__ import annotations
 
 import logging
 import sys
 import threading
 import time
-from typing import Any, Iterable
+from typing import Any
 
 from word_lookup_i18n import N_, _ as tr_ui
 
 log_exc = logging.getLogger(__name__).exception
 
-# Bits of XINPUT_GAMEPAD.wButtons; triggers are analogue and are added by the reader.
-MASKS = {"up": 0x0001, "down": 0x0002, "left": 0x0004, "right": 0x0008, "start": 0x0010, "back": 0x0020,
-         "l3": 0x0040, "r3": 0x0080, "lb": 0x0100, "rb": 0x0200, "a": 0x1000, "b": 0x2000, "x": 0x4000, "y": 0x8000}
-ORDER = ("back", "start", "lb", "rb", "lt", "rt", "l3", "r3", "up", "down", "left", "right", "a", "b", "x", "y")
+# Xbox names stand for the same places on every gamepad; "touch" and "mute" exist only on PlayStation ones.
+ORDER = ("touch", "mute", "back", "start", "lb", "rb", "lt", "rt", "l3", "r3", "up", "down", "left", "right", "a", "b", "x", "y")
 DIRECTIONS = ("up", "down", "left", "right")
-PRETTY = {"back": "View", "start": "Menu", "up": "↑", "down": "↓", "left": "←", "right": "→"}
+PRETTY = {"back": "View", "start": "Menu", "up": "↑", "down": "↓", "left": "←", "right": "→",
+          "touch": N_("Тачпад"), "mute": "Mute"}
+PLAYSTATION = {"a": "✕", "b": "○", "x": "□", "y": "△", "lb": "L1", "rb": "R1", "lt": "L2", "rt": "R2",
+               "back": "Create", "start": "Options"}
+XBOX, DUALSENSE, DUALSHOCK = "Xbox", "DualSense", "DualShock 4"
 # Games rarely need these alone; any other single button would answer to ordinary play.
-ALONE = {"back", "l3", "r3"}
+ALONE = {"back", "l3", "r3", "touch", "mute"}
+_shown = {"device": XBOX}
 
 PAD_ACTIONS = (
     ("select_region", N_("Вибрати слово на стоп-кадрі")),
@@ -43,10 +46,18 @@ def combination(buttons) -> str:
     return "+".join(name for name in ORDER if name in buttons)
 
 
+def show_names_of(device: str) -> None:
+    """Name the buttons as they are marked on this gamepad."""
+    _shown["device"] = device
+
+
 def pretty(combo: str) -> str:
     if not combo:
         return tr_ui("— не задано —")
-    return " + ".join(PRETTY.get(name, name.upper()) for name in combo.split("+"))
+    names = PRETTY if _shown["device"] == XBOX else {**PRETTY, **PLAYSTATION}
+    if _shown["device"] == DUALSHOCK:
+        names["back"] = "Share"
+    return " + ".join(tr_ui(names.get(name, name.upper())) for name in combo.split("+"))
 
 
 def problem(group: str, combo: str) -> str:
@@ -57,7 +68,8 @@ def problem(group: str, combo: str) -> str:
             return tr_ui("Тут потрібна одна кнопка, а не комбінація.")
         return tr_ui("Хрестовина вже вибирає слово. Обери іншу кнопку.") if combo in DIRECTIONS else ""
     if len(buttons) == 1 and combo not in ALONE:
-        return tr_ui("Ця кнопка потрібна в грі. Обери комбінацію з двох або більше кнопок, наприклад LB + View.")
+        return tr_ui("Ця кнопка потрібна в грі. Обери комбінацію з двох або більше кнопок, наприклад {example}.").format(
+            example=pretty("back+lb"))
     return ""
 
 
@@ -194,59 +206,6 @@ class PadInput:
         return [("move", (dx, dy))] if dx or dy else []
 
 
-class XInput:
-    """All connected controllers as one; None while there is none."""
-
-    LIBRARIES = ("xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll")
-    SEARCH_AGAIN = 4.0  # Asking about an empty slot is slow, so do it rarely.
-    TRIGGER = 100
-
-    def __init__(self):
-        import ctypes
-
-        class Gamepad(ctypes.Structure):
-            _fields_ = [("buttons", ctypes.c_uint16), ("lt", ctypes.c_uint8), ("rt", ctypes.c_uint8),
-                        ("lx", ctypes.c_int16), ("ly", ctypes.c_int16), ("rx", ctypes.c_int16), ("ry", ctypes.c_int16)]
-
-        class State(ctypes.Structure):
-            _fields_ = [("packet", ctypes.c_uint32), ("pad", Gamepad)]
-
-        library = None
-        for name in self.LIBRARIES:
-            try:
-                # 0x800: only from the Windows system folder.
-                library = getattr(ctypes, "WinDLL")(name, winmode=0x800)
-                break
-            except OSError:
-                continue
-        if library is None:
-            raise OSError("XInput is not available")
-        self._get = library.XInputGetState
-        self._get.argtypes, self._get.restype = [ctypes.c_uint32, ctypes.POINTER(State)], ctypes.c_uint32
-        self._state, self._reference = State(), ctypes.byref
-        self._connected, self._search_at = set(), 0.0
-
-    def read(self):
-        now = time.monotonic()
-        slots: Iterable[int] = tuple(self._connected)
-        if now >= self._search_at:
-            slots, self._search_at = range(4), now + self.SEARCH_AGAIN
-        buttons: set[str] = set()
-        stick = (0.0, 0.0)
-        for slot in slots:
-            if self._get(slot, self._reference(self._state)):
-                self._connected.discard(slot)
-                continue
-            self._connected.add(slot)
-            pad = self._state.pad
-            buttons.update(name for name, mask in MASKS.items() if pad.buttons & mask)
-            buttons.update(name for name, value in (("lt", pad.lt), ("rt", pad.rt)) if value >= self.TRIGGER)
-            x, y = pad.lx / 32768, pad.ly / 32768
-            if x * x + y * y > stick[0] ** 2 + stick[1] ** 2:
-                stick = (x, y)
-        return (buttons, stick) if self._connected else None
-
-
 def available() -> bool:
     return sys.platform.startswith("win")
 
@@ -256,10 +215,10 @@ class GamepadMonitor:
 
     IDLE, ACTIVE, ABSENT = 1 / 40, 1 / 80, 0.5
 
-    def __init__(self, on_event, mode, reader=XInput):
+    def __init__(self, on_event, mode, reader=None):
         self.on_event, self.mode, self.reader = on_event, mode, reader
         self.input, self.lock = PadInput(), threading.Lock()
-        self.connected = False
+        self.connected = ""  # The name of the gamepad.
         self._stop, self._thread = threading.Event(), None
 
     @property
@@ -280,7 +239,7 @@ class GamepadMonitor:
         self._stop.set()
         if self._thread is not None:
             self._thread.join(1.0)
-        self._thread, self.connected = None, False
+        self._thread, self.connected = None, ""
 
     def start_recording(self) -> None:
         with self.lock:
@@ -292,13 +251,19 @@ class GamepadMonitor:
                 self.input.stop_recording()
 
     def _run(self, stop):
+        device: Any = None
         try:
-            device = self.reader()
+            if self.reader is None:
+                from word_lookup_gamepad_devices import Gamepads
+                device = Gamepads()
+            else:
+                device = self.reader()
             while not stop.is_set():
                 state, mode = device.read(), self.mode()
-                if (state is not None) != self.connected:
-                    self.connected = state is not None
-                    self.on_event("state", self.connected)
+                name = "" if state is None else getattr(device, "name", XBOX)
+                if name != self.connected:
+                    self.connected = name
+                    self.on_event("state", name)
                 with self.lock:
                     buttons, stick = state or ((), (0.0, 0.0))
                     events = self.input.feed(buttons, stick, time.monotonic(), mode)
@@ -307,6 +272,9 @@ class GamepadMonitor:
                 stop.wait(self.ABSENT if state is None else self.ACTIVE if mode else self.IDLE)
         except Exception:
             log_exc("Геймпад")
-            self.connected = False
+            self.connected = ""
             if not stop.is_set():
-                self.on_event("state", False)
+                self.on_event("state", "")
+        finally:
+            if hasattr(device, "close"):
+                device.close()

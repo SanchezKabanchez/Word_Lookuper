@@ -46,11 +46,17 @@ class GamepadController:
         self.pad_status_var.set(
             tr_ui("Геймпад працює лише у Windows.") if not gamepad.available() else
             tr_ui("Геймпад вимкнено.") if not self.settings.data["gamepad"]["enabled"] else
-            tr_ui("Геймпад під'єднано.") if self.gamepad.connected else
+            tr_ui("Під'єднано: {name}.").format(name=self.gamepad.connected) if self.gamepad.connected else
             tr_ui("Геймпад не знайдено. Під'єднай його — програма помітить сама."))
 
     def handle_gamepad(self, kind, value):
         if kind == "state":
+            if not value:
+                self.finish_pad_record()
+            else:
+                self.logger.write(f"Геймпад: {value}")
+                gamepad.show_names_of(value)
+                self._show_pad_bindings()
             self._refresh_gamepad_status()
         elif kind in ("progress", "done"):
             self._handle_pad_record(kind, value)
@@ -70,7 +76,9 @@ class GamepadController:
                 self.free_cursor.key(name, False)
         elif self.popup:
             if key == "cancel":
-                self._handle(EscapePressed())
+                # In a running game this button is ordinary play; a pinned card must survive it.
+                if not self.popup.pinned or self._pad_owns_card():
+                    self._handle(EscapePressed())
             elif self._pad_owns_card():
                 if key == "speak":
                     self.do_action("speak")
@@ -149,5 +157,10 @@ class GamepadController:
         settings = self.settings.data["gamepad"]
         self.settings.save_config(self.settings.data)
         self.gamepad.configure(settings)
+        self._show_pad_bindings()
+
+    def _show_pad_bindings(self):
+        settings = self.settings.data["gamepad"]
         for (group, name), variable in self.pad_vars.items():
-            variable.set(gamepad.pretty(settings[group][name]))
+            if (group, name) != self.pad_recording:
+                variable.set(gamepad.pretty(settings[group][name]))

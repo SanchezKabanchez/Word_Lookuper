@@ -18,6 +18,7 @@ class CardCache:
         self.lock = threading.RLock()
         self.generation = 0
         self.new_count = 0
+        self.dictionary_resting = lambda: False
 
     def _target_language(self):
         return current_translation_language() or self.settings.data["languages"]["target"]
@@ -158,7 +159,8 @@ class CardCache:
         # dictionary sections must still be allowed to load their missing content.
         if card is not None and self._dictionary_fetch_enabled():
             if not card.get("_dictionary_complete", True):
-                return None
+                # While the online dictionary is known to be down, local definitions are the best answer.
+                return card if card.get("meanings") and self.dictionary_resting() else None
             previous_sources = card.get("_dictionary_sources")
             if previous_sources is not None and any(source not in previous_sources for source in self._dictionary_sources()):
                 return None

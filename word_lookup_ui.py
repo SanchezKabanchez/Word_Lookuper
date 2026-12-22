@@ -338,11 +338,17 @@ class Popup:
         if not parts:
             return
         font = tkfont.Font(family=FONT, size=self.fs + size, weight="bold" if bold else "normal")
-        char_px = max(1, font.measure("0"))
+        widths = design(self.win).text_widths(self.fs + size, bold)  # The same sentence is drawn up to four times.
+
+        def measure(text):
+            if text not in widths:
+                widths[text] = font.measure(text)
+            return widths[text]
+        char_px = max(1, measure("0"))
         chars = max(10, (self.cw - indent - self.margin) // char_px)
-        lines, used, space, limit = 1, 0, font.measure(" "), chars * char_px
+        lines, used, space, limit = 1, 0, measure(" "), chars * char_px
         for word in "".join(t for t, _ in parts).split():
-            width = font.measure(word)
+            width = measure(word)
             if used and used + space + width > limit:
                 lines, used = lines + 1, 0
             lines += max(0, (width - 1) // limit)  # A word longer than the line is broken by Tk.
@@ -1418,7 +1424,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
     def _build_gamepad_settings(self, f):
         d = design(f)
         card = section(f, tr_ui("Геймпад"),
-                       tr_ui("Xbox і сумісні. PlayStation — через Steam Input або DS4Windows. Гра бачить ті самі "
+                       tr_ui("Xbox, DualSense, DualShock 4 і сумісні — кабелем або через Bluetooth. Гра бачить ті самі "
                              "натискання, тому зручніше з паузою гри."))
         switch(card, tr_ui("Керувати пошуком із геймпада"),
                self._var(tk.BooleanVar, ("gamepad", "enabled"), after=self._gamepad_changed))

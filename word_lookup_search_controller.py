@@ -10,7 +10,7 @@ from word_lookup_theme import (AUDIO_OK, TRAY_OK)
 from word_lookup_models import (as_event)
 from word_lookup_profiles import profile_worker
 from wordlookup.network.budget import cancellable_lookup
-from wordlookup.network.budget import (network_job, network_scope)
+from wordlookup.network.budget import (LookupCancelled, network_job, network_scope)
 from word_lookup_lexicon import manual_word_scope
 from word_lookup_jobs import run_lookup_result
 import word_lookup_platform as platform
@@ -129,6 +129,7 @@ class SearchController:
                 lines.append(tr_ui("✗ Переклад: {kind}: {error}").format(kind=type(e).__name__, error=e))
 
             t0 = time.time()
+            self.providers.clear_provider_cooldown("dictionaryapi")
             try:
                 info = self.providers._freedictionary_lookup("hello")
                 dt = time.time() - t0
@@ -211,6 +212,8 @@ class SearchController:
                     card["def_tr_pending"] = False
                     if token == self.active_token:
                         self.events.put(as_event(("update", token, word, card)))
+            except LookupCancelled:
+                return  # The user has moved on: not an error.
             except Exception:
                 self.logger.exception("Повторний пошук слова")
                 self.post_lookup(token, "toast", tr_ui("Не вдалося знайти «{word}». Спробуй ще раз.").format(

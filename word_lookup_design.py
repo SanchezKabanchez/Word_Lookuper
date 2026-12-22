@@ -223,7 +223,7 @@ class Design:
 
     def __init__(self, root):
         # Styles belong here, before the widgets: a style added later makes Tk recompute every widget.
-        self.root, self.images, self.themes = root, {}, set()
+        self.root, self.images, self.themes, self._widths = root, {}, set(), {}
         self.scale = min(3.0, max(1.0, root.winfo_fpixels("1i") / 96))
         root._word_lookup_design = self
         self._styles()
@@ -235,6 +235,13 @@ class Design:
         if data not in self.images:
             self.images[data] = tk.PhotoImage(master=self.root, data=data)
         return self.images[data]
+
+    def text_widths(self, size, bold):
+        """Measured widths of words in the interface font: {word: pixels}, for the caller to fill."""
+        widths = self._widths.setdefault((size, bool(bold)), {})
+        if len(widths) > 5000:
+            widths.clear()
+        return widths
 
     def box(self, fill, border=None, radius=8, behind=SURFACE):
         """Opaque and with a large middle: Tk repeats the middle, and reads the screen for each translucent piece."""

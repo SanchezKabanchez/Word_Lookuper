@@ -99,13 +99,12 @@ def test_saved_words_keep_five_previous_versions_and_prune_unused_images(card):
 def test_backup_and_main_write_failures_preserve_saved_progress(card, monkeypatch, failed_destination):
     assert w.add_saved_word(card)
     previous = Path(w._saved_words_path()).read_bytes()
-    real_write = w.atomic_json_write
-    def fail_selected(path, data, **kwargs):
-        is_backup = Path(path).parent.suffix == ".backups"
-        if is_backup == (failed_destination == "backup"):
-            raise OSError("disk unavailable")
-        return real_write(path, data, **kwargs)
-    monkeypatch.setattr(w, "atomic_json_write", fail_selected)
+    def fail(*_args, **_kwargs):
+        raise OSError("disk unavailable")
+    if failed_destination == "backup":
+        monkeypatch.setattr(w.os, "fsync", fail)  # The copy exists by then and must be removed.
+    else:
+        monkeypatch.setattr(w, "atomic_json_write", fail)
     assert not w.remove_saved_word(card["word"])
     assert w.is_word_saved(card["word"])
     path = Path(w._saved_words_path())

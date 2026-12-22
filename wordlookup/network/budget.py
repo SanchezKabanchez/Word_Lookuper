@@ -184,7 +184,7 @@ class TranslationCache:
         fd, temporary = tempfile.mkstemp(prefix=".translation-cache-", dir=parent)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                json.dump(encode_translations(self._values), stream, ensure_ascii=False)
+                stream.write(json.dumps(encode_translations(self._values), ensure_ascii=False))
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, self._path)

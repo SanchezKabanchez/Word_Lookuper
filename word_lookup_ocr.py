@@ -279,13 +279,15 @@ class Ocr:
                 shot.width / (right - left), shot.height / (bottom - top))
 
 
-    def _attempts(self, engine, height_px=None):
+    def _attempts(self, engine, height_px=None, size=None):
         """Спроби OCR по черзі (назва, збільшення, інвертувати) — далі йдемо, лише якщо попередня не знайшла."""
         if engine == "tesseract":
             up = (clamp(self.ocr_settings()["upscale"], 1.0, 4.0) if height_px is None
                   else clamp(48 / max(height_px, 1), 1.0, 4.0))
             return [(tr_ui("звичайний"), up, False), (tr_ui("інвертований"), up, True)]
-        return [(tr_ui("звичайний"), 1.0, False), (tr_ui("інвертований"), 1.0, True), (tr_ui("збільшений"), 2.0, False)]
+        attempts = [(tr_ui("звичайний"), 1.0, False), (tr_ui("інвертований"), 1.0, True), (tr_ui("збільшений"), 2.0, False)]
+        # A full frame already reaches the size limit: "enlarged" would repeat the first attempt exactly.
+        return attempts[:2] if size and max(size) >= max_side(self.ocr_settings()) else attempts
 
 
     def _run_ocr(self, engine, img, up, invert):
@@ -391,7 +393,7 @@ class Ocr:
                          region=(left, top, right, bottom), shot=img.size)
         hit, hit_words = None, []
         try:
-            for name, up, invert in self._attempts(engine):
+            for name, up, invert in self._attempts(engine, size=img.size):
                 check_cancelled()
                 words = self._run_ocr(engine, img, up, invert)
                 self.last["count"] = max(self.last["count"], len(words))
@@ -464,7 +466,7 @@ class Ocr:
         tol = 3 * max(sx, 1.0)
         inside = []
         try:
-            for name, up, invert in self._attempts(engine, (y1 - y0) * sy):
+            for name, up, invert in self._attempts(engine, (y1 - y0) * sy, img.size):
                 check_cancelled()
                 words = self._run_ocr(engine, img, up, invert)
                 self.last["count"] = max(self.last["count"], len(words))

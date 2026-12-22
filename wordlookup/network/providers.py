@@ -6,6 +6,7 @@ import os
 import re
 import threading
 import time
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 from wordlookup.network.budget import (REQUEST_GATE, LookupCancelled, check_cancelled, scoped_task_until,
@@ -65,6 +66,8 @@ class Providers:
         self.cooldown_lock = threading.RLock()
         self.official = OfficialTranslators(lambda: settings.data, lambda *a, **k: self._remote_post(*a, **k), self._target_language)
         self.wordnet = WordNet()
+        self.cache.dictionary_resting = lambda: time.time() < self.provider_cooldown("dictionaryapi")[0]
+        self.audio_lock, self.audio_files, self.audio_turn = threading.Lock(), OrderedDict(), 0
         self.offline = OfflineTranslator(lambda: settings.data, check_cancelled)
         self.chain = (("Argos (локально)", self._p_argos), ("Google Cloud", self.official.google_cloud),
                       ("LibreTranslate", self.official.libre_translate), ("Google", self._p_gtx),
@@ -380,6 +383,9 @@ class Providers:
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
         if not self.network_allowed("dictionaryapi"):
             return empty
+        until, _limited = self.provider_cooldown("dictionaryapi")
+        if time.time() < until:  # It has just failed: do not make every next word wait for the same timeout.
+            raise RuntimeError(tr_ui("словник dictionaryapi.dev недоступний (перевірено: {errors})").format(errors=word))
         cands = self.base_form_candidates(word)[:3]
 
         def fetch(c):
@@ -439,6 +445,7 @@ class Providers:
             return {"base": cand, "phonetic": phonetic.strip("/ "),
                     "audios": chosen, "meanings": meanings}
         if errors:
+            self.set_provider_cooldown("dictionaryapi", (time.time() + 60, False))
             raise RuntimeError(tr_ui("словник dictionaryapi.dev недоступний (перевірено: {errors})").format(
                                    errors=', '.join(errors)))
         return empty
@@ -519,7 +526,8 @@ class Providers:
             return primary
         local = self.local_dictionary(word)
         if local["meanings"]:
-            return local
+            # After a failure the article has no audio: look it up online again next time.
+            return {**local, "_dictionary_complete": False} if err else local
         try:
             fallback = self.datamuse_dictionary(word)
         except LookupCancelled:
@@ -817,24 +825,63 @@ class Providers:
         return full, dictionary is not None
 
 
+    AUDIO_IDLE = 15.0
+
+
+    def _release_audio(self, pygame, turn):
+        """An open sound device costs CPU and keeps Windows from sleeping, so close it after the last word."""
+        quiet = time.monotonic()
+        if not pygame.mixer.get_init():
+            return
+        while time.monotonic() - quiet < self.AUDIO_IDLE:
+            time.sleep(0.25)
+            with self.audio_lock:
+                if turn != self.audio_turn:
+                    return
+                if pygame.mixer.music.get_busy():
+                    quiet = time.monotonic()
+        with self.audio_lock:
+            if turn == self.audio_turn:
+                pygame.mixer.quit()
+
+
     def play_audio(self, url: str) -> None:
         if not url or url == "preview" or not self.network_allowed("dictionaryapi"):
             return
 
-        def run():
-            try:
-                import pygame
+        with self.audio_lock:
+            self.audio_turn += 1
+            turn = self.audio_turn
+
+        def fetch():
+            with self.audio_lock:
+                data = self.audio_files.get(url)
+            if data is None:
                 response = self._remote_get(url, audio=True, timeout=8)
                 try:
                     response.raise_for_status()
                     data = response.content
                 finally:
                     response.close()
-                if not pygame.mixer.get_init():
-                    pygame.mixer.init()
-                pygame.mixer.music.load(io.BytesIO(data))
-                pygame.mixer.music.play()
+                with self.audio_lock:
+                    self.audio_files[url] = data
+                    while len(self.audio_files) > 20:
+                        self.audio_files.popitem(last=False)
+            return data
+
+        def run():
+            import pygame
+            try:
+                data = fetch()
+                with self.audio_lock:
+                    if turn != self.audio_turn:
+                        return  # A later click is already being played.
+                    if not pygame.mixer.get_init():
+                        pygame.mixer.init()
+                    pygame.mixer.music.load(io.BytesIO(data))
+                    pygame.mixer.music.play()
             except Exception:
                 self.logger.exception("Відтворення аудіо")
+            self._release_audio(pygame, turn)  # Also after a failure: the previous word left the device to us.
         threading.Thread(target=run, daemon=True).start()
 

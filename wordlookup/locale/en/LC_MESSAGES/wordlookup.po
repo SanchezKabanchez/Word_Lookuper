@@ -135,8 +135,8 @@ msgstr "Word Lookup reads English text on the screen and shows the translation, 
 msgid "Word Lookup — звіт {date:%Y-%m-%d %H:%M:%S}"
 msgstr "Word Lookup — report {date:%Y-%m-%d %H:%M:%S}"
 
-msgid "Xbox і сумісні. PlayStation — через Steam Input або DS4Windows. Гра бачить ті самі натискання, тому зручніше з паузою гри."
-msgstr "Xbox and compatible. PlayStation: through Steam Input or DS4Windows. The game receives the same presses, so it is more convenient with the game pause on."
+msgid "Xbox, DualSense, DualShock 4 і сумісні — кабелем або через Bluetooth. Гра бачить ті самі натискання, тому зручніше з паузою гри."
+msgstr "Xbox, DualSense, DualShock 4 and compatible, by cable or Bluetooth. The game receives the same presses, so it is more convenient with the game pause on."
 
 msgid "dictionaryapi.dev (визначення й аудіо)"
 msgstr "dictionaryapi.dev (definitions and audio)"
@@ -476,9 +476,6 @@ msgstr "No gamepad found. Connect it and the program will notice."
 
 msgid "Геймпад працює лише у Windows."
 msgstr "The gamepad works only on Windows."
-
-msgid "Геймпад під'єднано."
-msgstr "The gamepad is connected."
 
 msgid "Головна"
 msgstr "Home"
@@ -1545,6 +1542,9 @@ msgstr "The process ended while the game was being detected"
 msgid "Під час гри"
 msgstr "While playing"
 
+msgid "Під'єднано: {name}."
+msgstr "Connected: {name}."
+
 msgid "Підсвічувати знайдене слово на екрані"
 msgstr "Highlight the found word on the screen"
 
@@ -1734,6 +1734,9 @@ msgstr "Yes"
 msgid "Також показувати картку, щойно виділено текст у браузері чи PDF"
 msgstr "Also show the card as soon as text is selected in a browser or PDF"
 
+msgid "Тачпад"
+msgstr "Touchpad"
+
 msgid "Твої слова"
 msgstr "Your words"
 
@@ -1869,8 +1872,8 @@ msgstr "This process is already paused by another tool"
 msgid "Цю картку видалено з бібліотеки."
 msgstr "This card was deleted from the library."
 
-msgid "Ця кнопка потрібна в грі. Обери комбінацію з двох або більше кнопок, наприклад LB + View."
-msgstr "The game needs this button. Pick a combination of two or more buttons, for example LB + View."
+msgid "Ця кнопка потрібна в грі. Обери комбінацію з двох або більше кнопок, наприклад {example}."
+msgstr "The game needs this button. Choose a combination of two or more buttons, for example {example}."
 
 msgid "Ця комбінація зарезервована системою (копіювання/вставлення)."
 msgstr "This combination is reserved by the system (copy/paste)."

@@ -157,6 +157,10 @@ class WindowController:
 
 
     def hide_window(self):
+        # A forgotten recording would take the first combination pressed in the game.
+        if self.recording:
+            self.finish_record()
+        self.finish_pad_record()
         # Without a visible icon a withdrawn window could not be brought back.
         if self.tray and self.tray.visible:
             self.root.withdraw()

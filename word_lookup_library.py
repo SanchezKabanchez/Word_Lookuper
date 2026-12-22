@@ -349,7 +349,7 @@ class LibraryViewMixin:
     def _toggle_saved_word_check(self, word):
         var = self._saved_check_var(word)
         var.set(not var.get())
-        self._update_selected_count()
+        self._update_selected_count(rows=[self._saved_tree_id(word)])
 
     def _toggle_selected_saved_word(self, _event=None):
         selection = self.saved_tree.selection()
@@ -566,15 +566,22 @@ class LibraryViewMixin:
             self.saved_checks[key] = var
         return var
 
-    def _update_selected_count(self):
-        n = sum(1 for e in self.library.load_saved_words() if self._saved_check_var(e["word"]).get())
+    def _update_selected_count(self, rows=None):
+        """Count the checked words and redraw the marks of `rows` (all by default)."""
+        n = sum(1 for e in self.library.load_saved_words() if self._saved_check(e["word"]))
         if hasattr(self, "saved_selected_var"):
-            shown = len(self._visible_saved_words())
+            shown = len(self._saved_iids)
             self.saved_selected_var.set(tr_ui("Знайдено: {shown} · Обрано: {count}").format(
                                             shown=shown, count=n))
         if hasattr(self, "saved_tree"):
-            for iid, word in self._saved_iids.items():
-                self.saved_tree.set(iid, "check", "☑" if self._saved_check_var(word).get() else "☐")
+            for iid in self._saved_iids if rows is None else rows:
+                if iid in self._saved_iids:
+                    self.saved_tree.set(iid, "check", "☑" if self._saved_check(self._saved_iids[iid]) else "☐")
+
+    def _saved_check(self, word: str) -> bool:
+        """The mark, without creating a Tk variable for every word of a large library."""
+        var = self.saved_checks.get(word.lower())
+        return var is not None and var.get()
 
     def review_saved_words(self):
         if not self._commit_or_discard_editor():
@@ -724,7 +731,7 @@ class LibraryViewMixin:
                 continue
             self._saved_iids[iid] = word
             self.saved_tree.insert("", "end", iid=iid, values=(
-                "☑" if self._saved_check_var(word).get() else "☐", word,
+                "☑" if self._saved_check(word) else "☐", word,
                 entry.get("translation", ""), inverse.get(entry.get("status", "new"), tr_ui("Нові")),
                 entry.get("source", "")))
         if previous and self.saved_tree.exists(self._saved_tree_id(previous)):
@@ -747,7 +754,7 @@ class LibraryViewMixin:
                 "або «Відновити з файлу…», якщо слова були збережені раніше."))
             ttk.Label(self.saved_list_frame, text=message,
                       wraplength=450).pack(padx=12, pady=20)
-        self._update_selected_count()
+        self._update_selected_count(rows=())
 
     def open_saved_word(self, word):
         entry = self.library.saved_entry(word)

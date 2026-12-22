@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import tempfile
 import time
 import threading
@@ -18,6 +19,7 @@ from word_lookup_schemas import UnsupportedSchema, decode_words, encode_words
 from word_lookup_utils import clamp
 
 _SAVED_BACKUPS = 5
+_IMAGE_NAME = re.compile(rb"context-[a-f0-9]{24}\.jpg")
 EDIT_FIELDS = ("translation", "definition", "definition_tr", "example", "context", "context_tr", "source", "notes")
 
 
@@ -142,7 +144,6 @@ class Library:
 
     def _preserve_before_restore(self, path):
         """Keep an exact, unrotated copy, including malformed input, before repair."""
-        import shutil
         folder = path.with_suffix(".recovery")
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
         snapshot = None
@@ -234,8 +235,14 @@ class Library:
 
     def _prune_saved_backups(self):
         expired_images = set()
+        current = {e.get("image_file") for e in self.words or []}
         for old in self._saved_backups()[_SAVED_BACKUPS:]:
             try:
+                # Decoding a large backup is slow; do it only when it mentions a picture no longer in use.
+                mentioned = {name.decode() for name in _IMAGE_NAME.findall(old.read_bytes())}
+                if mentioned <= current:
+                    old.unlink()
+                    continue
                 with old.open(encoding="utf-8") as handle:
                     expired_images.update(e["image_file"] for e in decode_words(json.load(handle))
                                           if isinstance(e, dict)
@@ -256,6 +263,15 @@ class Library:
                 Path(path).unlink(missing_ok=True)
 
 
+    @staticmethod
+    def _copy_file(source, target):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with source.open("rb") as original, target.open("xb") as copied:
+            shutil.copyfileobj(original, copied, 2**20)
+            copied.flush()
+            os.fsync(copied.fileno())
+
+
     def _write_saved_words(self) -> bool:
         """Атомарно зберігає список і п'ять попередніх версій для відновлення.
 
@@ -267,7 +283,8 @@ class Library:
             try:
                 path = Path(self._saved_words_path())
                 state = self.state
-                if state.get("path") == str(path.absolute()) and state.get("loaded"):
+                known = state.get("path") == str(path.absolute()) and state.get("loaded")
+                if known:
                     if state.get("error"):
                         self.logger.write("Список слів не записано: спочатку перечитай або віднови бібліотеку.")
                         return False
@@ -277,11 +294,14 @@ class Library:
                         self.logger.write("Запис застарілої бібліотеки заблоковано; потрібне перечитування.")
                         return False
                 if path.exists():
-                    previous, _revision = self._read_saved_file(path)
                     folder = path.with_suffix(".backups")
                     snapshot = folder / (f"saved_words-{time.time_ns():020d}-{uuid.uuid4().hex}.json")
-                    self.settings.writer(str(snapshot), encode_words(previous))
-                self.settings.writer(str(path), encode_words(self.words or []))
+                    if known:  # This exact revision has been read or written here, so its bytes are valid.
+                        self._copy_file(path, snapshot)
+                    else:
+                        previous, _revision = self._read_saved_file(path)
+                        self.settings.writer(str(snapshot), encode_words(previous))
+                self.settings.writer(str(path), encode_words(self.words or []), indent=None)
             except (OSError, ValueError) as e:
                 if snapshot is not None:
                     try:

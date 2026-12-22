@@ -155,7 +155,7 @@ class LookupJob:
         for field in ("context", "sentence", "sentence_tr", "sentence_pending", "source",
                       "_context_image", "image_file", "anki_tag"):
             card.pop(field, None)
-        return card
+        return self.app.providers._with_local_definitions(card)
 
     @_language_scoped
     def word(self):

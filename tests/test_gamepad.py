@@ -6,8 +6,15 @@ import time
 import pytest
 import word_lookup as w
 import word_lookup_gamepad as gamepad
+import word_lookup_gamepad_devices as devices
 from word_lookup_config import load_settings
 from word_lookup_gamepad import DEFAULT_GAMEPAD, GamepadMonitor, PadInput
+
+
+@pytest.fixture(autouse=True)
+def xbox_names():
+    yield
+    gamepad.show_names_of(gamepad.XBOX)
 
 
 class Pad:
@@ -99,7 +106,7 @@ def test_recording_collects_buttons_until_all_are_released():
 
 
 @pytest.mark.parametrize("group, combo, allowed", [
-    ("actions", "l3+r3", True), ("actions", "back", True), ("actions", "a", False), ("actions", "up", False),
+    ("actions", "l3+r3", True), ("actions", "back", True), ("actions", "mute", True), ("actions", "touch", True), ("actions", "a", False), ("actions", "up", False),
     ("keys", "x", True), ("keys", "lb+a", False), ("keys", "left", False)])
 def test_which_combinations_can_be_assigned(group, combo, allowed):
     assert bool(gamepad.problem(group, combo)) is not allowed
@@ -134,7 +141,7 @@ def test_thread_reports_connection_and_actions_and_stops(monkeypatch):
     deadline = time.monotonic() + 5
     while len(events) < 2 and time.monotonic() < deadline:
         time.sleep(0.01)
-    assert events == [("state", True), ("action", "select_region")] and monitor.connected
+    assert events == [("state", "Xbox"), ("action", "select_region")] and monitor.connected
     monitor.stop()
     assert not monitor.running and not monitor.connected
 
@@ -151,8 +158,67 @@ def test_failed_driver_ends_the_thread_quietly():
 
 @pytest.mark.skipif(not sys.platform.startswith("win"), reason="XInput is a part of Windows")
 def test_native_driver_can_be_read():
-    state = gamepad.XInput().read()
+    pads = devices.Gamepads()
+    assert len(pads._sources) == 2  # Xbox and PlayStation.
+    state = pads.read()
+    pads.close()
     assert state is None or isinstance(state[0], set)
+
+
+# ---------- PlayStation reports ----------
+def report(length, *fields):
+    data = bytearray(length)
+    for offset, *values in fields:
+        data[offset:offset + len(values)] = bytes(values)
+    return bytes(data)
+
+
+@pytest.mark.parametrize("product, data, buttons", [
+    # number, sticks, triggers, counter, then the buttons
+    ("DualSense", report(64, (0, 1, 128, 128, 128, 128, 0, 0, 9, 0x28, 0xC0, 0x00)), {"a", "l3", "r3"}),
+    ("DualSense", report(64, (0, 1, 128, 128, 128, 128, 0, 0, 9, 0x08, 0x31, 0x06)), {"lb", "back", "start", "touch", "mute"}),
+    ("DualSense", report(78, (0, 1, 128, 128, 128, 128, 0x81, 0x02, 0x06, 0, 0)), {"y", "up", "right", "rb", "touch"}),
+    ("DualSense", report(78, (0, 0x31, 5, 128, 128, 128, 128, 0, 0, 9, 0x46, 0x08, 0x04)), {"b", "left", "rt", "mute"}),
+    ("DualShock 4", report(64, (0, 1, 128, 128, 128, 128, 0x18, 0x04, 0x00, 0, 0)), {"x", "lt"}),
+    ("DualShock 4", report(78, (0, 0x11, 0xC0, 0, 128, 128, 128, 128, 0x05, 0xC0, 0x02, 0, 0)), {"down", "left", "l3", "r3", "touch"}),
+])
+def test_playstation_reports_by_cable_and_bluetooth(product, data, buttons):
+    pressed, stick = devices.sony_state(product, data)
+    assert pressed == buttons and max(map(abs, stick)) < 0.01
+
+
+def test_playstation_stick_points_the_same_way_as_xbox():
+    data = report(64, (0, 1, 255, 0, 128, 128, 0, 0, 0, 8, 0, 0))  # Right and up.
+    assert devices.sony_state("DualSense", data)[1] == (1.0, 1.0)
+
+
+def test_unknown_reports_are_ignored():
+    for data in (report(64, (0, 5)), report(10, (0, 0x31)), report(78, (0, 0x11, 0x00))):
+        for product in ("DualSense", "DualShock 4"):
+            assert devices.sony_state(product, data) is None
+
+
+def test_several_gamepads_act_as_one_and_the_real_one_names_the_buttons():
+    class Source:
+        def __init__(self, *states): self.states = states
+        def search(self): pass
+        def read(self): return list(self.states)
+        def close(self): self.states = ()
+    pads = devices.Gamepads((lambda: Source(("Xbox", {"a"}, (0.1, 0.0))), lambda: Source(("DualSense", {"mute"}, (0.0, -0.8)))))
+    assert pads.read() == ({"a", "mute"}, (0.0, -0.8)) and pads.name == "DualSense"
+    pads.close()
+    assert pads.read() is None
+
+
+def test_buttons_are_named_as_on_the_connected_gamepad(app, monkeypatch):
+    monkeypatch.setattr(gamepad, "available", lambda: True)
+    send(app, "state", "DualSense")
+    app.gamepad.connected = "DualSense"
+    app._refresh_gamepad_status()
+    assert app.pad_vars["keys", "confirm"].get() == "✕" and app.pad_vars["actions", "select_region"].get() == "L3 + R3"
+    assert "DualSense" in app.pad_status_var.get() and gamepad.pretty("back+lb") == "Create + L1"
+    send(app, "state", "Xbox")
+    assert app.pad_vars["keys", "confirm"].get() == "A"
 
 
 # ---------- the program ----------
@@ -233,7 +299,7 @@ def test_recording_in_the_settings_changes_the_binding(app, monkeypatch):
     target = ("actions", "free_cursor")
     app.start_pad_record(*target)
     assert app.pad_recording is None  # Nothing to record from yet.
-    app.gamepad.connected = True
+    app.gamepad.connected = "Xbox"
     app.start_pad_record(*target)
     send(app, "progress", "lb")
     assert app.pad_vars[target].get().startswith("LB")
@@ -269,8 +335,8 @@ def test_switch_starts_and_stops_the_reading(app, monkeypatch):
     switch.set(True)
     assert app.gamepad.running
     deadline = time.monotonic() + 5
-    while "під'єднано" not in app.pad_status_var.get() and time.monotonic() < deadline:
+    while "Xbox" not in app.pad_status_var.get() and time.monotonic() < deadline:
         app.root.update()
-    assert "під'єднано" in app.pad_status_var.get()
+    assert "Xbox" in app.pad_status_var.get()
     switch.set(False)
     assert not app.gamepad.running

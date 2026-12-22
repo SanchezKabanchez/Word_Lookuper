@@ -104,7 +104,8 @@ def install_exception_hooks(destination: AppLog) -> None:
             destination.exception("thread " + name, (args.exc_type, args.exc_value, args.exc_traceback))
 
     sys.excepthook, threading.excepthook = system_hook, thread_hook
-    for name in ("word_lookup_pause", "word_lookup_platform", "word_lookup_input", "word_lookup_ui", "word_lookup_selection"):
+    for name in ("word_lookup_gamepad", "word_lookup_gamepad_devices",
+                 "word_lookup_pause", "word_lookup_platform", "word_lookup_input", "word_lookup_ui", "word_lookup_selection"):
         app_logger = logging.getLogger(name)
         for handler in list(app_logger.handlers):
             if isinstance(handler, ForwardHandler):
