@@ -1074,7 +1074,9 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         dark_title_bar(self.root)
         self.root.iconphoto(True, *(d.image(app_icon_png(size)) for size in (16, 32, 48)))
         self.root.geometry(f"{min(d.px(1080), self.root.winfo_screenwidth() - 40)}x{min(d.px(800), self.root.winfo_screenheight() - 60)}")
-        self.root.minsize(min(d.px(860), self.root.winfo_screenwidth()), 540)
+        # The whole menu stays visible in the smallest window.
+        self.root.minsize(min(d.px(860), self.root.winfo_screenwidth() - 40),
+                          min(d.px(540), self.root.winfo_screenheight() - 80))
         shell = ttk.Frame(self.root, style="Page.TFrame")
         shell.pack(fill="both", expand=True)
         sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=d.px(236), padding=(d.px(14), d.px(20)))
