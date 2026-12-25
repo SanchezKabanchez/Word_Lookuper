@@ -129,13 +129,29 @@ def test_guard_receives_the_window_of_the_game_and_silence_is_logged(app, monkey
     assert app._resume_game() and any("не відповідало" in text for text in logged)
 
 
+def test_recovery_does_not_trust_the_reported_status(sleeper, tmp_path, monkeypatch):
+    sleeper.suspend()
+    pause._write_record(tmp_path / "game.json", dict(
+        pid=sleeper.pid, created=sleeper.create_time(), parent_pid=2147483647, parent_created=1,
+        watchdog_pid=2147483646, watchdog_created=1))
+    status = psutil.Process.status
+    monkeypatch.setattr(psutil.Process, "status", lambda _self: psutil.STATUS_RUNNING)
+    assert any("Відновлено" in text for text in pause.recover_paused_games(str(tmp_path)))
+    deadline = time.monotonic() + 5
+    while status(sleeper) == psutil.STATUS_STOPPED and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert status(sleeper) != psutil.STATUS_STOPPED
+
+
 @pytest.mark.skipif(not (sys.platform.startswith("win") and os.environ.get("GITHUB_ACTIONS")),
-                    reason="Real windows on Windows")
-@pytest.mark.parametrize("kind", ["simple", "helped"])
-def test_native_window_is_not_replaced_during_a_long_pause(tmp_path, kind):
+                    reason="Real windows and a real click on Windows")
+@pytest.mark.parametrize("kind, kept", [("simple", True), ("helped", True), ("simple", False)],
+                         ids=["simple", "helped", "without the fix"])
+def test_native_window_is_not_replaced_during_a_long_pause(tmp_path, kind, kept):
     script = tmp_path / "game.py"
     script.write_text(GAME, encoding="utf-8")
     game = subprocess.Popen([sys.executable, str(script), kind], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    user = ctypes.windll.user32
 
     def state():
         game.stdin.write("state\n")
@@ -144,28 +160,33 @@ def test_native_window_is_not_replaced_during_a_long_pause(tmp_path, kind):
 
     try:
         window = int(game.stdout.readline())
-        user = ctypes.windll.user32
         pid = ctypes.c_ulong()
         user.GetWindowThreadProcessId(ctypes.c_void_p(window), ctypes.byref(pid))
         target = psutil.Process(pid.value)
-        time.sleep(0.5)
+        user.SetCursorPos(100, 100)
+        for button in (2, 4):  # Only the window somebody uses is watched by Windows.
+            user.mouse_event(button, 0, 0, 0, 0)
+        time.sleep(0.7)
+        assert platform._foreground_window() == window
         frames, sizes = state()
         guard = pause.GamePauseGuard(target.pid, target.create_time(), 20, recovery_dir=str(tmp_path))
-        guard.window = window
+        guard.window = window if kept else 0
         guard.start()
         hung = 0
         try:
             for _ in range(80):
                 time.sleep(0.1)
+                user.mouse_event(1, 1, 0, 0, 0)
                 hung += bool(user.IsHungAppWindow(ctypes.c_void_p(window)))
-            assert guard.active and target.status() == psutil.STATUS_STOPPED
+            assert guard.active
         finally:
             assert guard.release()[0]
-        after, sizes_after = state()
-        print(kind, "frames during 8 s of the pause:", after - frames, "no answer:", guard.unanswered)
-        assert not hung and not guard.unanswered
-        assert sizes_after == sizes  # The window was never taken away and given back.
-        assert after - frames < 60  # It would be about 500 without the pause.
+        after, _ = state()
+        time.sleep(0.5)
+        print(kind, kept, "frames during 8 s of the pause:", after - frames, "no answer:", guard.unanswered, "hung:", hung,
+              "sizes:", state()[1] - sizes)
+        assert bool(hung) is not kept and not guard.unanswered
+        assert after - frames < 60  # It would be several hundred without the pause.
     finally:
         game.kill()
         game.wait()

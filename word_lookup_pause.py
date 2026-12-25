@@ -74,7 +74,9 @@ def recover_paused_games(recovery_dir=None):
                 continue
             try:
                 target = psutil.Process(pid)
-                if _same(target, created) and target.status() == psutil.STATUS_STOPPED:
+                # The status is not asked: Windows often reports a suspended program with a window
+                # as running, and it would stay frozen. Resuming one that runs changes nothing.
+                if _same(target, created):
                     target.resume()
                     results.append(f"Відновлено гру після збою: PID {pid}")
                 else:
