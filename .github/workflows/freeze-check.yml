@@ -11,15 +11,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [borderless]
+        command: [scripts/freeze_check.py borderless, scripts/freeze_check.py exclusive, -m pytest -q -s --timeout=60 tests/test_pause_pulse.py tests/test_focus_return.py]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           cache: pip
-      - run: python -m pip install -q -r requirements.lock
-      - run: python scripts/freeze_check.py ${{ matrix.mode }}
+      - run: python -m pip install -q -r requirements.lock pytest pytest-timeout
+      - run: python scripts/compile_translations.py
+      - run: python ${{ matrix.command }}
         env:
           PYTHONIOENCODING: utf-8
         timeout-minutes: 4

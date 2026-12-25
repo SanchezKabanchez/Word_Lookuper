@@ -194,11 +194,11 @@ msgstr ""
 msgid "{cancel} — закрити · {save} — зберегти · {speak} — озвучити"
 msgstr ""
 
-#: word_lookup_selection.py:395
+#: word_lookup_selection.py:401
 msgid "{cancel} — скасувати"
 msgstr ""
 
-#: word_lookup_selection.py:388
+#: word_lookup_selection.py:391
 msgid "{confirm} — картка"
 msgstr ""
 
@@ -218,7 +218,7 @@ msgstr ""
 msgid "{key}: допустимо {low}–{high} px"
 msgstr ""
 
-#: word_lookup_selection.py:391
+#: word_lookup_selection.py:394
 msgid "{line} — весь рядок"
 msgstr ""
 
@@ -622,7 +622,7 @@ msgstr ""
 msgid "Відповідь джерела перевищує 2 МБ."
 msgstr ""
 
-#: word_lookup_selection.py:530
+#: word_lookup_selection.py:537
 msgid "Відпусти {select} — перекласти  ·  {cancel} — прибрати виділення"
 msgstr ""
 
@@ -686,7 +686,7 @@ msgstr ""
 msgid "Гра: {source}"
 msgstr ""
 
-#: word_lookup_pause_controller.py:163
+#: word_lookup_pause_controller.py:164
 msgid "Гру не розпізнано, тому пошук був без паузи. Укажи її .exe на вкладці «Ігри»."
 msgstr ""
 
@@ -1358,6 +1358,10 @@ msgstr ""
 msgid "Наведи курсор на слово — воно підсвітиться  ·  клік лівою кнопкою — шукати  ·  або обведи рамкою кілька слів  ·  Esc / права кнопка — скасувати"
 msgstr ""
 
+#: word_lookup_selection.py:586
+msgid "Наведи приціл на рядок, який треба перекласти."
+msgstr ""
+
 #: word_lookup_onboarding.py:43
 msgid "Назад"
 msgstr ""
@@ -1410,11 +1414,11 @@ msgstr ""
 msgid "Не вдалося встановити модель. Перевір офлайн-додаток, файл та журнал."
 msgstr ""
 
-#: word_lookup_pause_controller.py:217
+#: word_lookup_pause_controller.py:220
 msgid "Не вдалося відкрити вибір слова: {error}"
 msgstr ""
 
-#: word_lookup_pause_controller.py:253
+#: word_lookup_pause_controller.py:256
 msgid "Не вдалося відкрити керований курсор: {error}"
 msgstr ""
 
@@ -1474,7 +1478,11 @@ msgstr ""
 msgid "Не вдалося зробити знімок екрана: {error}"
 msgstr ""
 
-#: word_lookup_selection.py:296
+#: word_lookup_selection.py:298
+msgid "Не вдалося зробити стоп-кадр."
+msgstr ""
+
+#: word_lookup_selection.py:299
 msgid "Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."
 msgstr ""
 
@@ -1502,11 +1510,11 @@ msgstr ""
 msgid "Не вдалося прочитати конфіг; запис заблоковано, щоб зберегти дані."
 msgstr ""
 
-#: word_lookup_pause_controller.py:264
+#: word_lookup_pause_controller.py:267
 msgid "Не вдалося підключити керований курсор: {error}"
 msgstr ""
 
-#: word_lookup_pause_controller.py:167
+#: word_lookup_pause_controller.py:168
 msgid "Не вдалося підтвердити паузу гри: {error}"
 msgstr ""
 
@@ -1526,7 +1534,7 @@ msgstr ""
 msgid "Не знайдено OCR-рушій. {hint}"
 msgstr ""
 
-#: word_lookup_pause.py:245
+#: word_lookup_pause.py:268
 msgid "Не можна призупинити Word Lookup або системний PID"
 msgstr ""
 
@@ -1702,7 +1710,7 @@ msgstr ""
 msgid "Пауза / продовжити"
 msgstr ""
 
-#: word_lookup_pause.py:242
+#: word_lookup_pause.py:265
 msgid "Пауза вже запущена"
 msgstr ""
 
@@ -1930,7 +1938,11 @@ msgstr ""
 msgid "Польська"
 msgstr ""
 
-#: word_lookup_selection.py:738
+#: word_lookup_selection.py:750
+msgid "Помилка OCR: {item}"
+msgstr ""
+
+#: word_lookup_selection.py:751
 msgid "Помилка OCR: {item}  ·  Esc — скасувати"
 msgstr ""
 
@@ -2098,7 +2110,7 @@ msgstr ""
 msgid "Разом із клавішею"
 msgstr ""
 
-#: word_lookup_selection.py:520
+#: word_lookup_selection.py:527
 msgid "Рамка {width}×{height}"
 msgstr ""
 
@@ -2166,7 +2178,7 @@ msgstr ""
 msgid "Рушій: {engine}; знімок: {shot}×{shot2} px"
 msgstr ""
 
-#: word_lookup_selection.py:550
+#: word_lookup_selection.py:557
 msgid "Рядок {row}/{count}: {line_text}"
 msgstr ""
 
@@ -2262,11 +2274,11 @@ msgstr ""
 msgid "Слово, а для контексту й речення, отримують Google, MyMemory та словники. Знімки екрана не надсилаються. Зайві джерела можна вимкнути на вкладці «Словник і переклад», там само додається ключ DeepL."
 msgstr ""
 
-#: word_lookup_selection.py:736
+#: word_lookup_selection.py:747
 msgid "Слів не знайдено. Esc — скасувати; можна виділити мишею."
 msgstr ""
 
-#: word_lookup_selection.py:734
+#: word_lookup_selection.py:745
 msgid "Слів не знайдено. Можна виділити область."
 msgstr ""
 
@@ -2314,16 +2326,20 @@ msgstr ""
 msgid "Створено колоду з {count} слів — відкрий файл подвійним кліком, Anki додасть картки сама"
 msgstr ""
 
-#: word_lookup_pause_controller.py:156
+#: word_lookup_pause_controller.py:157
 msgid "Сторож не підтвердив активну паузу"
 msgstr ""
 
-#: word_lookup_pause.py:238
+#: word_lookup_pause.py:261
 msgid "Сторож паузи завершився"
 msgstr ""
 
-#: word_lookup_pause.py:236
+#: word_lookup_pause.py:259
 msgid "Сторож паузи не відповів вчасно"
+msgstr ""
+
+#: word_lookup_selection.py:523
+msgid "Стік — розтягнути рамку"
 msgstr ""
 
 #: word_lookup_ui.py:557
@@ -2502,11 +2518,11 @@ msgstr ""
 msgid "Хрестовина вже вибирає слово. Обери іншу кнопку."
 msgstr ""
 
-#: word_lookup_selection.py:516
+#: word_lookup_selection.py:522
 msgid "Хрестовина — додати слова  ·  стік — розтягнути рамку"
 msgstr ""
 
-#: word_lookup_selection.py:388
+#: word_lookup_selection.py:391
 msgid "Хрестовина — слова й рядки"
 msgstr ""
 
@@ -2742,7 +2758,7 @@ msgstr ""
 msgid "сполучник"
 msgstr ""
 
-#: word_lookup_selection.py:388
+#: word_lookup_selection.py:391
 msgid "стік — приціл"
 msgstr ""
 
@@ -2750,7 +2766,7 @@ msgstr ""
 msgid "суфікс"
 msgstr ""
 
-#: word_lookup_selection.py:393
+#: word_lookup_selection.py:396
 msgid "тримай {select} — виділити кілька слів або область"
 msgstr ""
 
@@ -2782,16 +2798,20 @@ msgstr ""
 msgid "— не задано —"
 msgstr ""
 
-#: word_lookup_selection.py:352
+#: word_lookup_selection.py:355
 msgid "…\nEsc — скасувати"
 msgstr ""
 
-#: word_lookup_selection.py:553
+#: word_lookup_selection.py:560
 msgid "←/→ — слова  ·  ↑/↓ — рядки  ·  Enter — картка  ·  Esc — скасувати\nРядок {row}/{count}: {line_text}"
 msgstr ""
 
-#: word_lookup_selection.py:270
+#: word_lookup_selection.py:271
 msgid "⏸ Процес гри призупинений · Esc — відновити.  "
+msgstr ""
+
+#: word_lookup_selection.py:270
+msgid "⏸ Процес гри призупинений."
 msgstr ""
 
 #: word_lookup_selection.py:260

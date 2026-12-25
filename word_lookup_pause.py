@@ -11,6 +11,7 @@ import threading
 import time
 from word_lookup_i18n import _ as tr_ui
 from word_lookup_paths import data_dir
+from word_lookup_pause_pulse import INTERVAL, window_pulse
 
 logger = logging.getLogger(__name__)
 
@@ -87,9 +88,9 @@ def recover_paused_games(recovery_dir=None):
     return results
 
 
-def watchdog_command(parent_pid, parent_created, pid, created, seconds, recovery_dir):
+def watchdog_command(parent_pid, parent_created, pid, created, seconds, recovery_dir, window=0):
     args = [str(parent_pid), str(parent_created), str(pid), str(created),
-            str(seconds), str(recovery_dir)]
+            str(seconds), str(recovery_dir), str(int(window or 0))]
     if getattr(sys, "frozen", False):
         # A packaged executable does not understand Python's -c switch.
         return [sys.executable, "--pause-watchdog", *args]
@@ -170,13 +171,29 @@ def run_watchdog(args):
             paused = True
             deadline = time.monotonic() + ttl
             emit("PAUSED")
+            try:
+                pulse = window_pulse(target, int(args[6]) if len(args) > 6 else 0)
+            except Exception:
+                logger.exception("Pause without window pulses")
+                pulse = None
+            beat_at = time.monotonic() + INTERVAL
             while time.monotonic() < deadline and _same(parent, parent_created) and _same(target, created):
                 try:
                     command = commands.get(timeout=0.05)
                     if command is None or command == "RESUME":
                         break
                 except queue.Empty:
-                    continue
+                    pass
+                if pulse is not None and time.monotonic() >= beat_at:
+                    try:
+                        if not pulse.beat():
+                            emit("NO_ANSWER")
+                    except psutil.NoSuchProcess:
+                        break
+                    except Exception:
+                        logger.exception("Window pulse")
+                        pulse = None  # The pause itself goes on.
+                    beat_at = time.monotonic() + INTERVAL
     except Exception as error:
         emit("ERROR: " + type(error).__name__ + ": " + str(error))
     finally:
@@ -209,9 +226,11 @@ class GamePauseGuard:
     def __init__(self, pid, created, seconds=20, recovery_dir=None):
         self.pid, self.created, self.seconds = int(pid), float(created), float(seconds)
         self.recovery_dir = recovery_dir or default_recovery_dir()
+        self.window = 0  # The game window that must stay alive for Windows during the pause.
         self.process = None
         self.lines = queue.Queue()
         self.last_status = ""
+        self.unanswered = 0  # How many times the game window did not react during the pause.
         self.reader = None
 
     def _read_output(self):
@@ -224,7 +243,11 @@ class GamePauseGuard:
                 pending += chunk
                 while b"\n" in pending:
                     line, pending = pending.split(b"\n", 1)
-                    self.last_status = line.decode("utf-8", errors="replace").strip()
+                    status = line.decode("utf-8", errors="replace").strip()
+                    if status == "NO_ANSWER":
+                        self.unanswered += 1
+                        continue
+                    self.last_status = status
                     self.lines.put(self.last_status)
         finally:
             self.lines.put(None)
@@ -247,7 +270,7 @@ class GamePauseGuard:
         flags = subprocess.CREATE_NO_WINDOW if sys.platform.startswith("win") else 0
         self.process = subprocess.Popen(
             watchdog_command(parent.pid, parent.create_time(), self.pid, self.created,
-                             self.seconds, self.recovery_dir),
+                             self.seconds, self.recovery_dir, self.window),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             creationflags=flags)
         self.reader = threading.Thread(target=self._read_output, daemon=True)

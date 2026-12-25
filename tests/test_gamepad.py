@@ -565,3 +565,25 @@ def test_dropped_area_returns_the_sight_and_a_press_there_reads_the_place(frame)
     while not frame.chosen and time.monotonic() < deadline:
         frame.root.update()
     assert frame.chosen == [("point", 400, 300)]
+
+
+def test_line_button_far_from_any_text_translates_nothing(frame):
+    selector = frame.selector
+    move(frame, 500, 400)
+    send(frame, "key", "line")
+    assert not selector.done and selector.pointer == (500, 400) and "Наведи приціл" in selector._hint_text
+    move(frame, 60, 65)
+    send(frame, "key", "line")
+    assert result(frame)[::2] == ("words", "was hidden under the bridge")
+
+
+def test_hints_offer_only_what_works(frame):
+    selector = frame.selector
+    move(frame, 500, 400)
+    send(frame, "key", "select")
+    assert "додати слова" not in selector._hint_text and "розтягнути рамку" in selector._hint_text
+    send(frame, "key", "cancel")
+    selector._hq.put(("error", "немає пам'яті"))
+    selector._poll()
+    assert "немає пам'яті" in selector._hint_text and "Esc" not in selector._hint_text
+    assert frame.pad_label("cancel") in selector._hint_text

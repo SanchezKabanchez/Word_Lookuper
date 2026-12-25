@@ -267,7 +267,8 @@ class RegionSelector:
                 if self.hover_enabled else
                 tr_ui("Тягни рамку навколо слова чи рядка  ·  клік — одне слово  ·  Esc / права кнопка — скасувати"))
         if app._game_pause is not None and app._game_pause.active:
-            hint = tr_ui("⏸ Процес гри призупинений · Esc — відновити.  ") + hint
+            hint = (tr_ui("⏸ Процес гри призупинений.") + "  " if self.pad else
+                    tr_ui("⏸ Процес гри призупинений · Esc — відновити.  ")) + hint
         self._hint_screen_size = (r.winfo_screenwidth(), r.winfo_screenheight())
         self._hint_text = hint
         self._hint_layout_key = None
@@ -293,7 +294,9 @@ class RegionSelector:
             if self.frozen is not None:
                 threading.Thread(target=self._keyboard_ocr, daemon=True).start()
             else:
-                self._set_keyboard_status(tr_ui("Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."))
+                self._set_keyboard_status(
+                    self._pad_cancel_hint() + "\n" + tr_ui("Не вдалося зробити стоп-кадр.") if self.pad else
+                    tr_ui("Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."))
             self._manager.start_raw_mode(self._key_callback)
 
     def _queue_key(self, name):
@@ -392,7 +395,10 @@ class RegionSelector:
         if keys["select"]:
             parts.append(tr_ui("тримай {select} — виділити кілька слів або область").format(
                 select=self.app.pad_label("select")))
-        return "  ·  ".join((*parts, tr_ui("{cancel} — скасувати").format(cancel=self.app.pad_label("cancel"))))
+        return "  ·  ".join((*parts, self._pad_cancel_hint()))
+
+    def _pad_cancel_hint(self):
+        return tr_ui("{cancel} — скасувати").format(cancel=self.app.pad_label("cancel"))
 
     # ---------- several words, a line or an area with a gamepad ----------
     def _chosen_box(self):
@@ -513,7 +519,8 @@ class RegionSelector:
         self._clear_hover()
         canvas.delete("marked")
         self._draw_pointer()
-        text = tr_ui("Хрестовина — додати слова  ·  стік — розтягнути рамку")
+        text = (tr_ui("Хрестовина — додати слова  ·  стік — розтягнути рамку") if self._anchor else
+                tr_ui("Стік — розтягнути рамку"))
         if self._area:
             x0, y0, x1, y1 = self._area_box()
             canvas.coords(self.rect, x0 - self.ox, y0 - self.oy, x1 - self.ox, y1 - self.oy)
@@ -573,6 +580,10 @@ class RegionSelector:
             self._start_marking()
         elif name == "enter" and self.pointer and not self.hover_hit:
             self.finish(("point", *(int(value) for value in self.pointer)))
+        elif name == "line" and self.pointer and not self.hover_hit:
+            # The closest line may be on the other side of the screen: that is not what was meant.
+            if self.navigator:
+                self._set_keyboard_status(self._pad_hint() + "\n" + tr_ui("Наведи приціл на рядок, який треба перекласти."))
         elif name == "line" and self.navigator and self.navigator.current:
             self._leave_pointer()
             self._finish_words(self.navigator.current_line())
@@ -735,8 +746,9 @@ class RegionSelector:
                 else:
                     self._set_keyboard_status(tr_ui("Слів не знайдено. Esc — скасувати; можна виділити мишею."))
             elif item[0] == "error":
-                self._set_keyboard_status(tr_ui("Помилка OCR: {item}  ·  Esc — скасувати").format(
-                                              item=item[1]))
+                self._set_keyboard_status(
+                    self._pad_hint() + "\n" + tr_ui("Помилка OCR: {item}").format(item=item[1]) if self.pad else
+                    tr_ui("Помилка OCR: {item}  ·  Esc — скасувати").format(item=item[1]))
             elif item[0] == "key":
                 self.key(item[1])
                 if self.done:

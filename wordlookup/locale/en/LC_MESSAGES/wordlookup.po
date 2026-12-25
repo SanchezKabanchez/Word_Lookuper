@@ -1020,6 +1020,9 @@ msgstr "Point at a word and press: {mod_txt}{btn}."
 msgid "Наведи курсор на слово — воно підсвітиться  ·  клік лівою кнопкою — шукати  ·  або обведи рамкою кілька слів  ·  Esc / права кнопка — скасувати"
 msgstr "Point at a word to highlight it  ·  left click — look up  ·  or frame several words  ·  Esc / right button — cancel"
 
+msgid "Наведи приціл на рядок, який треба перекласти."
+msgstr "Move the sight to the line you want to translate."
+
 msgid "Назад"
 msgstr "Back"
 
@@ -1106,6 +1109,9 @@ msgstr "“{word}” was not found. Try again."
 
 msgid "Не вдалося зробити знімок екрана: {error}"
 msgstr "The screenshot could not be taken: {error}"
+
+msgid "Не вдалося зробити стоп-кадр."
+msgstr "Could not capture the frame."
 
 msgid "Не вдалося зробити стоп-кадр. Esc — скасувати; можна виділити мишею."
 msgstr "The frame could not be frozen. Esc — cancel; you can select with the mouse."
@@ -1449,6 +1455,9 @@ msgstr "Show the card as soon as text is selected"
 msgid "Польська"
 msgstr "Polish"
 
+msgid "Помилка OCR: {item}"
+msgstr "OCR error: {item}"
+
 msgid "Помилка OCR: {item}  ·  Esc — скасувати"
 msgstr "OCR error: {item}  ·  Esc — cancel"
 
@@ -1745,6 +1754,9 @@ msgstr "The pause watchdog has ended"
 
 msgid "Сторож паузи не відповів вчасно"
 msgstr "The pause watchdog did not respond in time"
+
+msgid "Стік — розтягнути рамку"
+msgstr "Stick — stretch the frame"
 
 msgid "Схоже, гра показала «{corrected_from}» — знайдено найближче слово «{base}»"
 msgstr "The game seems to have shown “{corrected_from}” — the closest word found is “{base}”"
@@ -2096,6 +2108,9 @@ msgstr "←/→ — words  ·  ↑/↓ — lines  ·  Enter — card  ·  Esc �
 
 msgid "⏸ Процес гри призупинений · Esc — відновити.  "
 msgstr "⏸ The game process is paused · Esc — resume.  "
+
+msgid "⏸ Процес гри призупинений."
+msgstr "⏸ The game process is paused."
 
 msgid "⏸ Стоп-кадр — екран заморожено, підказки (тултіпи) нікуди не зникнуть.  "
 msgstr "⏸ Frozen frame — the screen is still, tooltips will not disappear.  "

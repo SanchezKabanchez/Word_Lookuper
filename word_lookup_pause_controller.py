@@ -147,6 +147,7 @@ class PauseController:
             self._display_game_detection()
             limit = clamp(self.settings.data["freeze"]["pause_seconds"], 5, 300)
             guard = GamePauseGuard(pid, created, limit)
+            guard.window = hwnd or 0
             self._game_pause, self._game_pause_hwnd = guard, hwnd
             self._game_pause_mode = self._lookup_profile.get(
                 "pause_mode", self.settings.data["freeze"].get("pause_mode", "snapshot"))
@@ -191,6 +192,8 @@ class PauseController:
                 platform._restore_foreground(self._game_pause_hwnd)
             self._game_pause_hwnd = None
             self._game_pause_mode = "snapshot"
+        if getattr(guard, "unanswered", 0):
+            self.logger.write(f"Вікно гри не відповідало під час паузи: {guard.unanswered}")
         if not ok:
             self.logger.write(f"Відновлення гри: {status}")
         return ok
