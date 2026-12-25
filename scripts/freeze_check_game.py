@@ -14,7 +14,7 @@ u.CreateWindowExW.restype = u.GetForegroundWindow.restype = t.HWND
 k.GetModuleHandleW.restype = t.HMODULE
 out = open(path, "w", buffering=1)
 state = {"active": False}
-NAMES = {0x1C: "ACTIVATEAPP", 0x05: "SIZE", 0x100: "KEYDOWN", 0x104: "SYSKEYDOWN", 0x201: "CLICK", 0x7E: "DISPLAYCHANGE"}
+NAMES = {0x1C: "ACTIVATEAPP", 0x05: "SIZE", 0x100: "KEYDOWN", 0x104: "SYSKEYDOWN", 0x201: "CLICK", 0x7E: "DISPLAYCHANGE", 0x200: "MOUSEMOVE", 0x47: "POSCHANGED", 0x18: "SHOW", 0x0F: "PAINT"}
 
 
 def log(name, value=0):

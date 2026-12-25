@@ -146,15 +146,49 @@ def click():
     u.mouse_event(4, 0, 0, 0, 0)
 
 
+def ghosts():
+    result = []
+
+    @ctypes.WINFUNCTYPE(t.BOOL, t.HWND, t.LPARAM)
+    def each(h, _):
+        if cls(h) == "Ghost":
+            result.append(bool(u.IsWindowVisible(t.HWND(h))))
+        return True
+    u.EnumWindows(each, 0)
+    return result
+
+
+def probe(name, action, seconds=11):
+    activate_game()
+    start = time.time()
+    pad["freeze"]()
+    pump(0.4)
+    pad["ok"]()
+    pump(0.4)
+    paused, hung, ghost, front = app._game_pause is not None, None, None, None
+    began = time.time()
+    while time.time() - began < seconds:
+        action()
+        pump(0.5)
+        now = round(time.time() - began, 1)
+        hung = hung or (u.IsHungAppWindow(t.HWND(hwnd)) and now)
+        ghost = ghost or (ghosts() and now)
+        front = front or (platform._foreground_window() != hwnd and now)
+    pad["close"]()
+    pump(2)
+    got = Counter(e[1] for e in events(start) if e[1] not in ("FPS", "ACTIVE"))
+    print(f"\n## {mode} / {name}: paused={paused}, hung after {hung} s, ghost after {ghost} s, not in front after {front} s, "
+          f"then the game got {dict(got)}, front={cls(platform._foreground_window())}", flush=True)
+
+
 try:
     pump(2)
-    lookup = [("freeze", 0.45), ("ok", 0.5), ("close", 0.35)]
-    scenario("keyboard, lookup", hot, lookup, 12)
-    scenario("keyboard, cancel", hot, [("freeze", 0.35), ("close", 0.25)], 15)
-    scenario("gamepad, lookup", pad, lookup, 12)
-    scenario("gamepad, freeze again over the card", pad, [("freeze", 0.4), ("ok", 0.4), ("freeze", 0.4), ("ok", 0.4), ("close", 0.3)], 8)
-    scenario("keyboard, very fast", hot, [("freeze", 0.12), ("close", 0.08)], 25)
-    scenario("keyboard, long card with clicks", hot, [("freeze", 0.4), ("ok", 6.0), (click, 0.5), (click, 1.5), ("close", 0.5)], 2)
+    probe("nothing", lambda: None)
+    probe("mouse moves", lambda: u.mouse_event(1, 3, 2, 0, 0))
+    probe("ctrl", lambda: keys(CTRL))
+    probe("letter", lambda: keys(0x57))
+    probe("click", click)
+    probe("click for 3 s", click, 3)
 finally:
     stop.set()
     app.dismiss_lookup()
