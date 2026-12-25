@@ -1534,7 +1534,7 @@ msgstr ""
 msgid "Не знайдено OCR-рушій. {hint}"
 msgstr ""
 
-#: word_lookup_pause.py:268
+#: word_lookup_pause.py:270
 msgid "Не можна призупинити Word Lookup або системний PID"
 msgstr ""
 
@@ -1710,7 +1710,7 @@ msgstr ""
 msgid "Пауза / продовжити"
 msgstr ""
 
-#: word_lookup_pause.py:265
+#: word_lookup_pause.py:267
 msgid "Пауза вже запущена"
 msgstr ""
 
@@ -2330,11 +2330,11 @@ msgstr ""
 msgid "Сторож не підтвердив активну паузу"
 msgstr ""
 
-#: word_lookup_pause.py:261
+#: word_lookup_pause.py:263
 msgid "Сторож паузи завершився"
 msgstr ""
 
-#: word_lookup_pause.py:259
+#: word_lookup_pause.py:261
 msgid "Сторож паузи не відповів вчасно"
 msgstr ""
 
