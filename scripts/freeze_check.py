@@ -158,39 +158,79 @@ def ghosts():
     return result
 
 
-def probe(name, action, seconds=11):
+import tkinter as tk  # noqa: E402
+import psutil  # noqa: E402
+
+target = psutil.Process(game.pid)
+for child in target.children():  # A virtual environment starts the real interpreter as a child.
+    target = child
+
+
+class Input(ctypes.Structure):
+    _fields_ = [("type", t.DWORD), ("data", ctypes.c_byte * 32)]
+
+
+def take_front(window):
+    """An empty mouse event makes this program the last one with input, so Windows lets it come forward."""
+    event = Input()
+    u.SendInput(1, ctypes.byref(event), ctypes.sizeof(event))
+    return bool(u.SetForegroundWindow(t.HWND(int(window.wm_frame(), 16))))
+
+
+def window(full, alpha=None):
+    top = tk.Toplevel(r)
+    top.overrideredirect(True)
+    top.attributes("-topmost", True)
+    if alpha is not None:
+        top.attributes("-alpha", alpha)
+    size = (r.winfo_screenwidth(), r.winfo_screenheight()) if full else (300, 150)
+    top.geometry(f"{size[0]}x{size[1]}+{0 if full else 300}+{0 if full else 300}")
+    top.update()
+    return top
+
+
+def probe(name, full=None, front=False, alpha=None, pulse=0.0, seconds=8.0):
     activate_game()
     start = time.time()
-    pad["freeze"]()
-    pump(0.4)
-    pad["ok"]()
-    pump(0.4)
-    paused, hung, ghost, front = app._game_pause is not None, None, None, None
-    began = time.time()
+    target.suspend()
+    top = window(full, alpha) if full is not None else None
+    got_front = take_front(top) if front else None
+    ghost = hung = other = None
+    began = last = time.time()
     while time.time() - began < seconds:
-        action()
-        pump(0.5)
+        pump(0.1)
         now = round(time.time() - began, 1)
         hung = hung or (u.IsHungAppWindow(t.HWND(hwnd)) and now)
         ghost = ghost or (ghosts() and now)
-        front = front or (platform._foreground_window() != hwnd and now)
-    pad["close"]()
-    pump(2)
-    got = Counter(e[1] for e in events(start) if e[1] not in ("FPS", "ACTIVE"))
-    print(f"\n## {mode} / {name}: paused={paused}, hung after {hung} s, ghost after {ghost} s, not in front after {front} s, "
-          f"then the game got {dict(got)}, front={cls(platform._foreground_window())}", flush=True)
+        other = other or (cls(platform._foreground_window()) == "Ghost" and now)
+        if pulse and time.time() - last > 3.0:
+            target.resume()
+            time.sleep(pulse)
+            target.suspend()
+            last = time.time()
+    target.resume()
+    resumed = time.time()
+    if top is not None:
+        if front:
+            pump(0.05)
+            platform._restore_foreground(hwnd)
+        top.destroy()
+    pump(1.5)
+    log = [e for e in events(start) if e[1] not in ("FPS", "ACTIVE")]
+    print(f"\n## {name}: front taken={got_front}, hung {hung}, ghost {ghost}, ghost in front {other}, "
+          f"game got {[(e[1], e[2], round(e[0] - resumed, 2)) for e in log][:14]}, front={cls(platform._foreground_window())}", flush=True)
 
 
 try:
-    pump(2)
-    probe("nothing", lambda: None)
-    probe("mouse moves", lambda: u.mouse_event(1, 3, 2, 0, 0))
-    probe("ctrl", lambda: keys(CTRL))
-    probe("letter", lambda: keys(0x57))
-    probe("click", click)
-    probe("click for 3 s", click, 3)
+    pump(1)
+    probe("nothing on top")
+    probe("card, game in front", False)
+    probe("opaque cover, game in front", True)
+    probe("card, card in front", False, True)
+    probe("opaque cover in front", True, True)
+    probe("almost transparent cover in front", True, True, 0.01)
+    probe("pulse 40 ms", False, pulse=0.04)
 finally:
     stop.set()
-    app.dismiss_lookup()
     game.kill()
 os._exit(0)
