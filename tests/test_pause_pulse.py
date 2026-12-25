@@ -144,10 +144,10 @@ def test_recovery_does_not_trust_the_reported_status(sleeper, tmp_path, monkeypa
 
 
 @pytest.mark.skipif(not (sys.platform.startswith("win") and os.environ.get("GITHUB_ACTIONS")),
-                    reason="Real windows and a real click on Windows")
+                    reason="Real windows on Windows")
 @pytest.mark.parametrize("kind, kept", [("simple", True), ("helped", True), ("simple", False)],
                          ids=["simple", "helped", "without the fix"])
-def test_native_window_is_not_replaced_during_a_long_pause(tmp_path, kind, kept):
+def test_native_window_is_not_replaced_during_a_long_pause(app, tmp_path, kind, kept):
     script = tmp_path / "game.py"
     script.write_text(GAME, encoding="utf-8")
     game = subprocess.Popen([sys.executable, str(script), kind], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -163,29 +163,34 @@ def test_native_window_is_not_replaced_during_a_long_pause(tmp_path, kind, kept)
         pid = ctypes.c_ulong()
         user.GetWindowThreadProcessId(ctypes.c_void_p(window), ctypes.byref(pid))
         target = psutil.Process(pid.value)
-        user.SetCursorPos(100, 100)
-        for button in (2, 4):  # Only the window somebody uses is watched by Windows.
-            user.mouse_event(button, 0, 0, 0, 0)
+        app.root.deiconify()
+        app.root.focus_force()  # Only an active program may choose the next active one.
+        app.root.update()
+        time.sleep(0.3)
+        user.SetCursorPos(5, 5)
+        platform._restore_foreground(window)
+        app.root.withdraw()
+        app.root.update()
         time.sleep(0.7)
         assert platform._foreground_window() == window
         frames, sizes = state()
         guard = pause.GamePauseGuard(target.pid, target.create_time(), 20, recovery_dir=str(tmp_path))
         guard.window = window if kept else 0
         guard.start()
-        hung = 0
+        hung = replaced = 0
         try:
             for _ in range(80):
                 time.sleep(0.1)
-                user.mouse_event(1, 1, 0, 0, 0)
                 hung += bool(user.IsHungAppWindow(ctypes.c_void_p(window)))
+                replaced += platform._foreground_window() != window  # By the "not responding" copy.
             assert guard.active
         finally:
             assert guard.release()[0]
         after, _ = state()
         time.sleep(0.5)
         print(kind, kept, "frames during 8 s of the pause:", after - frames, "no answer:", guard.unanswered, "hung:", hung,
-              "sizes:", state()[1] - sizes)
-        assert bool(hung) is not kept and not guard.unanswered
+              "replaced:", replaced, "sizes:", state()[1] - sizes)
+        assert (not hung and not replaced and not guard.unanswered) if kept else (hung and replaced)
         assert after - frames < 60  # It would be several hundred without the pause.
     finally:
         game.kill()
