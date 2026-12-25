@@ -13,30 +13,45 @@ import word_lookup_pause_pulse as pulse
 import word_lookup_platform as platform
 
 GAME = """
-import ctypes, sys, threading, time, tkinter as tk
+import ctypes, sys, threading, time
+from ctypes import wintypes as t
 helped = sys.argv[1] == "helped"
-root = tk.Tk(); root.overrideredirect(True); root.geometry("500x400+0+0"); root.attributes("-topmost", True)
-sizes, turn, ready = [], threading.Event(), threading.Event()
-root.bind("<Configure>", lambda event: sizes.append(event.width))
+u, k = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
+PROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, t.HWND, t.UINT, ctypes.c_size_t, ctypes.c_ssize_t)
+u.DefWindowProcW.argtypes, u.DefWindowProcW.restype = PROC._argtypes_, ctypes.c_ssize_t
+u.CreateWindowExW.argtypes = [t.DWORD, t.LPCWSTR, t.LPCWSTR, t.DWORD, *[ctypes.c_int] * 4, t.HWND, t.HMENU, t.HINSTANCE, t.LPVOID]
+u.CreateWindowExW.restype = t.HWND
+k.GetModuleHandleW.restype = t.HMODULE
+sizes, frames, turn, ready = 0, 0, threading.Event(), threading.Event()
+def received(window, message, w, l):
+    global sizes
+    sizes += message == 5
+    return u.DefWindowProcW(window, message, w, l)
+class WindowClass(ctypes.Structure):
+    _fields_ = [("style", t.UINT), ("proc", PROC), ("a", ctypes.c_int), ("b", ctypes.c_int), ("instance", t.HINSTANCE),
+                ("icon", t.HICON), ("cursor", t.HANDLE), ("brush", t.HBRUSH), ("menu", t.LPCWSTR), ("name", t.LPCWSTR)]
+proc = PROC(received)
+kind = WindowClass(proc=proc, instance=k.GetModuleHandleW(None), name="TestGame", brush=6)
+u.RegisterClassW(ctypes.byref(kind))
+window = u.CreateWindowExW(0, "TestGame", "Test game", 0x90000000, 0, 0, u.GetSystemMetrics(0), u.GetSystemMetrics(1),
+                           None, None, kind.instance, None)
+print(window, flush=True)
+def answer():
+    for line in sys.stdin:
+        print(frames, sizes, flush=True)
 def helper():
     while True:
         turn.wait(); turn.clear(); ready.set()
-if helped:  # Every frame of many games waits for another thread.
-    threading.Thread(target=helper, daemon=True).start()
-frames = 0
-def frame():
-    global frames
-    if helped:
-        turn.set(); ready.wait(); ready.clear()
-    frames += 1
-    root.after(10, frame)
-root.update(); frame()
-print(int(root.wm_frame(), 16), flush=True)
-def answer():
-    for line in sys.stdin:
-        print(frames, len(sizes), flush=True)
 threading.Thread(target=answer, daemon=True).start()
-root.mainloop()
+threading.Thread(target=helper, daemon=True).start()
+message = t.MSG()
+while True:
+    while u.PeekMessageW(ctypes.byref(message), None, 0, 0, 1):
+        u.DispatchMessageW(ctypes.byref(message))
+    if helped:  # Every frame of many games waits for another thread.
+        turn.set(); ready.wait(); ready.clear()
+    time.sleep(0.01)
+    frames += 1
 """
 
 
@@ -188,9 +203,11 @@ def test_native_window_is_not_replaced_during_a_long_pause(app, tmp_path, kind, 
             assert guard.release()[0]
         after, _ = state()
         time.sleep(0.5)
+        resized = state()[1] - sizes
         print(kind, kept, "frames during 8 s of the pause:", after - frames, "no answer:", guard.unanswered, "hung:", hung,
-              "replaced:", replaced, "sizes:", state()[1] - sizes)
+              "replaced:", replaced, "resized:", resized)
         assert (not hung and not replaced and not guard.unanswered) if kept else (hung and replaced)
+        assert bool(resized) is not kept
         assert after - frames < 60  # It would be several hundred without the pause.
     finally:
         game.kill()
