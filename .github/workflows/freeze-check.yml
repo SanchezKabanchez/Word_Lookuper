@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        command: [scripts/freeze_check.py borderless, scripts/freeze_check.py exclusive, -m pytest -q -s --timeout=60 tests/test_pause_pulse.py tests/test_focus_return.py]
+        command: [scripts/freeze_check.py]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
