@@ -14,7 +14,7 @@ from word_lookup_theme import THEMES
 
 
 def test_kit_and_start_do_not_load_pillow():
-    code = ("import sys, word_lookup_design as d; d.app_icon_png(32); d.icon_png('home', 18, d.TEXT);"
+    code = ("import sys, word_lookup_design as d; d.app_icon_png(32); d.icon_png('home', 18, d.skin.TEXT);"
             "sys.exit('PIL' in sys.modules)")
     assert subprocess.run([sys.executable, "-c", code], cwd=w.os.path.dirname(w.__file__), timeout=60).returncode == 0
 
@@ -35,7 +35,7 @@ def test_every_image_has_a_middle_at_every_display_scale(scaling):
         root.geometry("300x300")
         root.update()
         with pytest.raises(ValueError, match="borders"):
-            kit._element(ttk.Style(root), "Broken.border", kit.image(design.box_png(8, 8, 1, design.BG)))
+            kit._element(ttk.Style(root), "Broken.border", kit.image(design.box_png(8, 8, 1, design.skin.BG)))
     finally:
         root.tk.call("tk", "scaling", previous)
         root.destroy()
@@ -135,5 +135,5 @@ def test_program_icon_is_readable_by_windows_and_tray():
     assert icon.format == "ICO" and {(16, 16), (32, 32), (256, 256)} <= icon.info["sizes"]
     mark = Image.open(BytesIO(design.app_icon_png(64))).convert("RGBA")
     colors = {color for _count, color in mark.getcolors(4096)}
-    assert (*design._rgb(design.ACCENT), 255) in colors and (*design._rgb(design.ON_ACCENT), 255) in colors
+    assert (*design._rgb(design.BRAND), 255) in colors and (*design._rgb(design.ON_BRAND), 255) in colors
     assert mark.getpixel((0, 0))[3] == 0

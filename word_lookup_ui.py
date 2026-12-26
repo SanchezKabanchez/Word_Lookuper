@@ -12,8 +12,8 @@ from tkinter import ttk
 from word_lookup_utils import clamp
 from word_lookup_theme import (ACTIONS, AUDIO_OK, CARD_CONTENT_OPTIONS, ENGINE_NAMES, FONT, KEY, LANG_NAMES, MOUSE_BTN_NAMES, MOUSE_MOD_NAMES,
                                SAMPLE_CARD, THEMES, THEME_NAMES)
-from word_lookup_design import (ACCENT, BG, BORDER, DIM, FAINT, GREEN, ON_ACCENT, ORANGE, SURFACE, TEXT,
-                                Tooltip, actions, app_icon_png, dark_title_bar, design, details, line, note, row, section, switch, wrap)
+from word_lookup_design import (Tooltip, actions, app_icon_png, design, details, line, note, row, section, skin, switch,
+                                title_bar, wrap)
 from word_lookup_input import pretty
 from word_lookup_review import AGAIN, EASY, GOOD, GRADES, HARD, in_session, interval_text
 from wordlookup.network.providers import DeeplError
@@ -506,7 +506,7 @@ class Popup:
         footer.pack(fill="x", padx=6, pady=(14, 2))
         self.save_btn = ttk.Button(footer, text=" " + (tr_ui("Збережено") if saved else tr_ui("Зберегти слово")
                                                if self.card.get("kind") == "word" else tr_ui("Зберегти")),
-                                   image=d.icon("check" if saved else "library", th["dim"] if saved else ON_ACCENT, 16),
+                                   image=d.icon("check" if saved else "library", th["dim"] if saved else skin.ON_ACCENT, 16),
                                    compound="left", command=self.save_current, cursor="arrow" if saved else "hand2",
                                    style=f"{'PopupSaved' if saved else 'Popup'}{theme}.TButton")
         self.save_btn.pack(side="right")
@@ -905,10 +905,10 @@ class ReviewWindow:
         d = design(app.root)
         self.win = tk.Toplevel(app.root)
         self.win.title(tr_ui("Повторення слів — Word Lookup"))
-        self.win.configure(bg=BG)
+        self.win.configure(bg=skin.BG)
         self.win.geometry(f"{d.px(720)}x{min(d.px(680), self.win.winfo_screenheight() - 80)}")
         self.win.minsize(540, 380)
-        dark_title_bar(self.win)
+        title_bar(self.win)
         head = ttk.Frame(self.win, style="Page.TFrame", padding=(d.px(24), d.px(16), d.px(24), d.px(10)))
         head.pack(fill="x")
         self.mode = tk.StringVar(value=tr_ui("Англійська → Переклад"))
@@ -924,7 +924,7 @@ class ReviewWindow:
         buttons.pack(side="bottom", fill="x")  # Before the panel, so a long answer cannot push them out.
         card = ttk.Frame(self.win, style="Card.TFrame", padding=(d.px(18), d.px(14), d.px(8), d.px(14)))
         card.pack(fill="both", expand=True, padx=d.px(24), pady=(d.px(14), 0))
-        self.panel = ScrolledPanel(card, bg=SURFACE)
+        self.panel = ScrolledPanel(card, bg=skin.SURFACE)
         self.panel.bar.configure(style="Card.Vertical.TScrollbar")
         self.panel.pack(fill="both", expand=True)
         self.body = self.panel.content
@@ -943,8 +943,8 @@ class ReviewWindow:
         self.win.bind("<Escape>", lambda _e: self.win.destroy())
         self.next_card()
 
-    def _label(self, text, font=None, color=TEXT):
-        wrap(ttk.Label(self.body, text=text, font=font or (FONT, 11), foreground=color, wraplength=550,
+    def _label(self, text, font=None, color=None):
+        wrap(ttk.Label(self.body, text=text, font=font or (FONT, 11), foreground=color or skin.TEXT, wraplength=550,
                        justify="center", anchor="center")
              ).pack(fill="x", padx=4, pady=6)
 
@@ -979,7 +979,7 @@ class ReviewWindow:
             if not count:
                 prompt = entry["word"]
         self._label(prompt, font=(FONT, 24, "bold"))
-        self._label(tr_ui("Згадай переклад, потім відкрий відповідь."), color=DIM)
+        self._label(tr_ui("Згадай переклад, потім відкрий відповідь."), color=skin.DIM)
 
     def reveal(self):
         if not self.pending or self.revealed:
@@ -988,10 +988,10 @@ class ReviewWindow:
         e = self.pending[0]
         if self.mode.get() != tr_ui("Англійська → Переклад"):
             self._label(e["word"], font=(FONT, 20, "bold"))
-        self._label(e.get("translation", "") or tr_ui("Переклад не збережено"), font=(FONT, 18, "bold"), color=ACCENT)
+        self._label(e.get("translation", "") or tr_ui("Переклад не збережено"), font=(FONT, 18, "bold"), color=skin.ACCENT)
         for key in ("definition", "definition_tr", "example", "context", "context_tr"):
             if e.get(key):
-                self._label(e[key], color=TEXT if key.endswith("_tr") else DIM)
+                self._label(e[key], color=skin.TEXT if key.endswith("_tr") else skin.DIM)
         self.photo = self.app.library.context_photo(e.get("image_file", ""), self.win)
         if self.photo:
             ttk.Label(self.body, image=self.photo).pack(padx=12, pady=8)
@@ -1095,11 +1095,25 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
 
     def _apply_style(self):
         theme = self.settings.data["popup"]["theme"]
+        skin.use(theme)
         design(self.root).popup(theme, THEMES[theme])
+
+    def _theme_choice(self, parent):
+        names = labels(THEME_NAMES)
+        self._combo(row(parent, tr_ui("Тема"), tr_ui("Для вікон програми й картки перекладу.")),
+                    self._var(tk.StringVar, ("popup", "theme"), names, self._change_theme), names, 16).pack()
+
+    def _change_theme(self):
+        data = self.settings.data["popup"]
+        kit = design(self.root)
+        kit.repaint(data["theme"])
+        kit.popup(data["theme"], THEMES[data["theme"]])
+        self.color_btn.configure(bg=data["highlight_color"])  # A choice of the user, not a part of the theme.
+        self._refresh_preview()
 
     def _build_ui(self):
         d = design(self.root)
-        dark_title_bar(self.root)
+        title_bar(self.root)
         self.root.iconphoto(True, *(d.image(app_icon_png(size)) for size in (16, 32, 48)))
         self.root.geometry(f"{min(d.px(1080), self.root.winfo_screenwidth() - 40)}x{min(d.px(800), self.root.winfo_screenheight() - 60)}")
         # The whole menu stays visible in the smallest window.
@@ -1110,8 +1124,8 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=d.px(236), padding=(d.px(14), d.px(20)))
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
-        ttk.Label(sidebar, text=" Word Lookup", image=d.icon("search", ACCENT, 20), compound="left",
-                  font=(FONT, 14, "bold"), style="Sidebar.TLabel", foreground=TEXT
+        ttk.Label(sidebar, text=" Word Lookup", image=d.icon("search", skin.ACCENT, 20), compound="left",
+                  font=(FONT, 14, "bold"), style="Sidebar.TLabel", foreground=skin.TEXT
                   ).pack(anchor="w", padx=d.px(8), pady=(0, d.px(20)))
         body = ttk.Frame(shell, style="Page.TFrame", padding=(d.px(28), d.px(20), d.px(8), 0))
         body.pack(side="left", fill="both", expand=True)
@@ -1120,7 +1134,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         self.page_title = tk.StringVar(value=tr_ui("Головна"))
         ttk.Label(heading, textvariable=self.page_title, style="Page.TLabel", font=(FONT, 20, "bold")).pack(side="left")
         self.header_preview = ttk.Button(heading, text=" " + tr_ui("Показати картку"), style="Page.TButton",
-                                         image=d.icon("eye", TEXT, 16), compound="left", command=self.show_preview)
+                                         image=d.icon("eye", skin.TEXT, 16), compound="left", command=self.show_preview)
         self.notebook = nb = ttk.Notebook(body, style="Pages.TNotebook")
         nb.pack(fill="both", expand=True)
         tabs, self.nav_buttons = {}, {}
@@ -1128,7 +1142,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                                       ("look", "card", tr_ui("Картка перекладу")),
                                       ("dict", "book", tr_ui("Словник і переклад")), ("games", "game", tr_ui("Ігри")),
                                       ("extra", "sliders", tr_ui("Додатково"))):
-            panel = ScrolledPanel(nb, bg=BG, limit=d.px(860))
+            panel = ScrolledPanel(nb, bg=skin.BG, limit=d.px(860))
             f = ttk.Frame(panel.content, style="Page.TFrame", padding=(0, 0, d.px(18), d.px(8)))
             f.pack(fill="both", expand=True)
             nb.add(panel, text=title)
@@ -1137,7 +1151,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
             if key == "main":
                 self.library_nav = self._nav_button(sidebar, "library", tr_ui("Бібліотека"), self.open_saved_words,
                                                     "SidebarLibrary.TButton")
-                ttk.Label(sidebar, text=tr_ui("Налаштування"), style="Sidebar.TLabel", foreground=FAINT,
+                ttk.Label(sidebar, text=tr_ui("Налаштування"), style="Sidebar.TLabel", foreground=skin.FAINT,
                           font=(FONT, 9, "bold")).pack(anchor="w", padx=d.px(11), pady=(d.px(18), d.px(6)))
             elif key == "look":
                 self.look_panel = panel
@@ -1156,7 +1170,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
     def _nav_button(self, sidebar, icon_name, title, command, style="Sidebar.TButton"):
         d = design(self.root)
         button = ttk.Button(sidebar, text=f"  {title}", style=style, command=command, compound="left",
-                            image=(d.icon(icon_name, DIM), "selected", d.icon(icon_name, ACCENT)))
+                            image=(d.icon(icon_name, skin.DIM), "selected", d.icon(icon_name, skin.ACCENT)))
         button.pack(fill="x", pady=1)
         return button
 
@@ -1211,7 +1225,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         holder = ttk.Frame(f, style="Page.TFrame", height=1)
         holder.pack(fill="x")
         problem = note(holder, variable=self.ocr_problem_var, style="Page.TLabel", pady=(0, 14))
-        problem.configure(foreground=ORANGE)
+        problem.configure(foreground=skin.ORANGE)
         problem.pack_forget()
         # Shown only when no engine works; otherwise the engine list stays on the last tab.
         self.ocr_problem_var.trace_add("write", lambda *_: problem.pack(fill="x", pady=(0, 14))
@@ -1225,7 +1239,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         line_.pack(fill="x", pady=(0, d.px(4)))
         self.test_var = tk.StringVar(value="understatement")
         find = ttk.Button(line_, text=" " + tr_ui("Знайти"), style="Accent.TButton", command=self.test_lookup,
-                          image=d.icon("search", ON_ACCENT, 16), compound="left")
+                          image=d.icon("search", skin.ON_ACCENT, 16), compound="left")
         find.pack(side="right", padx=(d.px(8), 0))
         self.test_entry = ttk.Entry(line_, textvariable=self.test_var, font=(FONT, 12))
         self.test_entry.pack(side="left", fill="x", expand=True)
@@ -1260,7 +1274,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         for icon_name, title, keys, other in rows:
             box = ttk.Frame(self.shortcuts_box)
             box.pack(fill="x", pady=d.px(3))
-            ttk.Label(box, text=f"  {title}", image=d.icon(icon_name, DIM), compound="left").pack(side="left")
+            ttk.Label(box, text=f"  {title}", image=d.icon(icon_name, skin.DIM), compound="left").pack(side="left")
             for key in reversed([*keys, *([None] if other else []), *other]):
                 ttk.Label(box, text=key or tr_ui("або"), style="Key.TLabel" if key else "Dim.TLabel"
                           ).pack(side="right", padx=(d.px(4 if key else 8), 0 if key else d.px(4)))
@@ -1331,7 +1345,8 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         self._combo(row(card, tr_ui("Чим вибирати"), tr_ui("Ctrl+Alt+R → ←/→ слова, ↑/↓ рядки, Enter — картка, Esc — закрити.")),
                     self._var(tk.StringVar, ("freeze", "selection_mode"), modes), modes, 20).pack()
         switch(card, tr_ui("Підсвічувати слово під курсором на застиглому екрані (клік — шукати)"),
-               self._var(tk.BooleanVar, ("freeze", "hover_highlight")))
+               self._var(tk.BooleanVar, ("freeze", "hover_highlight")),
+               tr_ui("Діє, коли слово вибирається наведенням мишею."))
 
     def _build_pause_controls(self, f):
         card = section(f, tr_ui("Пауза гри під час пошуку (Windows)"))
@@ -1354,7 +1369,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         self.game_detection_var = tk.StringVar(value=tr_ui("Гра визначається при натисканні гарячої клавіші у її вікні."))
         note(card, variable=self.game_detection_var)
         actions(card, (tr_ui("Перевірити визначення через 3 с"), self.schedule_game_detection, "target"),
-                (tr_ui("Відновити гру зараз"), lambda: self.do_action("resume_game"), "play"))
+                (tr_ui("Відновити гру зараз"), self._resume_game_now, "play"))
         self._game_mode_changed()
         details(card, tr_ui("Докладніше про паузу"),
                 tr_ui("Пауза діє для пошуку слова/рядка, Ctrl+Alt+R та Ctrl+Alt+G. "
@@ -1362,6 +1377,12 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                       "У браузері та інших звичайних програмах пошук працює без паузи. Швидко перемкнути паузу "
                       "можна гарячою клавішею (типово Ctrl+Alt+F). "
                       "Профіль гри має пріоритет над загальним перемикачем паузи."))
+
+    def _resume_game_now(self):
+        paused = self._game_pause is not None
+        self.do_action("resume_game")
+        if not paused:
+            self.toast(tr_ui("Гра зараз не на паузі."), timeout=4)
 
     def _build_free_cursor_controls(self, f):
         card = section(f, tr_ui("Гра з захопленою мишею (наприклад, Cyberpunk 2077)"))
@@ -1401,7 +1422,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
             control = row(card, tr_ui(label))
             v = tk.StringVar(value=pretty(self.settings.data["hotkeys"][action]))
             self.key_vars[action] = v
-            clear = ttk.Button(control, image=d.icon("close", DIM, 14), style="Ghost.TButton",
+            clear = ttk.Button(control, image=d.icon("close", skin.DIM, 14), style="Ghost.TButton",
                                command=lambda a=action: self.set_hotkey(a, ""))
             clear.pack(side="right", padx=(d.px(2), 0))
             Tooltip(clear, tr_ui("Очистити"))
@@ -1440,7 +1461,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                 control, target = row(card, tr_ui(label)), (group, name)
                 self.pad_vars[target] = tk.StringVar(value=gamepad.pretty(self.settings.data["gamepad"][group][name]))
                 if group == "actions":
-                    clear = ttk.Button(control, image=d.icon("close", DIM, 14), style="Ghost.TButton",
+                    clear = ttk.Button(control, image=d.icon("close", skin.DIM, 14), style="Ghost.TButton",
                                        command=lambda t=target: self.set_pad_binding(*t, ""))
                     clear.pack(side="right", padx=(d.px(2), 0))
                     Tooltip(clear, tr_ui("Очистити"))
@@ -1461,8 +1482,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
             style="Page.TButton")
         ttk.Frame(f, style="Page.TFrame", height=d.px(10)).pack()
         card = section(f, tr_ui("Розмір і оформлення"))
-        self._combo(row(card, tr_ui("Тема")), self._var(tk.StringVar, ("popup", "theme"), labels(THEME_NAMES), after),
-                    labels(THEME_NAMES), 16).pack()
+        self._theme_choice(card)
         for title, key, low, high, step in ((tr_ui("Розмір шрифту"), "font_size", 9, 24, 1),
                                             (tr_ui("Ширина картки (px)"), "width", 300, 900, 20)):
             ttk.Spinbox(row(card, title), from_=low, to=high, increment=step, width=6,
@@ -1473,7 +1493,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                     textvariable=self._var(tk.IntVar, ("popup", "timeout"))).pack()
         self.color_btn = tk.Button(row(card, tr_ui("Колір підсвічування")), width=8, relief="flat", bd=0, cursor="hand2",
                                    bg=self.settings.data["popup"]["highlight_color"], highlightthickness=1,
-                                   highlightbackground=BORDER, highlightcolor=ACCENT, command=self.pick_color)
+                                   highlightbackground=skin.BORDER, highlightcolor=skin.ACCENT, command=self.pick_color)
         self.color_btn.pack()
         switch(card, tr_ui("Підсвічувати знайдене слово на екрані"), self._var(tk.BooleanVar, ("ocr", "highlight")))
 
@@ -1541,7 +1561,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         def toggle_key():
             shown.set(not shown.get())
             self.deepl_entry.config(show="" if shown.get() else "•")
-        eye = ttk.Button(key_row, image=d.icon("eye", DIM), style="Ghost.TButton", command=toggle_key)
+        eye = ttk.Button(key_row, image=d.icon("eye", skin.DIM), style="Ghost.TButton", command=toggle_key)
         eye.pack(side="right", padx=(d.px(4), 0))
         Tooltip(eye, tr_ui("Показати ключ"))
         self.deepl_entry.pack(side="left", fill="x", expand=True)
@@ -1636,8 +1656,8 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
     def _refresh_status(self):
         d = design(self.root)
         self.status_var.set("  " + (tr_ui("На паузі") if self.paused else tr_ui("Працює")))
-        self.status_label.configure(image=d.dot(ORANGE if self.paused else GREEN))
-        self.pause_btn.configure(image=d.icon("play" if self.paused else "pause", TEXT, 16))
+        self.status_label.configure(image=d.dot(skin.ORANGE if self.paused else skin.GREEN))
+        self.pause_btn.configure(image=d.icon("play" if self.paused else "pause", skin.TEXT, 16))
 
     def _refresh_hint(self):
         parts = []

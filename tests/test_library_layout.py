@@ -16,16 +16,16 @@ def test_dark_filter_buttons_keep_radio_and_checkbox_behavior(app, card):
 
     for button in [*app.saved_filter_buttons.values(), app.saved_due_button]:
         assert not bool(int(button.cget("indicatoron")))
-        assert button.cget("background") == design.SURFACE
-        assert button.cget("selectcolor") == design.HOVER
+        assert button.cget("background") == design.skin.SURFACE
+        assert button.cget("selectcolor") == design.skin.HOVER
         assert bool(int(button.cget("takefocus")))
     assert app.saved_filter_buttons["Знаю"].winfo_class() == "Radiobutton"
     assert app.saved_due_button.winfo_class() == "Checkbutton"
     app.saved_filter_buttons["Знаю"].invoke()
     assert app.saved_state_filter.get() == "Знаю"
     assert [entry["word"] for entry in app._visible_saved_words()] == ["apple"]
-    assert app.saved_filter_buttons["Знаю"].cget("foreground") == design.ACCENT
-    assert app.saved_filter_buttons["Усі"].cget("foreground") == design.DIM
+    assert app.saved_filter_buttons["Знаю"].cget("foreground") == design.skin.ACCENT
+    assert app.saved_filter_buttons["Усі"].cget("foreground") == design.skin.DIM
     app.saved_due_button.invoke()
     assert app.saved_due_only.get()
     assert not app._visible_saved_words()  # Known words are excluded from due reviews.
@@ -42,9 +42,9 @@ def test_library_scrollbars_have_explicit_dark_styles(app, card):
     for bar, name in ((app.saved_ybar, "Library.Vertical.TScrollbar"),
                       (app.saved_xbar, "Library.Horizontal.TScrollbar")):
         assert bar.cget("style") == name
-        assert style.lookup(name, "background") == design.PRESSED
-        assert style.lookup(name, "troughcolor") == design.SURFACE
-        assert style.lookup(name, "background", ("active",)) == design.FAINT
+        assert style.lookup(name, "background") == design.skin.PRESSED
+        assert style.lookup(name, "troughcolor") == design.skin.SURFACE
+        assert style.lookup(name, "background", ("active",)) == design.skin.FAINT
         assert bar.winfo_ismapped()
     assert app.saved_tree.cget("style") == "Library.Treeview"
 

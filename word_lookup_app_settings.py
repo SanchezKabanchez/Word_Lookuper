@@ -23,6 +23,7 @@ class AppSettingsMixin:
         d = design(f)
         card = section(f, tr_ui("Програма"))
         self._build_language_choice(card)
+        self._theme_choice(card)
         line(card)
         self._build_background_options(card)
         line(card)

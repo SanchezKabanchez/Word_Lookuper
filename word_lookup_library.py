@@ -7,8 +7,7 @@ import threading
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox
-from word_lookup_design import (ACCENT, BG, BORDER, DIM, HOVER, ON_ACCENT, SURFACE, TEXT, dark_title_bar,
-                                design, note)
+from word_lookup_design import (design, note, skin, title_bar)
 from word_lookup_theme import (APP_NAME, AUDIO_OK, FONT, STATUS_LABELS)
 import word_lookup_platform as platform
 from word_lookup_review import parse_time
@@ -24,11 +23,11 @@ class LibraryViewMixin:
     def _library_filter_control(self, parent, text, variable, value=None):
         """Use real button semantics without native light radio/check indicators."""
         options = dict(text=text, variable=variable, indicatoron=False,
-                       background=SURFACE, foreground=DIM,
-                       activebackground=HOVER, activeforeground=ACCENT,
-                       selectcolor=HOVER, relief="flat", offrelief="flat",
+                       background=skin.SURFACE, foreground=skin.DIM,
+                       activebackground=skin.HOVER, activeforeground=skin.ACCENT,
+                       selectcolor=skin.HOVER, relief="flat", offrelief="flat",
                        borderwidth=0, highlightthickness=1,
-                       highlightbackground=SURFACE, highlightcolor=ACCENT,
+                       highlightbackground=skin.SURFACE, highlightcolor=skin.ACCENT,
                        font=(FONT, 10), padx=9, pady=6, takefocus=True,
                        cursor="hand2")
         if value is None:
@@ -42,8 +41,8 @@ class LibraryViewMixin:
 
         def sync(*_):
             active = selected()
-            button.configure(foreground=ACCENT if active else DIM,
-                             highlightbackground=ACCENT if active else SURFACE)
+            button.configure(foreground=skin.ACCENT if active else skin.DIM,
+                             highlightbackground=skin.ACCENT if active else skin.SURFACE)
 
         variable.trace_add("write", sync)
         sync()
@@ -87,7 +86,7 @@ class LibraryViewMixin:
         self.saved_total_var.set(str(n))
         self.saved_due_var.set(str(due))
         self.review_btn.configure(style="Accent.TButton" if due else "TButton", image=design(self.root).icon(
-            "refresh", ON_ACCENT if due else TEXT, 16))
+            "refresh", skin.ON_ACCENT if due else skin.TEXT, 16))
         self.library_nav.configure(text="  " + tr_ui("Бібліотека") + (f"  ·  {due}" if due else ""))
 
     def refresh_saved_count(self):
@@ -107,9 +106,9 @@ class LibraryViewMixin:
         self.library.reload_saved_words()
         win = self.saved_win = tk.Toplevel(self.root)
         win.title(tr_ui("Бібліотека — Word Lookup"))
-        win.configure(bg=BG)
+        win.configure(bg=skin.BG)
         d = design(win)
-        dark_title_bar(win)
+        title_bar(win)
         win.geometry(f"{min(d.px(1200), win.winfo_screenwidth() - 40)}x{min(d.px(760), win.winfo_screenheight() - 80)}")
         win.minsize(980, 540)
         win.protocol("WM_DELETE_WINDOW", self._hide_saved_window)
@@ -123,15 +122,15 @@ class LibraryViewMixin:
         # Classic Tk enforces per-pane minima even while dragging the sash.
         # ttk.Panedwindow permits a zero-width sidebar on Windows.
         panes = self.library_panes = tk.PanedWindow(win, orient="horizontal",
-            bg=BG, bd=0, sashwidth=7, sashrelief="flat", sashcursor="sb_h_double_arrow")
+            bg=skin.BG, bd=0, sashwidth=7, sashrelief="flat", sashcursor="sb_h_double_arrow")
         panes.pack(fill="both", expand=True)
         left = self.library_sidebar = ttk.Frame(panes, style="TFrame", padding=(20, 22))
         panes.add(left, minsize=320, stretch="always", sticky="nsew")
         self.library_title = tk.StringVar()
         ttk.Label(left, textvariable=self.library_title, style="Library.TLabel",
-                  foreground=TEXT, font=(FONT, 18, "bold")).pack(anchor="w", pady=(0, 14))
+                  foreground=skin.TEXT, font=(FONT, 18, "bold")).pack(anchor="w", pady=(0, 14))
         recovery = self._library_recovery_controls = ttk.Frame(left)
-        ttk.Button(recovery, text=" " + tr_ui("Оновити"), style="Ghost.TButton", image=d.icon("refresh", DIM, 15),
+        ttk.Button(recovery, text=" " + tr_ui("Оновити"), style="Ghost.TButton", image=d.icon("refresh", skin.DIM, 15),
                    compound="left", command=self.reload_library).pack(side="left")
         ttk.Button(recovery, text=tr_ui("Відновити з файлу…"), style="Ghost.TButton", command=self.restore_library_file
                    ).pack(side="left", padx=6)
@@ -202,12 +201,12 @@ class LibraryViewMixin:
         tools = self._library_editor_controls = ttk.Frame(right, style="Page.TFrame")
         tools.pack(fill="x", pady=(0, 14))
         ttk.Button(tools, text=" " + tr_ui("Повторити слова"), style="PageAccent.TButton",
-                   image=d.icon("refresh", ON_ACCENT, 16), compound="left", command=self.review_saved_words).pack(side="left")
+                   image=d.icon("refresh", skin.ON_ACCENT, 16), compound="left", command=self.review_saved_words).pack(side="left")
         self.anki_sync_btn = ttk.Button(tools, text=" " + tr_ui("Передати в Anki"), style="Page.TButton",
-                                        image=d.icon("send", TEXT, 16), compound="left", command=self.sync_saved_to_anki)
+                                        image=d.icon("send", skin.TEXT, 16), compound="left", command=self.sync_saved_to_anki)
         self.anki_sync_btn.pack(side="right")
         card = ttk.Frame(right, style="Card.TFrame", padding=(d.px(8), d.px(10), d.px(6), d.px(10)))
-        detail = self.library_detail = self.scrolled_panel(card, bg=SURFACE)
+        detail = self.library_detail = self.scrolled_panel(card, bg=skin.SURFACE)
         detail.bar.configure(style="Library.Vertical.TScrollbar")
         detail.pack(fill="both", expand=True)
         self.saved_list_frame = detail.content
@@ -411,13 +410,13 @@ class LibraryViewMixin:
                   ("context", tr_ui("Речення з гри / контекст")), ("context_tr", tr_ui("Переклад контексту")),
                   ("source", tr_ui("Джерело / гра")), ("notes", tr_ui("Власні нотатки")))
         for key, label in field_labels:
-            ttk.Label(frame, text=label, foreground=DIM, font=(FONT, 9, "bold")).pack(anchor="w", padx=12, pady=(12, 4))
+            ttk.Label(frame, text=label, foreground=skin.DIM, font=(FONT, 9, "bold")).pack(anchor="w", padx=12, pady=(12, 4))
             text = tk.Text(frame, height=3 if key == "notes" else 2, width=48, wrap="word",
                            font=(FONT, 14 if key == "translation" else 11), undo=True,
-                           bg=BG, fg=TEXT, insertbackground=ACCENT,
-                           selectbackground=ACCENT, selectforeground=BG,
+                           bg=skin.BG, fg=skin.TEXT, insertbackground=skin.ACCENT,
+                           selectbackground=skin.ACCENT, selectforeground=skin.BG,
                            relief="flat", bd=0, padx=12, pady=9, highlightthickness=1,
-                           highlightbackground=BORDER, highlightcolor=ACCENT)
+                           highlightbackground=skin.BORDER, highlightcolor=skin.ACCENT)
             text.pack(fill="x", padx=12)
             text.insert("1.0", entry.get(key, ""))
             text.edit_reset()  # Otherwise Ctrl+Z would remove the saved text itself.

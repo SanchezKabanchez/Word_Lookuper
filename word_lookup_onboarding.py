@@ -4,7 +4,7 @@ from tkinter import ttk
 import webbrowser
 
 from word_lookup_i18n import _ as tr_ui, labels
-from word_lookup_design import (BG, actions, dark_title_bar, design, note, row, section, switch, wrap)
+from word_lookup_design import (actions, design, note, row, section, skin, switch, title_bar, wrap)
 from word_lookup_theme import FONT, LANG_NAMES, MOUSE_BTN_NAMES, MOUSE_MOD_NAMES
 from word_lookup_translator_settings import MODEL_CATALOG
 
@@ -17,8 +17,8 @@ class OnboardingWindow:
                       (tr_ui("Перевірка й запуск"), self._finish_step))
         self.win = win = tk.Toplevel(app.root)
         win.title(tr_ui("Перше налаштування — Word Lookup"))
-        win.configure(bg=BG)
-        dark_title_bar(win)
+        win.configure(bg=skin.BG)
+        title_bar(win)
         d = design(win)
         width, height, root = d.px(680), min(d.px(620), win.winfo_screenheight() - 80), app.root
         left = max(0, root.winfo_rootx() + (root.winfo_width() - width) // 2)
@@ -42,7 +42,7 @@ class OnboardingWindow:
         self.next_btn.pack(side="right")
         self.back_btn = ttk.Button(footer, text=tr_ui("Назад"), style="Page.TButton", command=self.back)
         self.back_btn.pack(side="right", padx=(0, 8))
-        self.panel = app.scrolled_panel(win, bg=BG)
+        self.panel = app.scrolled_panel(win, bg=skin.BG)
         self.panel.pack(fill="both", expand=True, padx=(24, 12))
         self.body = None
         self._show()

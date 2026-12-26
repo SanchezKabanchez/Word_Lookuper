@@ -510,6 +510,9 @@ msgstr "The game is detected when you press the hotkey in its window."
 msgid "Гра з захопленою мишею (наприклад, Cyberpunk 2077)"
 msgstr "Game with a captured mouse (for example, Cyberpunk 2077)"
 
+msgid "Гра зараз не на паузі."
+msgstr "The game is not paused now."
+
 msgid "Гра призупинена · Esc — закрити переклад і відновити гру"
 msgstr "Game paused · Esc — close the translation and resume the game"
 
@@ -539,6 +542,9 @@ msgstr ".apkg export requires the genanki library. {hint}"
 
 msgid "Для вибору слова захоплювати лише активний монітор"
 msgstr "Capture only the active monitor for word selection"
+
+msgid "Для вікон програми й картки перекладу."
+msgstr "For the program windows and the word card."
 
 msgid "Для готового файлу колоди (.apkg) бракує бібліотеки genanki.\n\n{hint}\n\nА поки що можна скористатись кнопкою «Експорт .txt» — вона працює без додаткових бібліотек."
 msgstr "A ready-made deck file (.apkg) requires the genanki library.\n\n{hint}\n\nMeanwhile you can use the “Export .txt” button — it works without extra libraries."
@@ -620,6 +626,9 @@ msgstr "Diagnostic ZIP package"
 
 msgid "Діагностичний пакет збережено. Переглянь перед надсиланням."
 msgstr "The diagnostic package was saved. Review it before sending."
+
+msgid "Діє, коли слово вибирається наведенням мишею."
+msgstr "Applies when a word is chosen by pointing with the mouse."
 
 msgid "Екран одразу заморожується, тому підказка, яка в грі зникає при русі миші, лишається на знімку, поки ти вибираєш слово."
 msgstr "The screen freezes at once, so a tooltip that disappears in the game when the mouse moves stays on the screenshot while you pick a word."

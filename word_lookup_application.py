@@ -137,13 +137,13 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
             self.settings.data["popup"]["highlight_color"] = res[1]
             self.settings.save_config(self.settings.data)
             self.color_btn.config(bg=res[1])
+            self._refresh_preview()
 
 
     def browse_tesseract(self):
         path = filedialog.askopenfilename(title=tr_ui("Вкажи tesseract (.exe)"))
         if path:
-            self.settings.data["ocr"]["tesseract_cmd"] = path
-            self.settings.save_config(self.settings.data)
+            self._var(tk.StringVar, ("ocr", "tesseract_cmd")).set(path)  # Shown in the field and saved.
             self._check_ocr()
 
 

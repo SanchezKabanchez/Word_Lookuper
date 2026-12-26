@@ -9,11 +9,59 @@ import zlib
 
 from word_lookup_theme import FONT
 
-BG, SIDEBAR, SURFACE = "#0f1115", "#14171d", "#191d24"
-RAISED, HOVER, PRESSED, BORDER = "#252b35", "#303744", "#3b4454", "#2a303b"
-TEXT, DIM, FAINT = "#eef0f4", "#a0a8b7", "#6f7889"
-ACCENT, ACCENT_HOVER, ACCENT_PRESSED, ON_ACCENT = "#ffd43b", "#ffe27a", "#e6bd2e", "#14171d"
-GREEN, ORANGE, RED, BLUE = "#5fd38d", "#ffb454", "#ff7b7b", "#7cb7ff"
+BRAND, ON_BRAND = "#ffd43b", "#14171d"  # The program's icon looks the same with every theme.
+
+ROLES = ("BG", "SIDEBAR", "SURFACE", "RAISED", "HOVER", "PRESSED", "BORDER", "TEXT", "DIM", "FAINT",
+         "ACCENT", "ACCENT_HOVER", "ACCENT_PRESSED", "ON_ACCENT", "GREEN", "ORANGE", "RED", "BLUE",
+         "OFF_ACCENT", "OFF_BUTTON", "NAV_HOVER", "NAV_ON")
+# Colours of one palette never repeat: repainting finds the role of a colour by its value.
+PALETTES = {
+    "dark": ("#0f1115", "#14171d", "#191d24", "#252b35", "#303744", "#3b4454", "#2a303b", "#eef0f4", "#a0a8b7", "#6f7889",
+             "#ffd43b", "#ffe27a", "#e6bd2e", "#14171c", "#5fd38d", "#ffb454", "#ff7b7b", "#7cb7ff",
+             "#2a2f39", "#1e232b", "#1e222b", "#252b36"),
+    "light": ("#f3f5f9", "#e9edf4", "#ffffff", "#e5eaf3", "#d8dfeb", "#bfcadb", "#d2dae6", "#1b2433", "#53607a", "#78849a",
+              "#2459cf", "#3a6de0", "#1b479f", "#fefefe", "#1a7f45", "#a94f08", "#c42d2d", "#2c68c4",
+              "#dde3ec", "#eef1f6", "#dee4ee", "#d0dbf1"),
+    "sepia": ("#f1e8d3", "#e8dcc1", "#fbf5e8", "#ebdfc5", "#e0d0af", "#cbb78f", "#d9caa8", "#3b2f1e", "#69583f", "#8d7a5b",
+              "#9a4e25", "#b05d31", "#7d3d1b", "#fffaf0", "#46732b", "#98500c", "#ad3828", "#38628f",
+              "#e3d6b9", "#f3ead7", "#dfd1b2", "#d5c194"),
+}
+
+
+class Skin:
+    """The current colours; read them when drawing, because the theme changes while the program runs."""
+    BG: str
+    SIDEBAR: str
+    SURFACE: str
+    RAISED: str
+    HOVER: str
+    PRESSED: str
+    BORDER: str
+    TEXT: str
+    DIM: str
+    FAINT: str
+    ACCENT: str
+    ACCENT_HOVER: str
+    ACCENT_PRESSED: str
+    ON_ACCENT: str
+    GREEN: str
+    ORANGE: str
+    RED: str
+    BLUE: str
+    OFF_ACCENT: str
+    OFF_BUTTON: str
+    NAV_HOVER: str
+    NAV_ON: str
+
+    def __init__(self):
+        self.use("dark")
+
+    def use(self, name):
+        self.name = name if name in PALETTES else "dark"
+        self.__dict__.update(zip(ROLES, PALETTES[self.name]))
+
+
+skin = Skin()
 
 # Line icons on a 24-unit grid: polylines, circles (x, y, r) and arcs (x, y, r, from, to in degrees).
 _ICONS = {
@@ -189,9 +237,9 @@ def _over(size, *layers):
 def app_icon_png(size):
     """The program's own mark: the search icon on a yellow tile."""
     glyph = round(size * 0.68) // 2 * 2 + size % 2
-    tile = box_png(size, size, size * 0.24, ACCENT)
+    tile = box_png(size, size, size * 0.24, BRAND)
     pixels = bytearray(zlib.decompress(tile[tile.index(b"IDAT") + 4:-16]))
-    dark, offset = _rgb(ON_ACCENT), (size - glyph) // 2
+    dark, offset = _rgb(ON_BRAND), (size - glyph) // 2
     for index, value in enumerate(_icon_alpha("search", glyph)):
         y, x = divmod(index, glyph)
         at = (y + offset) * (4 * size + 1) + 1 + 4 * (x + offset)
@@ -211,22 +259,76 @@ def app_icon_ico(sizes=(16, 24, 32, 48, 64, 256)):
 
 def _ground(width, height):
     """The card behind an indicator; opaque images are drawn without reading the screen."""
-    return "box", SURFACE, -1, -1, width + 1, height + 1, 0
+    return "box", skin.SURFACE, -1, -1, width + 1, height + 1, 0
 
 
 # ttk keeps the wrap width of a check button in its style, and a style made later redraws every widget.
 SWITCH_WIDTHS = (120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 900, 1200, 1600, 2100)
 
 
+_PAINTED = ("-background", "-foreground", "-activebackground", "-activeforeground", "-selectcolor", "-insertbackground",
+            "-selectbackground", "-selectforeground", "-highlightbackground", "-highlightcolor", "-disabledforeground")
+
+
 class Design:
     """Images and styles of one Tk interpreter."""
 
-    def __init__(self, root):
+    def __init__(self, root, theme=None):
         # Styles belong here, before the widgets: a style added later makes Tk recompute every widget.
         self.root, self.images, self.themes, self._widths = root, {}, set(), {}
+        self._drawn = {}  # Colour of an icon and how to draw it in another one, by the image name.
         self.scale = min(3.0, max(1.0, root.winfo_fpixels("1i") / 96))
         root._word_lookup_design = self
-        self._styles()
+        self._use(theme or skin.name)
+
+    def _use(self, theme):
+        skin.use(theme)
+        style, name = ttk.Style(self.root), f"word-lookup-{skin.name}"
+        if name in style.theme_names():
+            style.theme_use(name)
+        else:
+            style.theme_create(name, parent="clam")
+            style.theme_use(name)
+            self._styles()
+        self._listboxes()
+
+    def repaint(self, theme):
+        """Change the theme of all ordinary windows; word cards and overlays are drawn by their owners."""
+        if theme == skin.name:
+            return
+        before = PALETTES[skin.name]
+        self._use(theme)
+        new = dict(zip(before, PALETTES[skin.name]))
+        call, split = self.root.tk.call, self.root.tk.splitlist
+
+        def image(name):
+            color, draw = self._drawn.get(name, (None, None))
+            return str(draw(new[color])) if color in new else name
+
+        def paint(path):
+            window = str(call("winfo", "class", path)) in ("Toplevel", "Tk") or path == "."
+            if window and call("wm", "overrideredirect", path):
+                return
+            for option in _PAINTED:
+                try:
+                    value = str(call(path, "cget", option))
+                except tk.TclError:
+                    continue  # This kind of widget has no such colour.
+                if value in new:
+                    call(path, "configure", option, new[value])
+            try:
+                value = call(path, "cget", "-image")
+            except tk.TclError:
+                value = ()
+            # Splitting the object itself would turn the widget's own value into a list.
+            shown = [str(item) for item in (value if isinstance(value, tuple) else split(str(value)))]
+            if any(name in self._drawn for name in shown):
+                call(path, "configure", "-image", tuple(image(name) for name in shown))
+            for child in split(call("winfo", "children", path)):
+                paint(str(child))
+            if window:
+                title_bar(self.root.nametowidget(path))
+        paint(".")
 
     def px(self, value):
         return round(value * self.scale)
@@ -243,22 +345,27 @@ class Design:
             widths.clear()
         return widths
 
-    def box(self, fill, border=None, radius=8, behind=SURFACE):
+    def box(self, fill, border=None, radius=8, behind=None):
         """Opaque and with a large middle: Tk repeats the middle, and reads the screen for each translucent piece."""
         radius = self.px(radius)
-        return self.image(box_png(2 * radius + 200, 2 * radius + 64, radius, fill, border, max(1.0, self.scale), behind))
+        return self.image(box_png(2 * radius + 200, 2 * radius + 64, radius, fill, border, max(1.0, self.scale), behind or skin.SURFACE))
 
     def flat(self, color, border):
         """A plain area; Tk repeats the middle of an image, so it must stay wider than both borders."""
         side = 2 * border + 32
         return self.image(box_png(side, side, 1, color, behind=color))
 
-    def icon(self, name, color=TEXT, size=18):
-        return self.image(icon_png(name, self.px(size), color))
+    def icon(self, name, color=None, size=18):
+        color = color or skin.TEXT
+        image = self.image(icon_png(name, self.px(size), color))
+        self._drawn[str(image)] = color, lambda other: self.icon(name, other, size)
+        return image
 
     def dot(self, color):
         side = self.px(10)
-        return self.image(_over((side, side), ("dot", color, side / 2, side / 2, side / 2 - 0.5)))
+        image = self.image(_over((side, side), ("dot", color, side / 2, side / 2, side / 2 - 0.5)))
+        self._drawn[str(image)] = color, self.dot
+        return image
 
     def switch(self, track, knob, on):
         w, h, m = self.px(38), self.px(22), self.px(4)
@@ -298,33 +405,30 @@ class Design:
 
     def _styles(self):
         style, px = ttk.Style(self.root), self.px
-        style.theme_use("clam")
-        root = self.root
-        root.configure(bg=BG)
-        for option, value in (("background", RAISED), ("foreground", TEXT), ("selectBackground", ACCENT),
-                              ("selectForeground", ON_ACCENT), ("borderWidth", 0), ("font", (FONT, 10))):
-            root.option_add(f"*TCombobox*Listbox.{option}", value)
-        # Controls stand on cards (SURFACE) unless the style name says Page or Sidebar.
-        style.configure(".", font=(FONT, 10), background=SURFACE, foreground=TEXT, troughcolor=SURFACE,
-                        bordercolor=BORDER, lightcolor=BORDER, darkcolor=BORDER, selectbackground=ACCENT,
-                        selectforeground=ON_ACCENT, insertcolor=ACCENT, focuscolor=ACCENT)
-        for prefix, color in (("Page", BG), ("Sidebar", SIDEBAR)):
+        # Controls stand on cards (skin.SURFACE) unless the style name says Page or Sidebar.
+        style.configure(".", font=(FONT, 10), background=skin.SURFACE, foreground=skin.TEXT, troughcolor=skin.SURFACE,
+                        bordercolor=skin.BORDER, lightcolor=skin.BORDER, darkcolor=skin.BORDER, selectbackground=skin.ACCENT,
+                        selectforeground=skin.ON_ACCENT, insertcolor=skin.ACCENT, focuscolor=skin.ACCENT)
+        for prefix, color in (("Page", skin.BG), ("Sidebar", skin.SIDEBAR)):
             style.configure(f"{prefix}.TFrame", background=color)
             style.configure(f"{prefix}.TLabel", background=color)
-        style.configure("Sidebar.TLabel", foreground=DIM)
-        style.configure("Dim.TLabel", foreground=DIM)
-        style.configure("PageDim.TLabel", background=BG, foreground=DIM)
-        style.configure("Section.TLabel", background=BG, foreground=TEXT, font=(FONT, 11, "bold"))
-        style.configure("Line.TFrame", background=BORDER)
+        style.configure("Sidebar.TLabel", foreground=skin.DIM)
+        style.configure("Dim.TLabel", foreground=skin.DIM)
+        style.configure("PageDim.TLabel", background=skin.BG, foreground=skin.DIM)
+        style.configure("Section.TLabel", background=skin.BG, foreground=skin.TEXT, font=(FONT, 11, "bold"))
+        style.configure("Line.TFrame", background=skin.BORDER)
+        # A theme takes only the layouts of its parent, not these settings.
+        style.configure("TButton", width=-11)
+        style.configure("ComboboxPopdownFrame", relief="solid", borderwidth=1)
 
-        self._element(style, "WLCard.background", self.box(SURFACE, BORDER, 12, BG), radius=12)
+        self._element(style, "WLCard.background", self.box(skin.SURFACE, skin.BORDER, 12, skin.BG), radius=12)
         style.layout("Card.TFrame", [("WLCard.background", {"sticky": "nsew"})])
-        style.configure("Card.TFrame", background=BG)
-        self._element(style, "WLTile.background", self.box(RAISED, None, 10, SURFACE), radius=10)
+        style.configure("Card.TFrame", background=skin.BG)
+        self._element(style, "WLTile.background", self.box(skin.RAISED, None, 10, skin.SURFACE), radius=10)
         style.layout("Tile.TFrame", [("WLTile.background", {"sticky": "nsew"})])
-        style.configure("Tile.TLabel", background=RAISED)
-        style.configure("TileDim.TLabel", background=RAISED, foreground=DIM)
-        self._element(style, "WLKey.background", self.box(RAISED, PRESSED, 6), radius=6)
+        style.configure("Tile.TLabel", background=skin.RAISED)
+        style.configure("TileDim.TLabel", background=skin.RAISED, foreground=skin.DIM)
+        self._element(style, "WLKey.background", self.box(skin.RAISED, skin.PRESSED, 6), radius=6)
         style.layout("Key.TLabel", [("WLKey.background", {"sticky": "nsew", "children": [
             ("Label.padding", {"sticky": "nsew", "children": [("Label.label", {"sticky": "nsew"})]})]})])
         style.configure("Key.TLabel", anchor="center", padding=(px(8), px(4)), font=(FONT, 9, "bold"))
@@ -333,23 +437,30 @@ class Design:
         self._fields(style)
         self._indicators(style)
         self._bars(style)
-        style.configure("Pages.TNotebook", borderwidth=0, background=BG, tabmargins=0, padding=0,
-                        bordercolor=BG, lightcolor=BG, darkcolor=BG)
+        style.configure("Pages.TNotebook", borderwidth=0, background=skin.BG, tabmargins=0, padding=0,
+                        bordercolor=skin.BG, lightcolor=skin.BG, darkcolor=skin.BG)
         style.layout("Pages.TNotebook", [("Notebook.client", {"sticky": "nsew"})])
         style.layout("Pages.TNotebook.Tab", [])
         for name in ("Treeview", "Library.Treeview"):
             style.layout(name, [("Treeview.treearea", {"sticky": "nsew"})])
-            style.configure(name, fieldbackground=SURFACE, background=SURFACE, foreground=TEXT, borderwidth=0,
+            style.configure(name, fieldbackground=skin.SURFACE, background=skin.SURFACE, foreground=skin.TEXT, borderwidth=0,
                             font=(FONT, 11), rowheight=max(px(42), 42))
-            style.map(name, background=[("selected", HOVER)], foreground=[("selected", TEXT)])
-            style.configure(f"{name}.Heading", font=(FONT, 9), foreground=DIM, background=SURFACE, padding=8,
-                            relief="flat", borderwidth=0, lightcolor=SURFACE, darkcolor=SURFACE, bordercolor=SURFACE)
-            style.map(f"{name}.Heading", background=[("active", RAISED)])
-        for name, color in (("WLProgress.trough", RAISED), ("WLProgress.pbar", ACCENT)):
+            style.map(name, background=[("selected", skin.HOVER)], foreground=[("selected", skin.TEXT)])
+            style.configure(f"{name}.Heading", font=(FONT, 9), foreground=skin.DIM, background=skin.SURFACE, padding=8,
+                            relief="flat", borderwidth=0, lightcolor=skin.SURFACE, darkcolor=skin.SURFACE, bordercolor=skin.SURFACE)
+            style.map(f"{name}.Heading", background=[("active", skin.RAISED)])
+        for name, color in (("WLProgress.trough", skin.RAISED), ("WLProgress.pbar", skin.ACCENT)):
             style.element_create(name, "image", self.image(box_png(40, px(4), 1, color, behind=color)), sticky="ew")
         style.layout("Horizontal.TProgressbar", [("WLProgress.trough", {"sticky": "ew", "children": [
             ("WLProgress.pbar", {"side": "left", "sticky": "ew"})]})])
-        style.configure("Horizontal.TProgressbar", background=BG)
+        style.configure("Horizontal.TProgressbar", background=skin.BG)
+
+    def _listboxes(self):
+        """The lists of combo boxes made from now on."""
+        self.root.configure(bg=skin.BG)
+        for option, value in (("background", skin.RAISED), ("foreground", skin.TEXT), ("selectBackground", skin.ACCENT),
+                              ("selectForeground", skin.ON_ACCENT), ("borderWidth", 0), ("font", (FONT, 10))):
+            self.root.option_add(f"*TCombobox*Listbox.{option}", value)
 
     @staticmethod
     def _button_layout(style, name, element):
@@ -358,95 +469,95 @@ class Design:
 
     def _accent(self, style, name, back):
         box = self.box
-        self._element(style, name, box(ACCENT, behind=back), ("disabled", box("#2a2f39", behind=back)),
-                      ("pressed", box(ACCENT_PRESSED, behind=back)), ("focus", box(ACCENT_HOVER, TEXT, behind=back)),
-                      ("active", box(ACCENT_HOVER, behind=back)))
+        self._element(style, name, box(skin.ACCENT, behind=back), ("disabled", box(skin.OFF_ACCENT, behind=back)),
+                      ("pressed", box(skin.ACCENT_PRESSED, behind=back)), ("focus", box(skin.ACCENT_HOVER, skin.TEXT, behind=back)),
+                      ("active", box(skin.ACCENT_HOVER, behind=back)))
 
     def _buttons(self, style):
         px, box = self.px, self.box
-        for prefix, back in (("", SURFACE), ("Page", BG)):
-            self._element(style, f"WL{prefix}Button.border", box(RAISED, behind=back),
-                          ("disabled", box("#1e232b", behind=back)), ("pressed", box(PRESSED, behind=back)),
-                          ("focus", box(RAISED, ACCENT, behind=back)), ("active", box(HOVER, behind=back)))
-        for prefix, back in (("", SURFACE), ("Page", BG), ("Sidebar", SIDEBAR)):
+        for prefix, back in (("", skin.SURFACE), ("Page", skin.BG)):
+            self._element(style, f"WL{prefix}Button.border", box(skin.RAISED, behind=back),
+                          ("disabled", box(skin.OFF_BUTTON, behind=back)), ("pressed", box(skin.PRESSED, behind=back)),
+                          ("focus", box(skin.RAISED, skin.ACCENT, behind=back)), ("active", box(skin.HOVER, behind=back)))
+        for prefix, back in (("", skin.SURFACE), ("Page", skin.BG), ("Sidebar", skin.SIDEBAR)):
             self._accent(style, f"WL{prefix}Accent.border", back)
-        clear = self.flat(SURFACE, px(8) + 1)
-        self._element(style, "WLGhost.border", clear, ("disabled", clear), ("pressed", box(HOVER)),
-                      ("focus", box(SURFACE, ACCENT)), ("active", box(RAISED)))
-        side = self.flat(SIDEBAR, px(8) + 1)
-        self._element(style, "WLNav.border", side, ("selected", box(RAISED, behind=SIDEBAR)),
-                      ("focus", box(SIDEBAR, ACCENT, behind=SIDEBAR)), ("active", box("#1e222b", behind=SIDEBAR)))
-        for name, element, background in (("TButton", "WLButton.border", SURFACE),
-                                          ("Page.TButton", "WLPageButton.border", BG),
-                                          ("Accent.TButton", "WLAccent.border", SURFACE),
-                                          ("PageAccent.TButton", "WLPageAccent.border", BG),
-                                          ("SidebarAccent.TButton", "WLSidebarAccent.border", SIDEBAR),
-                                          ("Ghost.TButton", "WLGhost.border", SURFACE),
-                                          ("Sidebar.TButton", "WLNav.border", SIDEBAR),
-                                          ("SidebarLibrary.TButton", "WLNav.border", SIDEBAR)):
+        clear = self.flat(skin.SURFACE, px(8) + 1)
+        self._element(style, "WLGhost.border", clear, ("disabled", clear), ("pressed", box(skin.HOVER)),
+                      ("focus", box(skin.SURFACE, skin.ACCENT)), ("active", box(skin.RAISED)))
+        side = self.flat(skin.SIDEBAR, px(8) + 1)
+        self._element(style, "WLNav.border", side, ("selected", box(skin.NAV_ON, behind=skin.SIDEBAR)),
+                      ("focus", box(skin.SIDEBAR, skin.ACCENT, behind=skin.SIDEBAR)), ("active", box(skin.NAV_HOVER, behind=skin.SIDEBAR)))
+        for name, element, background in (("TButton", "WLButton.border", skin.SURFACE),
+                                          ("Page.TButton", "WLPageButton.border", skin.BG),
+                                          ("Accent.TButton", "WLAccent.border", skin.SURFACE),
+                                          ("PageAccent.TButton", "WLPageAccent.border", skin.BG),
+                                          ("SidebarAccent.TButton", "WLSidebarAccent.border", skin.SIDEBAR),
+                                          ("Ghost.TButton", "WLGhost.border", skin.SURFACE),
+                                          ("Sidebar.TButton", "WLNav.border", skin.SIDEBAR),
+                                          ("SidebarLibrary.TButton", "WLNav.border", skin.SIDEBAR)):
             self._button_layout(style, name, element)
-            style.configure(name, background=background, foreground=TEXT, anchor="center", relief="flat",
+            style.configure(name, background=background, foreground=skin.TEXT, anchor="center", relief="flat",
                             borderwidth=0, padding=(px(14), px(8)), font=(FONT, 10))
-            style.map(name, background=[], foreground=[("disabled", FAINT)])
-        for grade, color in enumerate((RED, ORANGE, GREEN, BLUE), start=1):
+            style.map(name, background=[], foreground=[("disabled", skin.FAINT)])
+        for grade, color in enumerate((skin.RED, skin.ORANGE, skin.GREEN, skin.BLUE), start=1):
             style.configure(f"Grade{grade}.Page.TButton", foreground=color, font=(FONT, 10, "bold"),
                             padding=(px(4), px(9)))
         for name in ("Accent.TButton", "PageAccent.TButton", "SidebarAccent.TButton"):
-            style.configure(name, foreground=ON_ACCENT, font=(FONT, 10, "bold"))
-        style.configure("Ghost.TButton", padding=(px(8), px(6)), foreground=DIM)
-        style.map("Ghost.TButton", foreground=[("disabled", FAINT), ("active", TEXT)])
+            style.configure(name, foreground=skin.ON_ACCENT, font=(FONT, 10, "bold"))
+        style.configure("Ghost.TButton", padding=(px(8), px(6)), foreground=skin.DIM)
+        style.map("Ghost.TButton", foreground=[("disabled", skin.FAINT), ("active", skin.TEXT)])
         for name in ("Sidebar.TButton", "SidebarLibrary.TButton"):
-            style.configure(name, anchor="w", foreground=DIM, padding=(px(11), px(9)))
-            style.map(name, foreground=[("selected", TEXT), ("active", TEXT)])
+            style.configure(name, anchor="w", foreground=skin.DIM, padding=(px(11), px(9)))
+            style.map(name, foreground=[("selected", skin.TEXT), ("active", skin.TEXT)])
 
     def _fields(self, style):
         px, box = self.px, self.box
-        for prefix, back in (("", SURFACE), ("Page", BG)):
-            self._element(style, f"WL{prefix}Field.field", box(BG, BORDER, behind=back),
-                          ("disabled", box(SURFACE, BORDER, behind=back)), ("focus", box(BG, ACCENT, behind=back)),
-                          ("active", box(BG, PRESSED, behind=back)), padding=(0, 0, px(6), 0))
+        for prefix, back in (("", skin.SURFACE), ("Page", skin.BG)):
+            self._element(style, f"WL{prefix}Field.field", box(skin.BG, skin.BORDER, behind=back),
+                          ("disabled", box(skin.SURFACE, skin.BORDER, behind=back)), ("focus", box(skin.BG, skin.ACCENT, behind=back)),
+                          ("active", box(skin.BG, skin.PRESSED, behind=back)), padding=(0, 0, px(6), 0))
         for name, icon in (("WLCombo.downarrow", "down"), ("WLSpin.downarrow", "down"), ("WLSpin.uparrow", "up")):
             size = 18 if name.startswith("WLCombo") else 13
-            style.element_create(name, "image", self.icon(icon, DIM, size), ("active", self.icon(icon, TEXT, size)),
+            style.element_create(name, "image", self.icon(icon, skin.DIM, size), ("active", self.icon(icon, skin.TEXT, size)),
                                  sticky="")
-        text = {"foreground": TEXT, "background": SURFACE, "fieldbackground": BG, "insertwidth": 2}
+        text = {"foreground": skin.TEXT, "background": skin.SURFACE, "fieldbackground": skin.BG, "insertwidth": 2}
         style.layout("TEntry", [("WLField.field", {"sticky": "nsew", "children": [
             ("Entry.padding", {"sticky": "nsew", "children": [("Entry.textarea", {"sticky": "nsew"})]})]})])
         style.configure("TEntry", padding=(px(10), px(7)), **text)
         style.layout("Page.TEntry", [("WLPageField.field", {"sticky": "nsew", "children": [
             ("Entry.padding", {"sticky": "nsew", "children": [("Entry.textarea", {"sticky": "nsew"})]})]})])
-        style.configure("Page.TEntry", padding=(px(10), px(7)), **{**text, "background": BG})
-        for name, field, back in (("TCombobox", "WLField.field", SURFACE), ("Page.TCombobox", "WLPageField.field", BG)):
+        style.configure("Page.TEntry", padding=(px(10), px(7)), **{**text, "background": skin.BG})
+        for name, field, back in (("TCombobox", "WLField.field", skin.SURFACE), ("Page.TCombobox", "WLPageField.field", skin.BG)):
             style.layout(name, [(field, {"sticky": "nsew", "children": [
                 ("WLCombo.downarrow", {"side": "right", "sticky": ""}),
                 ("Combobox.padding", {"expand": "1", "sticky": "nsew", "children": [
                     ("Combobox.textarea", {"sticky": "nsew"})]})]})])
             style.configure(name, padding=(px(10), px(6), px(2), px(6)), **{**text, "background": back})
             # Without this a read-only choice keeps a bright text selection.
-            style.map(name, selectbackground=[("readonly", BG)], selectforeground=[("readonly", TEXT)],
-                      foreground=[("disabled", FAINT)])
+            style.map(name, selectbackground=[("readonly", skin.BG)], selectforeground=[("readonly", skin.TEXT)],
+                      foreground=[("disabled", skin.FAINT)])
         style.layout("TSpinbox", [("WLField.field", {"sticky": "nsew", "children": [
             ("null", {"side": "right", "sticky": "", "children": [
                 ("WLSpin.uparrow", {"side": "top", "sticky": "e"}),
                 ("WLSpin.downarrow", {"side": "bottom", "sticky": "e"})]}),
             ("Spinbox.padding", {"sticky": "nsew", "children": [("Spinbox.textarea", {"sticky": "nsew"})]})]})])
         style.configure("TSpinbox", padding=(px(10), px(6), px(2), px(6)), **text)
-        style.map("TEntry", foreground=[("disabled", FAINT)])
+        style.map("TEntry", foreground=[("disabled", skin.FAINT)])
 
     def _indicators(self, style):
         px = self.px
         for name, images, side in (
-                ("WLSwitch.indicator", (self.switch(PRESSED, DIM, False), ("disabled", self.switch(RAISED, FAINT, False)),
-                                        ("selected", self.switch(ACCENT, ON_ACCENT, True)),
-                                        ("active", self.switch(FAINT, TEXT, False))), "right"),
-                ("WLCheck.indicator", (self.tick(BG, FAINT), ("disabled", self.tick(RAISED, BORDER)),
-                                       ("selected", self.tick(ACCENT, ACCENT, ON_ACCENT)),
-                                       ("active", self.tick(BG, DIM))), "left"),
-                ("WLRadio.indicator", (self.radio(FAINT, BG), ("selected", self.radio(ACCENT, BG, ACCENT)),
-                                       ("active", self.radio(DIM, BG))), "left")):
+                ("WLSwitch.indicator", (self.switch(skin.PRESSED, skin.DIM, False), ("disabled", self.switch(skin.RAISED, skin.FAINT, False)),
+                                        ("selected", self.switch(skin.ACCENT, skin.ON_ACCENT, True)),
+                                        ("active", self.switch(skin.FAINT, skin.TEXT, False))), "right"),
+                ("WLCheck.indicator", (self.tick(skin.BG, skin.FAINT), ("disabled", self.tick(skin.RAISED, skin.BORDER)),
+                                       ("selected", self.tick(skin.ACCENT, skin.ACCENT, skin.ON_ACCENT)),
+                                       ("active", self.tick(skin.BG, skin.DIM))), "left"),
+                ("WLRadio.indicator", (self.radio(skin.FAINT, skin.BG), ("selected", self.radio(skin.ACCENT, skin.BG, skin.ACCENT)),
+                                       ("active", self.radio(skin.DIM, skin.BG))), "left")):
             style.element_create(name, "image", *images, sticky="", width=px(48 if side == "right" else 28))
-        self._element(style, "WLFocus.focus", self.flat(SURFACE, px(6) + 1),
-                      ("focus", self.box(SURFACE, PRESSED, 6)), radius=6)
+        self._element(style, "WLFocus.focus", self.flat(skin.SURFACE, px(6) + 1),
+                      ("focus", self.box(skin.SURFACE, skin.PRESSED, 6)), radius=6)
         for name, indicator, side in (("Switch.TCheckbutton", "WLSwitch.indicator", "right"),
                                       ("TCheckbutton", "WLCheck.indicator", "left"),
                                       ("TRadiobutton", "WLRadio.indicator", "left")):
@@ -454,23 +565,23 @@ class Design:
                 ("Checkbutton.padding", {"sticky": "nsew", "children": [
                     (indicator, {"side": side, "sticky": ""}),
                     ("Checkbutton.label", {"side": "left", "sticky": "w", "expand": "1"})]})]})])
-            style.configure(name, background=SURFACE, foreground=TEXT, padding=(px(2), px(5)), wraplength=px(520),
+            style.configure(name, background=skin.SURFACE, foreground=skin.TEXT, padding=(px(2), px(5)), wraplength=px(520),
                             justify="left")
-            style.map(name, background=[], foreground=[("disabled", FAINT)])
+            style.map(name, background=[], foreground=[("disabled", skin.FAINT)])
         for width in SWITCH_WIDTHS:
             style.configure(f"W{width}.Switch.TCheckbutton", wraplength=width)
 
     def _bars(self, style):
-        for prefix, trough in (("", BG), ("Library.", SURFACE), ("Card.", SURFACE)):
+        for prefix, trough in (("", skin.BG), ("Library.", skin.SURFACE), ("Card.", skin.SURFACE)):
             for orientation in ("Vertical", "Horizontal"):
-                self._bar(style, f"{prefix}{orientation}.TScrollbar", orientation, trough, PRESSED, FAINT)
-        knob = self.radio(ACCENT, ACCENT, ground=False)  # It covers a part of the track.
+                self._bar(style, f"{prefix}{orientation}.TScrollbar", orientation, trough, skin.PRESSED, skin.FAINT)
+        knob = self.radio(skin.ACCENT, skin.ACCENT, ground=False)  # It covers a part of the track.
         style.element_create("WLScale.slider", "image", knob, sticky="")
-        style.element_create("WLScale.trough", "image", self.image(box_png(16, max(3, self.px(4)), 2, PRESSED)),
+        style.element_create("WLScale.trough", "image", self.image(box_png(16, max(3, self.px(4)), 2, skin.PRESSED)),
                              border=(2, 0), sticky="ew")
         style.layout("Horizontal.TScale", [("WLScale.trough", {"sticky": "ew", "children": [
             ("WLScale.slider", {"side": "left", "sticky": ""})]})])
-        style.configure("Horizontal.TScale", background=SURFACE)
+        style.configure("Horizontal.TScale", background=skin.SURFACE)
 
     def _bar(self, style, name, orientation, trough, thumb, active):
         """A slim thumb without arrows; nothing is drawn when the whole page fits."""
@@ -493,9 +604,9 @@ class Design:
 
     def popup(self, theme, colors):
         """Rounded parts of the word card in its own colour theme."""
-        if theme in self.themes:
+        if (skin.name, theme) in self.themes:
             return
-        self.themes.add(theme)
+        self.themes.add((skin.name, theme))
         style, px, box = ttk.Style(self.root), self.px, self.box
         bg, line = colors["bg"], colors["line"]
         self._element(style, f"WLChip{theme}.background", box(line, None, 9, bg), radius=9)
@@ -505,7 +616,7 @@ class Design:
             style.configure(f"{name}{theme}.TLabel", background=bg, foreground=color, padding=(px(9), px(4)))
         self._accent(style, f"WLPopup{theme}.border", bg)
         self._button_layout(style, f"Popup{theme}.TButton", f"WLPopup{theme}.border")
-        style.configure(f"Popup{theme}.TButton", background=bg, foreground=ON_ACCENT, padding=(px(14), px(8)),
+        style.configure(f"Popup{theme}.TButton", background=bg, foreground=skin.ON_ACCENT, padding=(px(14), px(8)),
                         borderwidth=0, relief="flat")
         self._element(style, f"WLSaved{theme}.border", box(line, behind=bg), ("focus", box(line, colors["link"], behind=bg)))
         self._button_layout(style, f"PopupSaved{theme}.TButton", f"WLSaved{theme}.border")
@@ -521,20 +632,22 @@ def design(widget) -> Design:
     return getattr(root, "_word_lookup_design", None) or Design(root)
 
 
-def icon(widget, name, color=TEXT, size=18):
+def icon(widget, name, color=None, size=18):
     return design(widget).icon(name, color, size)
 
 
-def dark_title_bar(window):
-    """Windows 10 2004+ and 11; older systems keep their ordinary title bar."""
+def title_bar(window):
+    """Dark or light like the rest. Windows 10 2004+ and 11; older systems keep their ordinary title bar."""
     if not sys.platform.startswith("win"):
         return
     try:
         import ctypes
         from ctypes import wintypes
         window.update_idletasks()
-        handle, enabled = wintypes.HWND(int(window.wm_frame(), 16)), ctypes.c_int(1)
+        handle, enabled = wintypes.HWND(int(window.wm_frame(), 16)), ctypes.c_int(int(skin.name == "dark"))
         ctypes.windll.dwmapi.DwmSetWindowAttribute(handle, 20, ctypes.byref(enabled), ctypes.sizeof(enabled))
+        # Without it a window already shown keeps the former bar until it is moved: no size, position, order, activation.
+        ctypes.windll.user32.SetWindowPos(handle, None, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020)
     except (AttributeError, OSError, ValueError, tk.TclError):
         return
 
@@ -619,7 +732,7 @@ def actions(card, *buttons, style="TButton"):
     flow.pack(fill="x", pady=(d.px(6), d.px(4)))
     made = []
     for text, command, *extra in buttons:
-        options = {"image": d.icon(extra[0], TEXT, 16), "compound": "left"} if extra else {}
+        options = {"image": d.icon(extra[0], skin.TEXT, 16), "compound": "left"} if extra else {}
         made.append(ttk.Button(flow, text=f" {text}" if extra else text, command=command, style=style, **options))
 
     def arrange(event=None):
@@ -648,9 +761,9 @@ def details(card, label, text):
             body.pack_forget()
         else:
             body.pack(fill="x", padx=d.px(8), pady=(0, d.px(6)))
-        button.configure(image=d.icon("down" if body.winfo_manager() else "right", DIM, 14))
+        button.configure(image=d.icon("down" if body.winfo_manager() else "right", skin.DIM, 14))
     button = ttk.Button(box, text=f" {label}", style="Ghost.TButton", command=toggle, compound="left",
-                        image=d.icon("right", DIM, 14))
+                        image=d.icon("right", skin.DIM, 14))
     button.pack(anchor="w")
     return button
 
@@ -674,7 +787,7 @@ class Tooltip:
         window.withdraw()
         window.overrideredirect(True)
         window.attributes("-topmost", True)
-        tk.Label(window, text=self.text, bg=RAISED, fg=TEXT, font=(FONT, 9), padx=8, pady=4).pack()
+        tk.Label(window, text=self.text, bg=skin.RAISED, fg=skin.TEXT, font=(FONT, 9), padx=8, pady=4).pack()
         window.update_idletasks()
         x = self.widget.winfo_rootx() + (self.widget.winfo_width() - window.winfo_reqwidth()) // 2
         window.geometry(f"+{x}+{self.widget.winfo_rooty() + self.widget.winfo_height() + 4}")
