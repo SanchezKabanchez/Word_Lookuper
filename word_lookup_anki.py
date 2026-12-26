@@ -10,6 +10,7 @@ import html
 import importlib.util
 import os
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 _WORD_FRONT = '<div class="word">{{Word}}</div>{{tts en_US:Word}}'
 _APKG_CSS = (".card{font-family:arial;font-size:20px;text-align:left;color:#222;background:#fff}"
@@ -23,10 +24,15 @@ class AnkiConnectError(RuntimeError):
     pass
 
 
+class AnkiUnavailable(AnkiConnectError):
+    """Anki does not answer; the same transfer may work later."""
+
+
 
 class Anki:
     def __init__(self, settings, library, providers, logger):
         self.settings, self.library, self.providers, self.logger = settings, library, providers, logger
+        self._sync_lock = threading.Lock()
 
     def _snapshot_entries(self, entries):
         with self.library.lock:
@@ -227,7 +233,7 @@ class Anki:
             response.raise_for_status()
             data = response.json()
         except (requests.RequestException, ValueError) as e:
-            raise AnkiConnectError(tr_ui("Anki недоступна. Запусти Anki на цьому ж комп'ютері. "
+            raise AnkiUnavailable(tr_ui("Anki недоступна. Запусти Anki на цьому ж комп'ютері. "
                                          "Якщо вона вже відкрита, додай у неї доповнення AnkiConnect "
                                          "(код 2055492159) і перезапусти її.")) from e
         if not isinstance(data, dict) or "result" not in data or "error" not in data:
@@ -252,6 +258,11 @@ class Anki:
 
     def sync_anki_entries(self, entries, deck_name="Word Lookup"):
         """Додає/оновлює тільки обрані записи; не видаляє нотатки й не запускає хмарний sync."""
+        with self._sync_lock:  # Two transfers at once could add the same word twice.
+            return self._sync_entries(entries, deck_name)
+
+
+    def _sync_entries(self, entries, deck_name):
         entries = self._snapshot_entries(entries)
         deck_name = deck_name.strip()
         if not deck_name:
@@ -275,7 +286,7 @@ class Anki:
             self._upgrade_anki_tts(model)
         self.anki_call("createDeck", deck=deck_name)
         result = {"added": 0, "updated": 0, "failed": 0, "errors": []}
-        for e in entries:
+        for index, e in enumerate(entries):
             word = self._anki_field(e.get("word", ""))
             if not word:
                 continue
@@ -314,9 +325,14 @@ class Anki:
                     if nid is None:
                         raise AnkiConnectError(tr_ui("Anki не додала нотатку"))
                     result["added"] += 1
-            except Exception as e:
+            except AnkiUnavailable as error:  # Anki was closed meanwhile: the others would only wait in vain.
+                result["unsent"] = [entry.get("word", "") for entry in entries[index:]]
+                result["failed"] += len(result["unsent"])
+                result["errors"].append(str(error))
+                break
+            except Exception as error:
                 result["failed"] += 1
-                result["errors"].append(f"{word}: {e}")
+                result["errors"].append(f"{word}: {error}")
         return result
 
 

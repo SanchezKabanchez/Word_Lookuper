@@ -194,6 +194,17 @@ class AnkiSyncFinished(UiEvent):
 
 
 @dataclass(frozen=True, eq=False)
+class AnkiAutoFinished(UiEvent):
+    versions: dict  # Sent words and how many times each had been changed by then.
+    result: dict | None
+    error: str
+    unavailable: bool
+
+    def legacy(self):
+        return "anki_auto_done", self.versions, self.result, self.error, self.unavailable
+
+
+@dataclass(frozen=True, eq=False)
 class TrayCommand(UiEvent):
     command: str
 
@@ -258,6 +269,8 @@ def as_event(value):
         return ExportFinished(value[1], value[2], value[3], value[4])
     if kind == "anki_sync_done":
         return AnkiSyncFinished(value[1], value[2])
+    if kind == "anki_auto_done":
+        return AnkiAutoFinished(*value[1:5])
     if kind == "tray":
         return TrayCommand(value[1])
     raise ValueError("Unknown UI event: " + str(kind))

@@ -68,6 +68,7 @@ class WindowController:
         if card.get("kind") == "word" and card is not SAMPLE_CARD and self.library.saved_entry(card["word"]):
             if self.library.add_saved_word(card):
                 self.refresh_saved_count()
+                self.queue_for_anki(card["word"])
         reuse = hit is not None and self.highlight is not None and self.hl_hit is hit
         if self.popup:
             self.popup.close()

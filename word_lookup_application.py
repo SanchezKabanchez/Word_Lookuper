@@ -23,10 +23,11 @@ from word_lookup_pause_controller import PauseController
 from word_lookup_event_controller import EventController
 from word_lookup_search_controller import SearchController
 from word_lookup_gamepad_controller import GamepadController
+from word_lookup_anki_controller import AnkiController
 
 
 class Application(AppViewMixin, InputController, WindowController, PauseController, EventController, SearchController,
-                  GamepadController):
+                  GamepadController, AnkiController):
     def __init__(self, *, settings, cache, library, providers, ocr, anki, logger, diagnostics, support, events, instance=None,
                  start_hidden=False, first_run=False):
         self.settings, self.cache, self.library = settings, cache, library
@@ -83,6 +84,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
         bind_layout_shortcuts(self.root)
         self._build_ui()
         self._refresh_interface()
+        self._setup_anki()
         self.manager.start()
         self._gamepad_changed()
         self.mouse_listener = mouse.Listener(on_click=self._on_click)

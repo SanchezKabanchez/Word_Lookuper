@@ -488,6 +488,8 @@ class LibraryViewMixin:
         self._loading_editor = False
         self._editor_dirty = False
         self.editor_message.set(tr_ui("Збережено"))
+        if fields:
+            self.queue_for_anki(self._editor_word)
         self._render_saved_list()
         return True
 
@@ -508,6 +510,7 @@ class LibraryViewMixin:
             entry = self.library.saved_entry(self._editor_word)
             old = self.library.context_image_path(entry.get("image_file", ""))
             self.library.update_saved_entry(self._editor_word, {"image_file": name})
+            self.queue_for_anki(self._editor_word)
             if old and not self.library.context_image_in_use(os.path.basename(old)):
                 try:
                     os.remove(old)

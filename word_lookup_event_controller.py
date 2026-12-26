@@ -8,7 +8,7 @@ from word_lookup_utils import clamp
 from word_lookup_models import (ServiceStatus, Notice,
     as_event, ScopedEvent, ShowCard, UpdateCard, LookupFailure, ShowLoading, HighlightReady,
     EscapePressed, FreeCursorKey, ActionRequested, GamepadInput, RecordingStatus, MouseInput,
-    DiagnosticReady, ControlStatus, ExportFinished, AnkiSyncFinished, TrayCommand, UpdateStatus)
+    DiagnosticReady, ControlStatus, ExportFinished, AnkiAutoFinished, AnkiSyncFinished, TrayCommand, UpdateStatus)
 import word_lookup_platform as platform
 try:
     if TRAY_OK:
@@ -102,6 +102,7 @@ class EventController:
                 self.popup.card = full_card
                 if self.library.saved_entry(word) and self.library.add_saved_word(full_card):
                     self.refresh_saved_count()
+                    self.queue_for_anki(word)
                 self.rerender(self.popup)
                 self.last_card = full_card
                 self._refresh_cache_label()
@@ -169,6 +170,8 @@ class EventController:
              "deepl": self.deepl_var}[ev.control].set(ev.text)
         elif isinstance(ev, ExportFinished):
             self._export_finished(ev.format, ev.count, ev.path, ev.error)
+        elif isinstance(ev, AnkiAutoFinished):
+            self._anki_auto_finished(ev)
         elif isinstance(ev, AnkiSyncFinished):
             if self.saved_win is None:  # The language changed during the transfer.
                 self.toast(ev.error or tr_ui("Передавання в Anki завершено"), timeout=5)

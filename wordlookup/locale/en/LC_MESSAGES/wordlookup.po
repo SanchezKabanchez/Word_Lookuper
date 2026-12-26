@@ -42,11 +42,20 @@ msgstr "The API returned no translation."
 msgid "API-ключ"
 msgstr "API key"
 
+msgid "Anki закрита або без AnkiConnect. Слово збережено й передасться, коли вона відповість."
+msgstr "Anki is closed or has no AnkiConnect. The word is saved and will be sent when Anki answers."
+
+msgid "Anki на зв'язку."
+msgstr "Anki is connected."
+
 msgid "Anki не додала нотатку"
 msgstr "Anki did not add the note"
 
 msgid "Anki недоступна. Запусти Anki на цьому ж комп'ютері. Якщо вона вже відкрита, додай у неї доповнення AnkiConnect (код 2055492159) і перезапусти її."
 msgstr "Anki is not available. Start Anki on this computer. If it is already open, add the AnkiConnect add-on (code 2055492159) to it and restart it."
+
+msgid "Anki — автоматична передача"
+msgstr "Anki — automatic sending"
 
 msgid "Anki — тег гри для карток"
 msgstr "Anki — game tag for cards"
@@ -1350,6 +1359,12 @@ msgstr "Checking…"
 msgid "Передавання в Anki завершено"
 msgstr "Transfer to Anki is finished"
 
+msgid "Передавати слово в Anki, щойно його збережено"
+msgstr "Send a word to Anki as soon as it is saved"
+
+msgid "Передано в Anki: {words}"
+msgstr "Sent to Anki: {words}"
+
 msgid "Передати в Anki"
 msgstr "Send to Anki"
 
@@ -1502,6 +1517,9 @@ msgstr "An Argos model with sentencepiece.model is required; BPE models are not 
 
 msgid "Потрібна встановлена модель {source} → {target}."
 msgstr "The model {source} → {target} must be installed."
+
+msgid "Потрібна відкрита Anki з доповненням AnkiConnect (код 2055492159). Якщо Anki закрита, слово зачекає. Збережені раніше слова передай кнопкою в бібліотеці."
+msgstr "Anki must be open with the AnkiConnect add-on (code 2055492159). If Anki is closed, the word waits. Send words saved earlier with the button in the library."
 
 msgid "Потрібна модель перекладу. Без неї працюватимуть тільки кеш, бібліотека й локальний словник."
 msgstr "A translation model is required. Without it only the cache, the library and the local dictionary work."
@@ -1940,6 +1958,9 @@ msgstr "Due for review"
 
 msgid "Часте"
 msgstr "Common"
+
+msgid "Чекають на Anki: {count}"
+msgstr "Waiting for Anki: {count}"
 
 msgid "Чеська"
 msgstr "Czech"

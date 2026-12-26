@@ -286,6 +286,7 @@ class Popup:
                     "Слово не записано на диск. Перевір вільне місце й доступ до папки програми."), timeout=8)
                 return
             self.app.refresh_saved_count()
+            self.app.queue_for_anki(self.card["word"])
             self.app.rerender(self)
         elif self.card.get("dict_pending"):
             self.app.toast(tr_ui("Переклад ще не завантажився — зачекай і спробуй ще раз"))
@@ -1208,6 +1209,7 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
         self._build_free_cursor_controls(f)
         self._build_pause_controls(f)
         self._build_profiles_settings(f)
+        self._build_anki_auto_settings(f)
         self._build_anki_tag_settings(f)
 
     def _tab_extra(self, f):
