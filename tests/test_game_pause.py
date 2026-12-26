@@ -269,7 +269,7 @@ def test_direct_ocr_pause_captures_before_worker_and_uses_selected_lifetime(app,
 
 def test_bound_mouse_lookup_uses_same_pause_route(app, monkeypatch):
     routed = []
-    monkeypatch.setattr(app, "_start_lookup", lambda mode, pos=None: routed.append((mode, pos)))
+    monkeypatch.setattr(app, "_start_lookup", lambda mode, pos=None, by_mouse=False: routed.append((mode, pos)))
     monkeypatch.setattr(app, "_mouse_match", lambda *args: True)
     app._handle(("press", 400, 500, "middle", set()))
     assert routed == [("word", (400, 500))]

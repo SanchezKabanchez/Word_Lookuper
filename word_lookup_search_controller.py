@@ -424,7 +424,7 @@ class SearchController:
             self.events.put(as_event(("show", card, None, anchor, token)))
 
 
-    def _start_lookup(self, mode, pos=None):
+    def _start_lookup(self, mode, pos=None, by_mouse=False):
         self._prepare_game_profile()
         x, y = pos if pos is not None else self.ms.position
         token = self._new_token()
@@ -434,7 +434,9 @@ class SearchController:
             if self.toast_popup:
                 self.toast_popup.close()
                 self.toast_popup = None
-            if not self._begin_game_pause():
+            # A quick click on a word may leave the game running; the other ways to search still pause it.
+            pausing = self.settings.data["freeze"]["pause_mouse"] or not by_mouse
+            if not (self._begin_game_pause() if pausing else self._resume_game()):
                 return
             if self._game_pause is not None:
                 try:

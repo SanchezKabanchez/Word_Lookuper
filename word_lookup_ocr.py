@@ -11,13 +11,21 @@ import re
 import shutil
 import threading
 import time
+from collections import Counter
 import word_lookup_geometry as geometry
 from word_lookup_i18n import _ as tr_ui
 from word_lookup_geometry import W, STRIP_CHARS
+from word_lookup_lexicon import lookup as lexicon_lookup
 from wordlookup.network.budget import LookupCancelled, check_cancelled
 from word_lookup_profiles import current_profile
 from word_lookup_ocr_budget import (cpu_threads, max_side, bounded_number, fit_image, ocr_slot, create_rapid_engine)
 from word_lookup_utils import clamp, install_hint
+
+# A large or decorated title does not fit the usual area: its words are cut and lose their spaces.
+# Each further reading is (width, height, scale); a smaller copy reads uneven letters better.
+WIDER_READINGS = ((960, 240, 1.0), (1600, 480, 0.35), (1600, 480, 1.0))
+COMMON_RANK = 20000
+
 
 class OcrError(Exception):
     pass
@@ -96,10 +104,11 @@ class Ocr:
         if eng == "rapidocr" and self.rapid_ready():
             return "rapidocr"
         if eng == "auto":
-            if self.tesseract_ready():
-                return "tesseract"
+            # The bundled engine reads game text more accurately and faster than an installed Tesseract.
             if self.rapid_ready():
                 return "rapidocr"
+            if self.tesseract_ready():
+                return "tesseract"
         raise OcrError(tr_ui("Не знайдено OCR-рушій. {hint}").format(
                            hint=install_hint('rapidocr-onnxruntime')))
 
@@ -379,6 +388,64 @@ class Ocr:
         return hit._replace(text=refined, x0=side[0], x1=side[2])
 
 
+    @staticmethod
+    def _view(frame, x, y, width, height):
+        """Part of a captured frame around the pointer: image, origin, scale and the pointer in it."""
+        img, left, top, right, bottom, sx, sy = frame
+        x0, y0 = max(left, int(x - width / 2)), max(top, int(y - height / 2))
+        x1, y1 = min(right, int(x + width / 2)), min(bottom, int(y + height / 2))
+        if (x0, y0, x1, y1) != (left, top, right, bottom):
+            img = img.crop((round((x0 - left) * sx), round((y0 - top) * sy),
+                            round((x1 - left) * sx), round((y1 - top) * sy)))
+        # Edges of the view beyond which the frame has more picture.
+        more = (x0 > left, y0 > top, x1 < right, y1 < bottom)
+        return img, x0, y0, sx, sy, (x - x0) * sx, (y - y0) * sy, more
+
+
+    @staticmethod
+    def _is_cut(hit, view, margin=3):
+        """The word reaches an edge of its view, so a part of it may be outside."""
+        img, more = view[0], view[-1]
+        return any(beyond and near for beyond, near in zip(more, (
+            hit.x0 <= margin, hit.y0 <= margin, hit.x1 >= img.width - margin, hit.y1 >= img.height - margin)))
+
+
+    def _read_wider(self, frame, x, y, engine, region, hit, words, view):
+        """Read a large, cut or missed word again with more picture around it; the readings vote."""
+        votes, readings = Counter(), {}
+
+        def add(found, among, seen):
+            text = self.clean_word(found.text)[0].lower()
+            if text and not self._is_cut(found, seen):
+                votes[text] += 1
+                readings.setdefault(text, (found, among, seen))
+            return text
+
+        def common(text):
+            return len(text) > 2 and lexicon_lookup(text).get("frequency_rank", COMMON_RANK + 1) <= COMMON_RANK
+
+        if hit is not None:
+            add(hit, words, view)
+        for index, (width, height, scale) in enumerate(WIDER_READINGS):
+            if index == 2 and hit is None and not votes:
+                break  # Neither reading sees a word here: the slowest one is not worth waiting for.
+            width, height = max(width, region[0]), max(height, region[1])
+            if scale == 1.0 and (width, height) == region:
+                continue  # The user's own area is already this large.
+            check_cancelled()
+            seen = self._view(frame, x, y, width, height)
+            among = self._run_ocr(engine, seen[0], scale, False)
+            self.last["count"] = max(self.last["count"], len(among))
+            found = self.pick_word([w for w in among if re.search(r"[A-Za-z]", w.text)], seen[5], seen[6], tol=0)
+            text = add(found, among, seen) if found else ""
+            if votes[text] > 1 and common(text):
+                break
+        if not votes:
+            return hit, words, view, False
+        best = max(votes, key=lambda text: (common(text), votes[text], len(text)))
+        return *readings[best], votes[best] > 1
+
+
     def _find_word_at(self, x, y, debug, wide, frozen=None):
         check_cancelled()
         self.last["count"] = 0
@@ -386,11 +453,14 @@ class Ocr:
         options = self.ocr_settings()
         rw = int(clamp(options["region_w"], 200, 2000) * (1.8 if wide else 1.0))
         rh = int(clamp(options["region_h"], 40, 600))
-        img, left, top, right, bottom, sx, sy = self._grab(x - rw / 2, y - rh / 2, x + rw / 2, y + rh / 2, frozen)
-        cx, cy = (x - left) * sx, (y - top) * sy
+        # Captured once: a later capture of a wider area could show another moment or our own window.
+        gw, gh = max(rw, WIDER_READINGS[-1][0]), max(rh, WIDER_READINGS[-1][1])
+        frame = self._grab(x - gw / 2, y - gh / 2, x + gw / 2, y + gh / 2, frozen)
+        view = self._view(frame, x, y, rw, rh)
+        img, left, top, sx, sy, cx, cy, _more = view
         if debug is not None:
-            debug.update(img=img, cursor=(cx, cy), engine=engine, variants=[],
-                         region=(left, top, right, bottom), shot=img.size)
+            debug.update(img=img, cursor=(cx, cy), engine=engine, variants=[], shot=img.size,
+                         region=(left, top, round(left + img.width / sx), round(top + img.height / sy)))
         hit, hit_words = None, []
         try:
             for name, up, invert in self._attempts(engine, size=img.size):
@@ -406,6 +476,10 @@ class Ocr:
                         hit, hit_words = found, words
                 if hit is not None and debug is None:
                     break
+            agreed = False
+            if hit is None or self._is_cut(hit, view) or (hit.y1 - hit.y0) * 2 >= rh * sy:
+                hit, hit_words, view, agreed = self._read_wider(frame, x, y, engine, (rw, rh), hit, hit_words, view)
+                img, left, top, sx, sy, cx, cy, _more = view
         except (OcrError, LookupCancelled):
             raise
         except Exception as e:
@@ -415,7 +489,8 @@ class Ocr:
             return None
 
         line_words = next((ln for ln in self.cluster_lines(hit_words) if hit in ln), [hit])
-        refined = self._split_merged_word(img, hit, cx, engine)
+        # Decorated letters stand apart; readings that agree need no search for gaps.
+        refined = None if agreed else self._split_merged_word(img, hit, cx, engine)
         if refined is False:
             return None
         if refined is not None:

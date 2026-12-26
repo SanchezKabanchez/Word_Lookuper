@@ -227,8 +227,9 @@ class Anki:
             response.raise_for_status()
             data = response.json()
         except (requests.RequestException, ValueError) as e:
-            raise AnkiConnectError(tr_ui("Anki недоступна. Запусти Anki з доповненням AnkiConnect "
-                                   "на цьому ж комп'ютері (порт 8765).")) from e
+            raise AnkiConnectError(tr_ui("Anki недоступна. Запусти Anki на цьому ж комп'ютері. "
+                                         "Якщо вона вже відкрита, додай у неї доповнення AnkiConnect "
+                                         "(код 2055492159) і перезапусти її.")) from e
         if not isinstance(data, dict) or "result" not in data or "error" not in data:
             raise AnkiConnectError(tr_ui("AnkiConnect повернув некоректну відповідь"))
         if data["error"]:

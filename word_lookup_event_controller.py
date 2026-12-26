@@ -151,7 +151,7 @@ class EventController:
             if self.popup and not self.popup.pinned and not self.popup.contains(x, y) and not keep_preview:
                 self.dismiss_lookup()
             if not self.paused and not self.selector and not self.free_cursor and self._mouse_match(btn, mods):
-                self._start_lookup("word", pos=(x, y))
+                self._start_lookup("word", pos=(x, y), by_mouse=True)
             if btn == "left":
                 self.auto_state["press"] = (x, y)
         elif isinstance(ev, MouseInput) and ev.phase == "release":

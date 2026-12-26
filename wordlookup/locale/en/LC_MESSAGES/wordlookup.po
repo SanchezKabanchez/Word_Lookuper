@@ -45,8 +45,8 @@ msgstr "API key"
 msgid "Anki не додала нотатку"
 msgstr "Anki did not add the note"
 
-msgid "Anki недоступна. Запусти Anki з доповненням AnkiConnect на цьому ж комп'ютері (порт 8765)."
-msgstr "Anki is unavailable. Start Anki with the AnkiConnect add-on on this computer (port 8765)."
+msgid "Anki недоступна. Запусти Anki на цьому ж комп'ютері. Якщо вона вже відкрита, додай у неї доповнення AnkiConnect (код 2055492159) і перезапусти її."
+msgstr "Anki is not available. Start Anki on this computer. If it is already open, add the AnkiConnect add-on (code 2055492159) to it and restart it."
 
 msgid "Anki — тег гри для карток"
 msgstr "Anki — game tag for cards"
@@ -261,8 +261,8 @@ msgstr "Library / JSON backup"
 msgid "Бібліотека · {words}"
 msgstr "Library · {words}"
 
-msgid "Бібліотека порожня. Натисни ⭐ у картці слова чи фрази або «Відновити з файлу…», якщо слова були збережені раніше."
-msgstr "The library is empty. Press ⭐ in a word or phrase card, or “Restore from file…” if you saved words before."
+msgid "Бібліотека порожня. Натисни «Зберегти» у картці слова чи фрази або «Відновити з файлу…», якщо слова були збережені раніше."
+msgstr "The library is empty. Press “Save” in the card of a word or phrase, or “Restore from file…” if words were saved earlier."
 
 msgid "Бібліотека — Word Lookup"
 msgstr "Library — Word Lookup"
@@ -398,6 +398,9 @@ msgstr "Use a local model"
 
 msgid "Вимкнено"
 msgstr "Off"
+
+msgid "Вимкни, щоб клік по слову не зупиняв гру. Гарячі клавіші, геймпад і стоп-кадр призупинятимуть її, як і раніше."
+msgstr "Turn off so that clicking a word does not stop the game. Hotkeys, the gamepad and the frozen screen will pause it as before."
 
 msgid "Вимкни, якщо програма починає помилятись на звичайних словах."
 msgstr "Turn this off if ordinary words start being read incorrectly."
@@ -555,8 +558,8 @@ msgstr "Letters and digits need at least one modifier key (Ctrl, Alt, Shift)."
 msgid "Для обмеження CPU встанови rapidocr-onnxruntime==1.4.4"
 msgstr "To limit CPU use, install rapidocr-onnxruntime==1.4.4"
 
-msgid "Для передавання відкрий Anki з AnkiConnect на цьому ПК."
-msgstr "To send words, open Anki with AnkiConnect on this PC."
+msgid "Для передавання відкрий Anki на цьому ПК. Один раз додай у неї AnkiConnect: Інструменти → Додатки → Отримати додатки, код 2055492159."
+msgstr "To send words, open Anki on this PC. Add AnkiConnect to it once: Tools → Add-ons → Get Add-ons, code 2055492159."
 
 msgid "Для слабшого ПК вибери 1 потік. Менший знімок економить CPU, але гірше читає дрібний текст. Зміни діють з наступного пошуку."
 msgstr "For a slower PC choose 1 thread. A smaller screenshot saves CPU but reads small text less reliably. Changes apply from the next lookup."
@@ -1526,6 +1529,9 @@ msgstr "Pause the active game during an OCR lookup"
 
 msgid "Призупиняти гру (тривалість із загальних налаштувань)"
 msgstr "Pause the game (duration from the general settings)"
+
+msgid "Призупиняти й тоді, коли натискаєш на слово кнопкою миші"
+msgstr "Also pause when a word is clicked with the mouse button"
 
 msgid "Приклад"
 msgstr "Example"

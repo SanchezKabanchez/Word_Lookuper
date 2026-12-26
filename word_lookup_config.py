@@ -45,7 +45,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "offline_translation": {"enabled": False, "cpu_threads": 2},
     "diagnostics": {"enabled": False, "include_ocr_image": False},
     "game_profiles": {}, "anki": {"game": "", "auto_game_tag": True, "deck": "Word Lookup"},
-    "freeze": {"selection_mode": "keyboard", "hover_highlight": True, "pause_game": False,
+    "freeze": {"selection_mode": "keyboard", "hover_highlight": True, "pause_game": False, "pause_mouse": True,
                "auto_game": True, "game_exe": "", "pause_seconds": 60, "pause_mode": "lookup"},
     "auto": {"enabled": False, "drag_px": 12, "double_click_s": 0.35},
     "app": {"language": "uk", "start_minimized": False, "check_updates": False, "update_checked": "", "update_found": ""},

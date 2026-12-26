@@ -211,7 +211,8 @@ class LibraryViewMixin:
         detail.pack(fill="both", expand=True)
         self.saved_list_frame = detail.content
         # Packed before the card, so a small window shortens the card and not these buttons.
-        self.anki_sync_status = tk.StringVar(value=tr_ui("Для передавання відкрий Anki з AnkiConnect на цьому ПК."))
+        self.anki_sync_status = tk.StringVar(value=tr_ui("Для передавання відкрий Anki на цьому ПК. Один раз додай у неї AnkiConnect: "
+            "Інструменти → Додатки → Отримати додатки, код 2055492159."))
         note(right, variable=self.anki_sync_status, style="PageDim.TLabel", pady=(8, 0)).pack(side="bottom")
         export = ttk.Frame(right, style="Page.TFrame")
         export.pack(side="bottom", fill="x", pady=(14, 0))
@@ -749,7 +750,7 @@ class LibraryViewMixin:
                 child.destroy()
             self._editor_word = None
             self._editor_dirty = False
-            message = self.library.saved_words_error() or (tr_ui("Бібліотека порожня. Натисни ⭐ у картці слова чи фрази "
+            message = self.library.saved_words_error() or (tr_ui("Бібліотека порожня. Натисни «Зберегти» у картці слова чи фрази "
                 "або «Відновити з файлу…», якщо слова були збережені раніше."))
             ttk.Label(self.saved_list_frame, text=message,
                       wraplength=450).pack(padx=12, pady=20)

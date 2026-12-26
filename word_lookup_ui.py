@@ -1354,6 +1354,10 @@ class AppViewMixin(AppSettingsMixin, PrivacySettingsMixin, GameProfilesViewMixin
                self._var(tk.BooleanVar, ("freeze", "pause_game"), after=self._pause_option_changed),
                tr_ui("Це заморозка процесу, а не внутрішня пауза гри. Не вмикай в онлайн-іграх; "
                      "спершу перевір на несуттєвій одиночній грі."))
+        switch(card, tr_ui("Призупиняти й тоді, коли натискаєш на слово кнопкою миші"),
+               self._var(tk.BooleanVar, ("freeze", "pause_mouse")),
+               tr_ui("Вимкни, щоб клік по слову не зупиняв гру. Гарячі клавіші, геймпад і стоп-кадр "
+                     "призупинятимуть її, як і раніше."))
         pause_modes = {tr_ui("До закриття картки / Esc (з лімітом)"): "lookup",
                        tr_ui("Лише для захоплення кадру"): "snapshot"}
         self._combo(row(card, tr_ui("Тривалість")), self._var(tk.StringVar, ("freeze", "pause_mode"), pause_modes),
