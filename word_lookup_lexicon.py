@@ -206,6 +206,56 @@ def _frequencies():
     return values
 
 
+def _known_first(candidates):
+    """The more frequent spelling first; unknown ones keep their order at the end."""
+    values = _frequencies()
+    return sorted(candidates, key=lambda word: values[word][0] if word in values else len(values) + 1)
+
+
+def regular_bases(word):
+    """Possible bases of a regular -s, -ed or -ing form, the most likely one first.
+
+    "planes" is a plural of "plane", not of "plan": -es follows only a hissing sound or -o.
+    """
+    token = normalize(word)
+    if token.endswith("ies") and len(token) > 5:
+        return _known_first([token[:-3] + "y", token[:-1]])  # cities, but cookies
+    if token.endswith("es") and len(token) > 4:
+        if token[:-2].endswith(("s", "x", "z", "ch", "sh", "o")):
+            return _known_first([token[:-2], token[:-1]])  # boxes, but horses
+        return [token[:-1]]
+    if token.endswith("s") and not token.endswith("ss") and len(token) > 3:
+        return [token[:-1]]
+    for suffix in ("ing", "ed"):
+        stem = token[:-len(suffix)]
+        if token.endswith(suffix) and len(stem) >= 3:
+            plain = _known_first([stem, stem[:-1]]) if len(stem) > 3 and stem[-1] == stem[-2] else [stem]
+            # A short stem would have doubled its last letter: "scared" comes from "scare", not from "scar".
+            undoubled = re.fullmatch(r"[^aeiou]*(?:qu)?[aeiou][^aeiouwxy]", stem)
+            breathe = stem.endswith("th") and stem + "e" in _frequencies()
+            return [stem + "e", *plain] if undoubled or breathe else [*plain, stem + "e"]
+    return []
+
+
+def common_singular(word):
+    """"window" for "windows": ordinary enough to precede a proper name; Mars and Ares are left alone."""
+    base = next(iter(regular_bases(word)), "") if normalize(word).endswith("s") else ""
+    rank = _frequencies().get(base, (0, 0))[0]
+    return base if len(base) >= 5 and 0 < rank <= 5000 else ""
+
+
+def mistaken_base(word, base):
+    """Versions before 8.16.1 could take "plan" for "planes" and keep its definition."""
+    token, base = normalize(word), normalize(base)
+    if not base or base == token or token in IRREGULAR_FORMS:
+        return False
+    old = {token[:-len(suffix)] for suffix in ("es", "ing", "ed") if token.endswith(suffix)}
+    if base not in old:
+        return False
+    likely = [candidate for candidate in regular_bases(token) if candidate in _frequencies()]
+    return bool(likely) and base != likely[0]
+
+
 def base_forms(word):
     """Return locally known base forms, without discarding ambiguous senses.
 
@@ -222,13 +272,7 @@ def base_forms(word):
         stem = token.split("'", 1)[0]
         if stem in values:
             result.append(stem)
-    for suffix, replacement in (("ies", "y"), ("es", ""), ("s", ""),
-                                ("ing", ""), ("ed", ""), ("ing", "e"), ("ed", "e")):
-        if token.endswith(suffix) and len(token) - len(suffix) >= 3:
-            stem = token[:-len(suffix)] + replacement
-            for candidate in (stem, stem[:-1] if len(stem) > 3 and stem[-1] == stem[-2] else ""):
-                if candidate in values and candidate != token:
-                    result.append(candidate)
+    result.extend(candidate for candidate in regular_bases(token) if candidate in values)
     return list(dict.fromkeys(result))
 
 

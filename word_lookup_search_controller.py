@@ -7,7 +7,7 @@ import time
 import pyperclip
 from word_lookup_i18n import _ as tr_ui, words
 from word_lookup_theme import (AUDIO_OK, TRAY_OK)
-from word_lookup_models import (as_event)
+from word_lookup_models import (SavedWordCompleted, as_event)
 from word_lookup_profiles import profile_worker
 from wordlookup.network.budget import cancellable_lookup
 from wordlookup.network.budget import (LookupCancelled, network_job, network_scope)
@@ -23,6 +23,8 @@ try:
         import pystray
 except (ImportError, RuntimeError):
     pystray = None
+
+COMPLETE_DELAY_MS = 4000
 
 
 class SearchController:
@@ -169,6 +171,114 @@ class SearchController:
         threading.Thread(target=work, daemon=True).start()
 
 
+    def _publish_word(self, token, word, show, *, context="", extra=None):
+        """Show a word found without the pointer: translation, definitions, then their translation."""
+        extra, shown = extra or {}, {}
+
+        def publish(card):
+            if token == self.active_token:
+                if shown:
+                    self.events.put(as_event(("update", token, word, dict(card))))
+                else:
+                    show(dict(card))
+                shown.update(card)
+
+        try:
+            card, _partial = self.providers.build_word_card_fast(word, lambda card: publish({**card, **extra}), context=context)
+        except LookupCancelled:
+            raise
+        except Exception as error:
+            if not shown:
+                raise
+            # The card is already open: it must not keep waiting for definitions.
+            publish({**shown, "dict_pending": False, "note": shown.get("note") or str(error)})
+            return
+        card = {**card, **extra}
+        card["def_tr_pending"] = self._definition_needs_translation(card)
+        publish(card)
+        if card["def_tr_pending"] and token == self.active_token:
+            publish({**card, "definition_tr": self._translated_definition(card), "def_tr_pending": False})
+
+
+    def _definition_needs_translation(self, card):
+        return bool(self.library._first_definition_text(card) and not card.get("definition_tr")
+                    and self.settings.data["sections"]["definitions"]
+                    and self.settings.data["popup"]["translate_definition"])
+
+
+    def _translated_definition(self, card):
+        try:
+            return self.providers.translate_text(self.library._first_definition_text(card))
+        except LookupCancelled:
+            raise
+        except Exception as error:
+            self.logger.write(f"Переклад визначення: {error}")
+            return ""
+
+
+    def complete_saved_word(self, card):
+        """A card closed right after saving stops its lookup; the library still gets the rest."""
+        if any(card.get(key) for key in ("dict_pending", "def_tr_pending", "sentence_pending")):
+            self.root.after(COMPLETE_DELAY_MS, lambda: self._complete_saved_word(card["word"]))
+
+
+    def _complete_saved_word(self, word):
+        shown = self.popup.card if self.popup else {}
+        if shown.get("word") == word and any(shown.get(key) for key in ("dict_pending", "def_tr_pending", "sentence_pending")):
+            self.complete_saved_word(shown)  # Still open: its own lookup finishes the entry.
+            return
+        entry = self.library.saved_entry(word)
+        if entry is None or entry.get("kind") == "phrase":
+            return
+        saved = {key: entry.get(key, "") for key in ("definition", "definition_tr", "context", "context_tr")}
+        popup = self.settings.data["popup"]
+        need_context = bool(saved["context"] and not saved["context_tr"] and popup["sentence_translation"])
+        need_definition = self.cache._dictionary_required() and not (
+            saved["definition"] and (saved["definition_tr"] or not popup["translate_definition"]))
+        if not need_context and not need_definition:
+            return
+
+        def work():
+            card = {"kind": "word", "word": word}
+            try:
+                with manual_word_scope():  # The word is saved as it is: no spelling corrections.
+                    if need_definition:
+                        card, _partial = self.providers.build_word_card_fast(word, context=saved["context"])
+                        if self._definition_needs_translation(card):
+                            card["definition_tr"] = self._translated_definition(card)
+                    if need_context:
+                        card["sentence_tr"] = self.providers.translate_text(self.providers.clean_hud_line(saved["context"]))
+            except Exception as error:
+                self.logger.write(f"Дозаповнення збереженого слова: {error}")
+            self.events.put(SavedWordCompleted(card))
+        threading.Thread(target=work, name="complete-saved", daemon=True).start()
+
+
+    def _repair_saved_definitions(self):
+        """Replace definitions that older versions took from another word ("plan" for "planes")."""
+        with self.library.lock:
+            words_to_repair = [entry["word"] for entry in self.library.load_saved_words()
+                               if self.library.has_mistaken_definition(entry)]
+        for word in words_to_repair:
+            try:
+                with manual_word_scope():
+                    card = {"kind": "word", "word": word, **self.providers.english_dictionary(word)}
+                    if not card["meanings"]:
+                        continue
+                    if self._definition_needs_translation(card):
+                        card["definition_tr"] = self._translated_definition(card)
+            except Exception as error:  # The next start tries again.
+                self.logger.write(f"Виправлення визначення «{word}»: {error}")
+                continue
+            self.events.put(SavedWordCompleted(card))
+
+
+    def _saved_word_completed(self, card):
+        if self.library.saved_entry(card["word"]) and self.library.add_saved_word(card):
+            self.refresh_saved_count()
+            self.queue_for_anki(card["word"])
+
+
     def retry_word(self, word, previous, anchor):
         """Correct OCR text without taking another screenshot or pausing the game."""
         token = self._new_token()
@@ -183,37 +293,9 @@ class SearchController:
         def work():
             if token != self.active_token:
                 return
-            shown = False
-
-            def partial(card):
-                nonlocal shown
-                if token == self.active_token:
-                    shown = True
-                    self.events.put(as_event(("show", {**card, **preserved}, None, anchor, token)))
-
             try:
-                card, _ = self.providers.build_word_card_fast(word, partial, context=preserved.get("context", ""))
-                if token != self.active_token:
-                    return
-                card = {**card, **preserved}
-                definition = self.library._first_definition_text(card)
-                need_translation = bool(definition and not card.get("definition_tr")
-                                        and self.settings.data["sections"]["definitions"] and self.settings.data["popup"]["translate_definition"])
-                card["def_tr_pending"] = need_translation
-                if shown:
-                    self.events.put(as_event(("update", token, word, dict(card))))
-                else:
-                    self.events.put(as_event(("show", dict(card), None, anchor, token)))
-                if need_translation and token == self.active_token:
-                    try:
-                        card["definition_tr"] = self.providers.translate_text(definition)
-                    except LookupCancelled:
-                        return
-                    except Exception:
-                        self.logger.exception("Переклад визначення після виправлення OCR")
-                    card["def_tr_pending"] = False
-                    if token == self.active_token:
-                        self.events.put(as_event(("update", token, word, card)))
+                self._publish_word(token, word, lambda card: self.events.put(as_event(("show", card, None, anchor, token))),
+                                   context=preserved.get("context", ""), extra=preserved)
             except LookupCancelled:
                 return  # The user has moved on: not an error.
             except Exception:
@@ -357,18 +439,8 @@ class SearchController:
                 if self.settings.data["ocr"]["highlight"]:
                     self.events.put(as_event(("hl", hit, token)))
 
-                def on_partial(partial_card, _hit=hit, _t=token):
-                    if _t == self.active_token:
-                        self.events.put(as_event(("show", {**partial_card, "_context_image": context_image, "source": source}, _hit, None, _t)))
-
-                card, showed_partial = self.providers.build_word_card_fast(core, on_partial)
-                card = {**card, "_context_image": context_image, "source": source}
-                if stale():
-                    return
-                if showed_partial:
-                    self.events.put(as_event(("update", token, core, card)))
-                else:
-                    self.events.put(as_event(("show", card, hit, None, token)))
+                self._publish_word(token, core, lambda card: self.events.put(as_event(("show", card, hit, None, token))),
+                                   extra={"_context_image": context_image, "source": source})
             elif re.search(r"[A-Za-z]", text):  # кілька слів / рядок -> переклад тексту
                 if not stale():
                     card = self.providers.text_card(text, self.providers.translate_text(self.providers.clean_hud_line(text)))
@@ -404,16 +476,8 @@ class SearchController:
         try:
             core = self.providers.correct_ocr_word(text.strip(STRIP_CHARS))
             if core and WORD_RE.fullmatch(core):
-                def on_partial(partial_card, _t=token):
-                    if _t == self.active_token:
-                        self.events.put(as_event(("show", partial_card, None, anchor, _t)))
-
-                card, showed_partial = self.providers.build_word_card_fast(core, on_partial)
-                if stale():
-                    return
-                if showed_partial:
-                    self.events.put(as_event(("update", token, core, card)))
-                    return
+                self._publish_word(token, core, lambda card: self.events.put(as_event(("show", card, None, anchor, token))))
+                return
             else:
                 card = self.providers.text_card(text, self.providers.translate_text(text))
         except Exception as e:

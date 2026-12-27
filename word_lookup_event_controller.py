@@ -8,7 +8,7 @@ from word_lookup_utils import clamp
 from word_lookup_models import (ServiceStatus, Notice,
     as_event, ScopedEvent, ShowCard, UpdateCard, LookupFailure, ShowLoading, HighlightReady,
     EscapePressed, FreeCursorKey, ActionRequested, GamepadInput, RecordingStatus, MouseInput,
-    DiagnosticReady, ControlStatus, ExportFinished, AnkiAutoFinished, AnkiSyncFinished, TrayCommand, UpdateStatus)
+    DiagnosticReady, ControlStatus, ExportFinished, AnkiAutoFinished, AnkiSyncFinished, SavedWordCompleted, TrayCommand, UpdateStatus)
 import word_lookup_platform as platform
 try:
     if TRAY_OK:
@@ -172,6 +172,8 @@ class EventController:
             self._export_finished(ev.format, ev.count, ev.path, ev.error)
         elif isinstance(ev, AnkiAutoFinished):
             self._anki_auto_finished(ev)
+        elif isinstance(ev, SavedWordCompleted):
+            self._saved_word_completed(ev.card)
         elif isinstance(ev, AnkiSyncFinished):
             if self.saved_win is None:  # The language changed during the transfer.
                 self.toast(ev.error or tr_ui("Передавання в Anki завершено"), timeout=5)

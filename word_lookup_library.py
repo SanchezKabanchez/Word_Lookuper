@@ -1,6 +1,5 @@
 """Saved-word library editor, review and export views."""
 from word_lookup_i18n import _ as tr_ui, labels, words
-import copy
 import hashlib
 import os
 import threading
@@ -547,7 +546,7 @@ class LibraryViewMixin:
         if not self._commit_or_discard_editor():
             return
         entries = [e for e in self.library.load_saved_words() if self._saved_check_var(e["word"]).get()]
-        entries = copy.deepcopy(entries or self._visible_saved_words())
+        entries = list(entries or self._visible_saved_words())
         if not entries:
             self.anki_sync_status.set(tr_ui("Немає слів для передавання"))
             return
@@ -556,6 +555,8 @@ class LibraryViewMixin:
         self.anki_sync_status.set(tr_ui("Передаю {count} записів у Anki…").format(count=len(entries)))
         def worker():
             try:
+                self.anki.anki_call("version")  # Without Anki there is no reason to look words up.
+                self.anki.enrich_entries(entries, timeout=20)
                 self.events.put(as_event(("anki_sync_done", self.anki.sync_anki_entries(entries, deck), "")))
             except Exception as e:
                 self.events.put(as_event(("anki_sync_done", None, str(e))))

@@ -15,6 +15,7 @@ from functools import wraps
 from pathlib import Path
 import word_lookup_review
 from word_lookup_i18n import _ as tr_ui
+from word_lookup_lexicon import mistaken_base
 from word_lookup_schemas import UnsupportedSchema, decode_words, encode_words
 from word_lookup_utils import clamp
 
@@ -329,6 +330,12 @@ class Library:
         return None
 
 
+    def has_mistaken_definition(self, entry) -> bool:
+        """The program took the definition from another word; the user's own text is never replaced."""
+        return (entry.get("kind") != "phrase" and "definition" not in entry.get("edited_fields", [])
+                and mistaken_base(entry.get("word"), entry.get("base")))
+
+
     def _entry_complete(self, e: dict) -> bool:
         return bool(e.get("translation") or e.get("definition"))
 
@@ -458,6 +465,11 @@ class Library:
                        "definition_tr": card.get("definition_tr"), "context_tr": card.get("sentence_tr"),
                        "anki_tag": card.get("anki_tag")}
             changed = False
+            if card.get("meanings") and self.has_mistaken_definition(existing) and not mistaken_base(card["word"], card.get("base")):
+                for key in ("definition", "definition_tr", "example", "base"):
+                    if key not in existing.get("edited_fields", []):
+                        existing[key] = ""
+                existing["dictionary"] = {k: v for k, v in existing.get("dictionary", {}).items() if k == "groups"}
             for key, value in updates.items():
                 if value and not existing.get(key) and key not in existing.get("edited_fields", []):
                     existing[key] = value

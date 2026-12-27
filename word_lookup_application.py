@@ -112,6 +112,7 @@ class Application(AppViewMixin, InputController, WindowController, PauseControll
                 word_lookup_lexicon.lookup("word")
                 if self.settings.data["performance"]["warm_up"]:
                     self.ocr.warm_up()
+                self._repair_saved_definitions()
             except Exception:
                 self.logger.exception("Підготовка до першого пошуку")
         threading.Thread(target=work, name="warm-up", daemon=True).start()

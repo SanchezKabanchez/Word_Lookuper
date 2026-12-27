@@ -80,6 +80,7 @@ class AnkiController:
         found = {word: self.library.saved_entry(word) for word in self._anki_pending()[:BATCH]}
         for word in [word for word, entry in found.items() if entry is None]:  # Deleted while it waited.
             self._anki_pending().remove(word)
+            self._schedule_config_save()
             del found[word]
         entries = self.anki._snapshot_entries(found.values())
         versions = {word: self._anki_changes.get(word, 0) for word in found}
@@ -108,7 +109,7 @@ class AnkiController:
             if word not in waiting and word in pending and self._anki_changes.get(word, 0) == version:
                 pending.remove(word)
                 self._anki_changes.pop(word, None)
-        self._schedule_config_save()
+                self._schedule_config_save()
         failed = bool(event.error or waiting)
         problem = event.error or "\n".join(result["errors"][:3])
         if problem and not (failed and self._anki_told):  # Not a line for every attempt.

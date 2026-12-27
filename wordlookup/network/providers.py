@@ -14,10 +14,11 @@ from wordlookup.network.budget import (REQUEST_GATE, LookupCancelled, check_canc
 from wordlookup.network.policy import (remote_request, mobile_translation, network_allowed as _network_allowed, LockedSession)
 from word_lookup_i18n import N_, _ as tr_ui
 from word_lookup_lexicon import (IRREGULAR_FORMS, IRREGULAR_AMBIGUOUS,
-    correct_ocr as _local_correct_ocr, base_forms as _local_base_forms, manual_word_active)
+    correct_ocr as _local_correct_ocr, base_forms as _local_base_forms, lookup as local_word, manual_word_active,
+    common_singular, regular_bases)
 from wordlookup.network.official import OfficialTranslators, ProviderRateLimited as RateLimited
 from word_lookup_offline import OfflineTranslator
-from word_lookup_wordnet import WordNet, order_bases
+from word_lookup_wordnet import WordNet
 from word_lookup_models import TranslationOutcome, LAST_TRANSLATOR
 from word_lookup_utils import clamp
 from word_lookup_version import __version__
@@ -281,24 +282,21 @@ class Providers:
         if manual_word_active():
             return word
         fixed = _explicit_ocr_word(word)
-        return fixed if fixed != word else (_local_correct_ocr(word) or word)
+        if fixed == word:
+            fixed = _local_correct_ocr(word) or word
+            # Repeated for "nothln", "nothin", "nothing": a card is matched with its updates by this spelling.
+            fixed = _local_correct_ocr(fixed) or fixed
+        return fixed
 
 
     def base_form_candidates(self, word: str):
         """running -> run, cities -> city, that's -> that."""
         w = word.lower().replace("’", "'")
-        base = IRREGULAR_FORMS.get(w) if w not in IRREGULAR_AMBIGUOUS else None
-        out = [base, w] if base else [w]
+        base = IRREGULAR_FORMS.get(w)
+        out = [w, base] if w in IRREGULAR_AMBIGUOUS else [base, w]
         if "'" in w:
             out.append(w.split("'")[0])
-        for suf, rep in (("ies", "y"), ("es", ""), ("s", ""), ("ing", ""),
-                         ("ed", ""), ("ing", "e"), ("ed", "e")):
-            if w.endswith(suf) and len(w) - len(suf) >= 3:
-                stem = w[: -len(suf)] + rep
-                out.append(stem)
-                if len(stem) > 3 and stem[-1] == stem[-2]:
-                    out.append(stem[:-1])
-        out.extend(c for c in _local_base_forms(w) if c != w and w not in IRREGULAR_AMBIGUOUS)
+        out.extend(regular_bases(w))
         return list(dict.fromkeys(c for c in out if c))[:5]
 
 
@@ -352,12 +350,14 @@ class Providers:
         empty = {"base": "", "phonetic": "", "audios": [], "meanings": []}
         if not self.local_definitions_ready():
             return empty
-        candidates = [word, *order_bases(word, self.base_form_candidates(word))]
+        candidates = [word, *self.base_form_candidates(word)]
         try:
             found = self.wordnet.lookup(candidates)
+            if found and found["base"] != found["base"].lower() == word.lower() and common_singular(word):
+                found = self.wordnet.lookup([common_singular(word)]) or found
             if found and re.search(r"(?:ing|ed)$", word.lower()) and found["base"].lower() == word.lower():
                 # "running" has its own article, but in a sentence it is often the verb "run".
-                verb = self.wordnet.lookup(order_bases(word, [c for c in _local_base_forms(word) if c != word.lower()]))
+                verb = self.wordnet.lookup([c for c in _local_base_forms(word) if c != word.lower()])
                 found["meanings"] += [m for m in (verb or empty)["meanings"] if m["pos"] == "verb"]
         except Exception:  # A damaged optional database must not break a lookup.
             self.logger.exception("Локальний словник WordNet")
@@ -510,6 +510,21 @@ class Providers:
         return self._english_lookup(word)
 
 
+    def _article_of_base(self, word, article):
+        """Prefer the article about "plane" to "plural of plane"."""
+        base = next(iter(_local_base_forms(word)), "")
+        if base and article["base"].lower() == word.lower() and self._looks_like_form_of(article):
+            try:
+                found = self._freedictionary_lookup(base)
+            except LookupCancelled:
+                raise
+            except Exception:
+                return article
+            if found["meanings"]:
+                return found
+        return article
+
+
     def _english_lookup(self, word: str) -> dict:
         """dictionaryapi.dev, а якщо він недоступний або нічого не знайшов — локальний WordNet,
         потім Datamuse. Якщо і те, і те не знайшли ЖОДНОГО реального слова — востаннє пробує
@@ -523,7 +538,7 @@ class Providers:
         except Exception as e:
             primary, err = empty, str(e)
         if primary["meanings"]:
-            return primary
+            return self._article_of_base(word, primary)
         local = self.local_dictionary(word)
         if local["meanings"]:
             # After a failure the article has no audio: look it up online again next time.
@@ -698,7 +713,9 @@ class Providers:
         Dictionary definitions still load independently for the word card.
         """
         if self._deepl_active():
-            dl = self._try_deepl(word, "en", self.cache._clean_context(word, context))
+            # Titles are often in capitals; DeepL would answer in capitals too, and the cache serves every spelling.
+            plain = word.lower() if len(word) > 2 and word.isupper() and local_word(word) else word
+            dl = self._try_deepl(plain, "en", self.cache._clean_context(word, context))
             if dl:
                 return TranslationOutcome(dl, [], provider="DeepL")
         return self._google_word(word)

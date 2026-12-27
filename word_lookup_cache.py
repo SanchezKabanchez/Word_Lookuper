@@ -6,6 +6,7 @@ import os
 import threading
 from word_lookup_schemas import decode_cards, encode_cards
 from wordlookup.network.policy import network_allowed
+from word_lookup_lexicon import mistaken_base
 from word_lookup_utils import clamp
 from wordlookup.network.budget import current_translation_language
 
@@ -155,6 +156,8 @@ class CardCache:
 
     def _cached_card_for_lookup(self, key):
         card = self.cached_word_card(key)
+        if card is not None and mistaken_base(card.get("word"), card.get("base")):
+            return None
         # A translation-only lookup is useful in the cache, but newly enabled
         # dictionary sections must still be allowed to load their missing content.
         if card is not None and self._dictionary_fetch_enabled():

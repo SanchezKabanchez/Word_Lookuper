@@ -287,6 +287,7 @@ class Popup:
                 return
             self.app.refresh_saved_count()
             self.app.queue_for_anki(self.card["word"])
+            self.app.complete_saved_word(self.card)
             self.app.rerender(self)
         elif self.card.get("dict_pending"):
             self.app.toast(tr_ui("Переклад ще не завантажився — зачекай і спробуй ще раз"))

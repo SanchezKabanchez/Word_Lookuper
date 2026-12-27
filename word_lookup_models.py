@@ -205,6 +205,14 @@ class AnkiAutoFinished(UiEvent):
 
 
 @dataclass(frozen=True, eq=False)
+class SavedWordCompleted(UiEvent):
+    card: dict
+
+    def legacy(self):
+        return "saved_completed", self.card
+
+
+@dataclass(frozen=True, eq=False)
 class TrayCommand(UiEvent):
     command: str
 
@@ -271,6 +279,8 @@ def as_event(value):
         return AnkiSyncFinished(value[1], value[2])
     if kind == "anki_auto_done":
         return AnkiAutoFinished(*value[1:5])
+    if kind == "saved_completed":
+        return SavedWordCompleted(value[1])
     if kind == "tray":
         return TrayCommand(value[1])
     raise ValueError("Unknown UI event: " + str(kind))
